@@ -1,5 +1,6 @@
 // Ciclo de un paso de simulación (ERS 6.5).
 import { BORNE_ENTRADA, type Escena } from "../../../escena/tipos";
+import { gravedadDescarga } from "./descarga";
 import { actualizarContacto, claveContacto, estaQuemado, firmaContacto } from "./contactos";
 import { T } from "../../../textos";
 import type { Medida } from "../../tipos";
@@ -28,7 +29,7 @@ export function estadoInicial(escena: Escena): EstadoElectrico {
   for (const c of escena.componentes) {
     if (c.tipo === "termomagnetico" || c.tipo === "diferencial") protecciones[c.id] = estadoProteccionInicial();
   }
-  return { tiempo: 0, protecciones, contactos: {} };
+  return { tiempo: 0, protecciones, contactos: {}, tocando: {} };
 }
 
 interface Resuelto {
@@ -65,6 +66,7 @@ export function paso(
     tiempo: estadoPrevio.tiempo + dt,
     protecciones: { ...estadoPrevio.protecciones },
     contactos: estadoPrevio.contactos ?? {},
+    tocando: estadoPrevio.tocando ?? {},
   };
 
   let resuelto: Resuelto;
@@ -131,6 +133,9 @@ function actualizarContactos(escena: Escena, estado: EstadoElectrico, r: Resuelt
 export function accion(estado: EstadoElectrico, componenteId: string, nombre: string): EstadoElectrico {
   if (nombre === "rearmar") {
     return { ...estado, protecciones: { ...estado.protecciones, [componenteId]: estadoProteccionInicial() } };
+  }
+  if (nombre === "tocar" || nombre === "soltar") {
+    return { ...estado, tocando: { ...estado.tocando, [componenteId]: nombre === "tocar" } };
   }
   if (nombre === "test") {
     return {
@@ -289,6 +294,24 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
           medida(M.potencia, fmtPotencia(res.potencia)),
           medida(M.fuga, fmtCorriente(fuga)),
         ];
+        const nodo = (b: string) => {
+          const x = r.construido.nodoDe(c.id, b);
+          return x === undefined ? 0 : V[x];
+        };
+        const avisos: string[] = [];
+        if (Math.abs(nodo("PE")) > K.tensionCarcasaPeligrosa) avisos.push(T.electricidad.avisos.carcasaConTension);
+        if (Math.abs(nodo("N")) > K.tensionCarcasaPeligrosa && Math.abs(nodo("L")) < K.tensionCarcasaPeligrosa) {
+          avisos.push(T.electricidad.avisos.polaridadInvertida);
+        }
+        if (avisos.length > 0) res.avisos = avisos;
+        res.tocando = !!estado.tocando[c.id];
+        if (res.tocando) {
+          const persona = parte(c.id, "persona");
+          res.corrientePersona = Math.abs(persona);
+          res.medidas.push(
+            medida(M.persona, `${fmtCorriente(persona)} · ${T.electricidad.gravedades[gravedadDescarga(persona)]}`),
+          );
+        }
         break;
       }
       case "bornera":

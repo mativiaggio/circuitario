@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { crearEscenaVacia } from "../../../escena/tipos";
 import { accion, estadoInicial, paso } from "./paso";
 import { Armador, Simulacion } from "./constructor.test-utils";
+import { gravedadDescarga } from "./descarga";
 import { T } from "../../../textos";
 
 /** Red → TM → ... dejando listo L_out/N_out del TM para colgar cargas. */
@@ -345,5 +346,91 @@ describe("Conexión detallada", () => {
     const r = new Simulacion(a.escena).correr(60);
     expect(r.componentes[toma].avisos ?? []).toEqual([]);
     expect(r.componentes[toma].potencia!).toBeGreaterThan(900);
+  });
+});
+
+describe("Persona, carcasa y polaridad", () => {
+  /** Red → (ID) → TM → toma, con los cables de la toma a elección. */
+  function armar(opciones: { conID?: boolean; fuga?: number }) {
+    const a = new Armador();
+    const red = a.agregar("red", {}, "red");
+    let origen = red;
+    let [salL, salN] = ["L", "N"];
+    let id: string | null = null;
+    if (opciones.conID) {
+      id = a.agregar("diferencial", {}, "id");
+      a.cable(`${red}.L`, `${id}.L_in`).cable(`${red}.N`, `${id}.N_in`);
+      origen = id;
+      [salL, salN] = ["L_out", "N_out"];
+    }
+    const tm = a.agregar("termomagnetico", {}, "tm");
+    a.cable(`${origen}.${salL}`, `${tm}.L_in`).cable(`${origen}.${salN}`, `${tm}.N_in`);
+    const toma = a.agregar("toma", { potencia: 1000, fugaMa: opciones.fuga ?? 0 }, "toma");
+    return { a, red, tm, toma, id };
+  }
+
+  function tocando(a: Armador, toma: string) {
+    const sim = new Simulacion(a.escena);
+    sim.estado = accion(sim.estado, toma, "tocar");
+    return sim;
+  }
+
+  it("fase en el tornillo PE, sin ID, tocando: carcasa con tensión y descarga de fibrilación", () => {
+    const { a, tm, toma } = armar({});
+    a.cable(`${tm}.L_out`, `${toma}.PE`).cable(`${tm}.N_out`, `${toma}.N`);
+    const r = tocando(a, toma).correr(0.1);
+    expect(r.componentes[toma].avisos).toContain(T.electricidad.avisos.carcasaConTension);
+    expect(r.componentes[toma].tocando).toBe(true);
+    expect(gravedadDescarga(r.componentes[toma].corrientePersona!)).toBe("fibrilacion");
+  });
+
+  it("mismo caso con ID: el ID dispara por fuga a tierra", () => {
+    const { a, tm, toma, id } = armar({ conID: true });
+    a.cable(`${tm}.L_out`, `${toma}.PE`).cable(`${tm}.N_out`, `${toma}.N`);
+    const sim = tocando(a, toma);
+    sim.correr(0.1);
+    expect(sim.estado.protecciones[id!].disparado).toBe(true);
+    expect(sim.estado.protecciones[id!].causa).toBe("fugaATierra");
+  });
+
+  it("PE de la toma sin conectar y fuga de 10 mA, tocando: la persona recibe la fuga", () => {
+    const { a, tm, toma } = armar({ fuga: 10 });
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.N`);
+    const r = tocando(a, toma).correr(0.1);
+    expect(r.componentes[toma].corrientePersona!).toBeGreaterThan(0.005);
+  });
+
+  it("toma bien conectada con tierra, tocando: no se siente", () => {
+    const { a, red, tm, toma } = armar({});
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.N`).cable(`${red}.PE`, `${toma}.PE`);
+    const r = tocando(a, toma).correr(0.1);
+    expect(r.componentes[toma].corrientePersona!).toBeLessThan(0.0005);
+    expect(r.componentes[toma].avisos ?? []).toEqual([]);
+  });
+
+  it("soltar deja de pasar corriente por la persona", () => {
+    const { a, tm, toma } = armar({});
+    a.cable(`${tm}.L_out`, `${toma}.PE`).cable(`${tm}.N_out`, `${toma}.N`);
+    const sim = tocando(a, toma);
+    sim.estado = accion(sim.estado, toma, "soltar");
+    const r = sim.correr(0.1);
+    expect(r.componentes[toma].tocando).toBe(false);
+    expect(r.componentes[toma].corrientePersona ?? 0).toBe(0);
+  });
+
+  it("L y N invertidos: funciona con el aviso polaridadInvertida", () => {
+    const { a, tm, toma } = armar({});
+    a.cable(`${tm}.L_out`, `${toma}.N`).cable(`${tm}.N_out`, `${toma}.L`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[toma].potencia!).toBeGreaterThan(900);
+    expect(r.componentes[toma].avisos).toContain(T.electricidad.avisos.polaridadInvertida);
+  });
+
+  it("fase y neutro en el mismo tornillo: el TM dispara por cortocircuito", () => {
+    const { a, tm, toma } = armar({});
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.L`);
+    const sim = new Simulacion(a.escena);
+    sim.correr(0.1);
+    expect(sim.estado.protecciones[tm].causa).toBe("cortocircuito");
   });
 });

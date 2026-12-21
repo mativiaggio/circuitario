@@ -141,6 +141,8 @@ export function construirCircuito(escena: Escena, estado: EstadoElectrico): Circ
         break;
       }
       case "toma": {
+        // La persona está parada en el piso: la otra punta es la tierra de referencia.
+        if (estado.tocando?.[c.id]) agregar(n(c, "PE"), 0, K.resistenciaPersona, parte("persona"));
         if (!bool(c, "enchufado", true)) break;
         const p = num(c, "potencia", 0);
         if (p > 0) agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / p, parte("carga"));

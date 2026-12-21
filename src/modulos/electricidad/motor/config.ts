@@ -30,5 +30,8 @@ export const CONFIG_MOTOR = {
     umbralQuemado: 50, // K de sobretemperatura a la que se quema
   },
 
+  tensionCarcasaPeligrosa: 50, // V entre la carcasa y tierra
+  resistenciaPersona: 1000, // Ω de una persona que toca la carcasa parada en el piso
+
   maxIteracionesDisparo: 10,
 } as const;

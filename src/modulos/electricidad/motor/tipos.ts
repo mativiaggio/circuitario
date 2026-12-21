@@ -23,6 +23,8 @@ export interface EstadoElectrico {
   protecciones: Record<string, EstadoProteccion>;
   /** Por claveContacto(cableId, extremo). */
   contactos: Record<string, EstadoContacto>;
+  /** Componentes cuya carcasa está tocando una persona. No se guarda en la escena. */
+  tocando: Record<string, boolean>;
 }
 
 /** Resultado de simulación de un componente. */
@@ -46,6 +48,9 @@ export interface ResultadoComponente {
   corrienteDiferencial?: number;
   /** Problemas a la vista: conexión quemada, carcasa con tensión, etc. */
   avisos?: string[];
+  /** Toma: si una persona toca la carcasa y la corriente que la atraviesa, en A. */
+  tocando?: boolean;
+  corrientePersona?: number;
 }
 
 export interface ResultadoCable {
