@@ -40,8 +40,10 @@ export function Selector<V extends string>({
       {opciones.map((o) => (
         <button key={o.valor} type="button" role="menuitem" onClick={() => elegir(o.valor)}>
           <span className={`v-cj-mini ${o.mini}`} aria-hidden />
-          <span className="v-cj-menu-texto">{o.etiqueta}</span>
-          {o.detalle && <span className="v-cj-menu-detalle">{o.detalle}</span>}
+          <span className="v-cj-menu-texto">
+            {o.etiqueta}
+            {o.detalle && <span className="v-cj-menu-detalle">{o.detalle}</span>}
+          </span>
         </button>
       ))}
     </div>

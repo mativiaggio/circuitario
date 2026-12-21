@@ -3,7 +3,7 @@
 import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../tipos";
 import { T } from "../../textos";
 import type { Componente, ValorParametro } from "../../escena/tipos";
-import { bornesCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo } from "./motor/cajas";
+import { bornesCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo, TOMAS_CAJA } from "./motor/cajas";
 import { bornesContenedor, modulosTablero } from "./motor/contenedores";
 
 export type TipoElectrico =
@@ -19,7 +19,13 @@ export type TipoElectrico =
   | "caja"
   | "protectorTension"
   | "tablero"
-  | "puntoPelado";
+  | "puntoPelado"
+  | "timbre"
+  | "pulsador"
+  | "dimmer"
+  | "llaveDoble"
+  | "llaveCruce"
+  | "tomaUsb";
 
 export interface DefinicionCatalogo {
   tipo: TipoElectrico;
@@ -202,7 +208,14 @@ CATALOGO.push({
     for (let n = 1; n <= lugaresDe(c); n++) {
       const lugar = `${T.electricidad.lugar} ${n}`;
       campos.push({ id: `m${n}`, etiqueta: lugar, tipo: "opciones", porDefecto: "vacio", opciones: OPCIONES_MODULO });
-      if (moduloEn(c, n) === "toma") {
+      const m = moduloEn(c, n);
+      if (m === "usb") {
+        campos.push({ id: `m${n}_celular`, etiqueta: `${lugar}: ${T.electricidad.modulos.celular}`, tipo: "booleano", porDefecto: false });
+      }
+      if (m === "dimmer") {
+        campos.push({ id: `m${n}_nivel`, etiqueta: `${lugar}: ${T.electricidad.modulos.nivel}`, tipo: "numero", min: 0, max: 100, paso: 5, porDefecto: 100 });
+      }
+      if (TOMAS_CAJA.includes(m)) {
         const p = parametrosModulo(c, n);
         campos.push(
           { id: `m${n}_potencia`, etiqueta: `${lugar}: ${T.electricidad.caja.potencia}`, tipo: "numero", min: 0, max: 5000, paso: 100, porDefecto: p.potencia },
@@ -244,6 +257,78 @@ CATALOGO.push({
   // El tablero se coloca vacío y en cada lugar libre del riel se elige qué aparato va.
   presets: [1, 2, 3].map((filas) => ({ nombre: T.electricidad.tablero.presets(filas), parametros: { filas } })),
 });
+
+const E = T.electricidad;
+CATALOGO.push({
+  tipo: "timbre",
+  nombre: E.timbre.nombre,
+  descripcion: E.descripciones.timbre,
+  bornes: [
+    { id: "A", etiqueta: "A", lado: "izquierda" },
+    { id: "B", etiqueta: "B", lado: "derecha" },
+  ],
+  parametrosPorDefecto: { sonido: false },
+  editorParametros: [{ id: "sonido", etiqueta: E.timbre.sonido, tipo: "booleano" }],
+});
+
+// Módulos que solo existen dentro de una caja (la caja los expande en estos componentes).
+const descripcionModulo = (m: string) => ({ queEs: E.modulosCaja[m], queHace: E.detallesCaja[m], comoSeUsa: "" });
+CATALOGO.push(
+  {
+    tipo: "pulsador",
+    nombre: E.modulosCaja.pulsador,
+    descripcion: descripcionModulo("pulsador"),
+    bornes: [{ id: "A", etiqueta: "A", lado: "izquierda" }, { id: "B", etiqueta: "B", lado: "derecha" }],
+    parametrosPorDefecto: {},
+    editorParametros: [],
+    oculto: true,
+  },
+  {
+    tipo: "dimmer",
+    nombre: E.modulosCaja.dimmer,
+    descripcion: descripcionModulo("dimmer"),
+    bornes: [{ id: "L", etiqueta: "L", lado: "izquierda" }, { id: "S", etiqueta: "S", lado: "derecha" }],
+    parametrosPorDefecto: { nivel: 100 },
+    editorParametros: [{ id: "nivel", etiqueta: E.modulos.nivel, tipo: "numero", min: 0, max: 100, paso: 5 }],
+    oculto: true,
+  },
+  {
+    tipo: "llaveDoble",
+    nombre: E.modulosCaja.doble,
+    descripcion: descripcionModulo("doble"),
+    bornes: [
+      { id: "L", etiqueta: "L", lado: "izquierda" },
+      { id: "1", etiqueta: "1", lado: "derecha" },
+      { id: "2", etiqueta: "2", lado: "derecha" },
+    ],
+    parametrosPorDefecto: { cerrada1: false, cerrada2: false },
+    editorParametros: [],
+    oculto: true,
+  },
+  {
+    tipo: "llaveCruce",
+    nombre: E.modulosCaja.cruce,
+    descripcion: descripcionModulo("cruce"),
+    bornes: [
+      { id: "A1", etiqueta: "A1", lado: "izquierda" },
+      { id: "A2", etiqueta: "A2", lado: "izquierda" },
+      { id: "B1", etiqueta: "B1", lado: "derecha" },
+      { id: "B2", etiqueta: "B2", lado: "derecha" },
+    ],
+    parametrosPorDefecto: { posicion: 1 },
+    editorParametros: [],
+    oculto: true,
+  },
+  {
+    tipo: "tomaUsb",
+    nombre: E.modulosCaja.usb,
+    descripcion: descripcionModulo("usb"),
+    bornes: [{ id: "L", etiqueta: "L", lado: "arriba" }, { id: "N", etiqueta: "N", lado: "arriba" }],
+    parametrosPorDefecto: { celular: false },
+    editorParametros: [{ id: "celular", etiqueta: E.modulos.celular, tipo: "booleano" }],
+    oculto: true,
+  },
+);
 
 // Lo crea la pinza pelacable sobre un cable: no está en la paleta.
 CATALOGO.push({

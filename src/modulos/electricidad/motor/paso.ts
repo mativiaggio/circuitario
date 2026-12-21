@@ -43,8 +43,26 @@ interface Resuelto {
   porParte: Map<string, number>;
 }
 
+/** Con dimmers: una primera resolución con el dimmer cerrado mide la carga que alimenta cada uno. */
+function cargasDeDimmers(escena: Escena, estado: EstadoElectrico): Map<string, number> | undefined {
+  const dimmers = escena.componentes.filter((c) => c.tipo === "dimmer");
+  if (dimmers.length === 0) return undefined;
+  const lleno = { ...escena, componentes: escena.componentes.map((c) => (c.tipo === "dimmer" ? { ...c, parametros: { ...c.parametros, nivel: 100 } } : c)) };
+  const construido = construirCircuito(lleno, estado);
+  const { tensiones: V } = resolverCircuito(construido.circuito);
+  const cargas = new Map<string, number>();
+  construido.circuito.resistencias.forEach(({ a, b, r }, i) => {
+    const e = construido.etiquetas[i];
+    if (e.tipo !== "componente" || e.parte !== "contacto" || !dimmers.some((d) => d.id === e.id)) return;
+    const corriente = Math.abs((V[a] - V[b]) / r);
+    const salida = construido.nodoDe(e.id, "S");
+    if (corriente > 1e-6 && salida !== undefined) cargas.set(e.id, Math.abs(V[salida]) / corriente);
+  });
+  return cargas;
+}
+
 function resolver(escena: Escena, estado: EstadoElectrico): Resuelto {
-  const construido = construirCircuito(escena, estado);
+  const construido = construirCircuito(escena, estado, cargasDeDimmers(escena, estado));
   const solucion = resolverCircuito(construido.circuito);
   const V = solucion.tensiones;
   const corrientes = construido.circuito.resistencias.map(({ a, b, r }) => (V[a] - V[b]) / r);
@@ -105,12 +123,14 @@ function pasoPlano(
     contactos: heredarContactos(estadoPrevio.contactos ?? {}, escena.cables),
     tocando: { ...estadoPrevio.tocando },
     protectores: { ...estadoPrevio.protectores },
+    pulsados: { ...estadoPrevio.pulsados },
+    cargas: { ...estadoPrevio.cargas },
     tipos: {},
   };
   // Un componente que ya no está, o que ahora es de otro tipo (otro aparato en el mismo lugar del
   // tablero o de la caja), arranca como nuevo: sin disparos, cortes ni persona tocándolo.
   const tipoActual = new Map(escena.componentes.map((c) => [c.id, c.tipo]));
-  for (const mapa of [estado.protecciones, estado.protectores!, estado.tocando]) {
+  for (const mapa of [estado.protecciones, estado.protectores!, estado.tocando, estado.pulsados!, estado.cargas!]) {
     for (const id of Object.keys(mapa)) {
       const antes = estadoPrevio.tipos?.[id];
       if (!tipoActual.has(id) || (antes !== undefined && antes !== tipoActual.get(id))) delete mapa[id];
@@ -121,7 +141,9 @@ function pasoPlano(
   let resuelto: Resuelto;
   try {
     resuelto = resolver(escena, estado);
-    if (dt > 0) estado = { ...estado, contactos: actualizarContactos(escena, estado, resuelto, dt) };
+    if (dt > 0) {
+      estado = { ...estado, contactos: actualizarContactos(escena, estado, resuelto, dt), cargas: actualizarCargas(escena, estado, resuelto, dt) };
+    }
     for (let iter = 0; iter < K.maxIteracionesDisparo; iter++) {
       // La integración térmica se hace una sola vez por paso.
       const dtTermico = iter === 0 ? dt : 0;
@@ -188,6 +210,18 @@ function actualizarContactos(escena: Escena, estado: EstadoElectrico, r: Resuelt
   return contactos;
 }
 
+/** Celular en la toma USB: carga mientras hay tensión; desenchufado conserva la batería. */
+function actualizarCargas(escena: Escena, estado: EstadoElectrico, r: Resuelto, dt: number) {
+  const cargas = { ...estado.cargas };
+  for (const c of escena.componentes) {
+    if (c.tipo !== "tomaUsb") continue;
+    const actual = cargas[c.id] ?? K.cargaInicialCelular;
+    const hayTension = Math.abs(tensionEntre(r, c.id, "L", "N")) >= K.tensionMinimaAparato;
+    cargas[c.id] = bool(c, "celular", false) && hayTension ? Math.min(100, actual + K.velocidadCarga * dt) : actual;
+  }
+  return cargas;
+}
+
 export function accion(estado: EstadoElectrico, idComponente: string, nombreAccion: string): EstadoElectrico {
   const { componenteId, nombre } = accionDeModulo(idComponente, nombreAccion);
   if (nombre === "rearmar") {
@@ -195,6 +229,9 @@ export function accion(estado: EstadoElectrico, idComponente: string, nombreAcci
   }
   if (nombre === "tocar" || nombre === "soltar") {
     return { ...estado, tocando: { ...estado.tocando, [componenteId]: nombre === "tocar" } };
+  }
+  if (nombre === "pulsar" || nombre === "liberar") {
+    return { ...estado, pulsados: { ...estado.pulsados, [componenteId]: nombre === "pulsar" } };
   }
   if (nombre === "test") {
     return {
@@ -376,6 +413,13 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
           return x === undefined ? 0 : V[x];
         };
         const avisos: string[] = [];
+        const maxA = num(c, "maxA", 0);
+        if (maxA > 0 && res.corriente > maxA) avisos.push(T.electricidad.avisos.tomaSobrecargada(maxA));
+        const seccionMinima = num(c, "seccionMinima", 0);
+        const llegaFino = escena.cables.some(
+          (x) => x.seccionMm2 < seccionMinima && [x.desde, x.hasta].some((e) => e.componenteId === c.id && e.borne === "L"),
+        );
+        if (llegaFino) avisos.push(T.electricidad.avisos.cableFinoToma);
         if (Math.abs(nodo("PE")) > K.tensionCarcasaPeligrosa) avisos.push(T.electricidad.avisos.carcasaConTension);
         if (Math.abs(nodo("N")) > K.tensionCarcasaPeligrosa && Math.abs(nodo("L")) < K.tensionCarcasaPeligrosa) {
           avisos.push(T.electricidad.avisos.polaridadInvertida);
@@ -393,6 +437,68 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
             medida(M.persona, `${fmtCorriente(persona)} · ${T.electricidad.gravedades[gravedadDescarga(persona)]}`),
           );
         }
+        break;
+      }
+      case "llaveDoble": {
+        const D = T.electricidad.modulos;
+        res.tension = tension(c.id, "L", "1");
+        res.corriente = Math.abs(parte(c.id, "contacto1")) + Math.abs(parte(c.id, "contacto2"));
+        res.medidas = [1, 2].map((t) =>
+          medida(D.tecla(t), bool(c, `cerrada${t}`, false) ? T.electricidad.cerrada : T.electricidad.abierta),
+        );
+        res.medidas.push(medida(M.corriente, fmtCorriente(res.corriente)));
+        break;
+      }
+      case "llaveCruce": {
+        const cruzada = num(c, "posicion", 1) === 2;
+        res.corriente = Math.abs(parte(c.id, "contacto1")) + Math.abs(parte(c.id, "contacto2"));
+        res.medidas = [
+          medida(M.estado, cruzada ? T.electricidad.modulos.cruzada : T.electricidad.modulos.directa),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+        ];
+        break;
+      }
+      case "pulsador": {
+        res.apretado = !!estado.pulsados?.[c.id];
+        res.tension = tension(c.id, "A", "B");
+        res.corriente = Math.abs(parte(c.id, "contacto"));
+        res.medidas = [
+          medida(M.estado, res.apretado ? T.electricidad.modulos.apretado : T.electricidad.modulos.suelto),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+        ];
+        break;
+      }
+      case "dimmer": {
+        res.tension = tension(c.id, "L", "S");
+        res.corriente = Math.abs(parte(c.id, "contacto"));
+        res.medidas = [
+          medida(T.electricidad.modulos.nivel, `${Math.round(num(c, "nivel", 100))} %`),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+        ];
+        break;
+      }
+      case "timbre": {
+        res.tension = tension(c.id, "A", "B");
+        res.corriente = Math.abs(parte(c.id, "carga"));
+        res.sonando = Math.abs(res.tension) >= K.tensionMinimaAparato;
+        res.medidas = [
+          medida(M.estado, res.sonando ? T.electricidad.timbre.sonando : T.electricidad.timbre.callado),
+          medida(M.tension, fmtTension(res.tension)),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+        ];
+        break;
+      }
+      case "tomaUsb": {
+        const D = T.electricidad.modulos;
+        res.tension = tension(c.id, "L", "N");
+        res.corriente = Math.abs(parte(c.id, "carga"));
+        res.carga = estado.cargas?.[c.id] ?? K.cargaInicialCelular;
+        const conCelular = bool(c, "celular", false);
+        res.cargando = conCelular && res.carga < 100 && Math.abs(res.tension) >= K.tensionMinimaAparato;
+        res.medidas = [
+          medida(`${M.tension} L–N`, fmtTension(res.tension)),
+          medida(D.carga, conCelular ? `${Math.floor(res.carga)} % · ${res.cargando ? D.cargando : res.carga >= 100 ? D.cargado : D.sinCarga}` : "—"),
+        ];
         break;
       }
       case "puntoPelado": {

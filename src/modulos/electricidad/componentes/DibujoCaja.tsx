@@ -1,4 +1,4 @@
-// Parte de atrás de una caja de embutir con su bastidor: cada módulo (tecla o toma) con sus
+// Parte de atrás de una caja de embutir con su bastidor: cada módulo (teclas, pulsador, dimmer, tomas) con sus
 // bornes de bronce y tornillos. Los cables salen hacia los costados, entre fila y fila.
 import { T } from "../../../textos";
 import { lugaresDe, moduloEn, type ModuloCaja } from "../motor/cajas";
@@ -13,7 +13,14 @@ const MEDIO_ANCHO = 92;
 const BORNES_MODULO: Record<Exclude<ModuloCaja, "vacio">, string[]> = {
   punto: ["A", "B"],
   combinacion: ["C", "1", "2"],
+  cruce: ["A1", "A2", "B1", "B2"],
+  doble: ["L", "1", "2"],
+  dimmer: ["L", "S"],
+  pulsador: ["A", "B"],
   toma: ["L", "PE", "N"],
+  schuko: ["L", "PE", "N"],
+  toma20: ["L", "PE", "N"],
+  usb: ["L", "N"],
 };
 
 interface Lugar {
@@ -35,6 +42,7 @@ function lugares(componente: PropsDibujo["componente"]): { ancho: number; lista:
 }
 
 function posicionesX(cx: number, cantidad: number): number[] {
+  if (cantidad === 4) return [cx - 66, cx - 22, cx + 22, cx + 66];
   return cantidad === 2 ? [cx - 40, cx + 40] : [cx - 52, cx, cx + 52];
 }
 
@@ -146,9 +154,9 @@ export function DibujoCaja({ componente, bornes, destino, alClic, alSoltar }: Pr
             type="button"
             className="d-zona"
             style={{
-              left: porcentaje(t.x - 23, ancho),
+              left: porcentaje(t.x - 21, ancho),
               top: porcentaje(t.cy - 36, ALTO),
-              width: porcentaje(46, ancho),
+              width: porcentaje(42, ancho),
               height: porcentaje(62, ALTO),
             }}
             onClick={() => alClic(t.id)}

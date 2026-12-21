@@ -273,8 +273,9 @@
   background: linear-gradient(#e3c26b, #b9902d); }
 .v-tb-barra-tornillos span { width: 11px; height: 11px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff, #9ca0a6 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
-.v-cj-menu-texto { flex: 1; }
-.v-cj-menu-detalle { color: #94a3b8; font-size: 11px; }
+.v-cj-menu-texto { flex: 1; display: grid; gap: 1px; }
+.v-cj-menu-detalle { color: #7c8594; font: 400 11px/1.3 system-ui, sans-serif; }
+.v-cj-menu:has(.v-cj-menu-detalle) { min-width: 236px; }
 .v-tb-mini-termomagnetico { background: linear-gradient(90deg, #f4f5f3 0 35%, #2a56a8 35% 45%, #f4f5f3 45%); }
 .v-tb-mini-diferencial { background: linear-gradient(90deg, #f4f5f3 0 55%, #e5e7e5 55%); box-shadow: inset 3px 0 0 #fbbf24; }
 .v-tb-mini-protectorTension { background: radial-gradient(circle at 50% 40%, #ff3b2f 0 2px, #1a0d0d 2.5px 5px, #f4f5f3 5.5px); }
@@ -312,3 +313,101 @@
 .v-pelado-cinta > span { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #fff 0 2px, #1f2023 2.5px); }
 .v-pelado-cinta.activo { border-color: #1f2023; background: #f1f5f9; }
 .v-pelado-cinta:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+
+/* ---------- Módulos nuevos de la caja ---------- */
+/* Tecla doble: dos teclas chicas apiladas, con el número de retorno a la derecha. */
+.v-cj-cara-doble { display: grid; grid-template-rows: 1fr 1fr; gap: 2px; }
+.v-cj-tecla.chica { padding-left: 6px; }
+.v-cj-tecla.chica .v-puntitos { grid-template-columns: repeat(3, 2px); gap: 1.5px 2px; }
+.v-cj-tecla.chica .v-puntitos > span { width: 2px; height: 2px; }
+.v-cj-tecla.chica .v-cj-vias { font: 700 8px/1 system-ui, sans-serif; }
+
+/* Pulsador de timbre: botón redondo con una campanita grabada; se hunde mientras se aprieta. */
+.v-cj-pulsador-placa { display: grid; place-items: center; background: linear-gradient(#fbfbf9, #efeee9); border-radius: 3px; }
+.v-cj-boton-timbre {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  border: 1px solid #d3d0c7; background: radial-gradient(circle at 40% 35%, #ffffff, #e9e7e0 70%);
+  box-shadow: 0 2px 0 #cfccc2, 0 3px 4px rgba(0, 0, 0, .12); transition: transform .06s, box-shadow .06s;
+  touch-action: none;
+}
+.v-cj-boton-timbre svg { width: 14px; height: 14px; fill: none; stroke: #a19d92; stroke-width: 1.2; stroke-linejoin: round; }
+.v-cj-boton-timbre.apretado { transform: translateY(2px); box-shadow: 0 0 0 #cfccc2, inset 0 1px 3px rgba(0, 0, 0, .18); }
+.v-cj-boton-timbre.apretado svg { stroke: #d97706; }
+.v-cj-boton-timbre:focus-visible, .v-cj-perilla:focus-visible, .v-cj-cara-usb:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* Dimmer: perilla con una marca que gira de -135° a 135°, y un arco que muestra el nivel. */
+.v-cj-dimmer-placa { position: relative; display: grid; place-items: center; background: linear-gradient(#fbfbf9, #efeee9); border-radius: 3px; }
+.v-cj-dimmer-escala {
+  position: absolute; width: 34px; height: 34px; border-radius: 50%;
+  background: conic-gradient(from 225deg, #f59e0b 0 var(--nivel), #e2e0d8 var(--nivel) 270deg, transparent 270deg);
+  -webkit-mask: radial-gradient(circle, transparent 14px, #000 14.5px); mask: radial-gradient(circle, transparent 14px, #000 14.5px);
+}
+.v-cj-perilla {
+  position: relative; width: 26px; height: 26px; padding: 0; border-radius: 50%; cursor: ew-resize; touch-action: none;
+  border: 1px solid #cfccc2; background: radial-gradient(circle at 40% 35%, #ffffff, #e4e2da 75%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .18); transform: rotate(var(--giro)); transition: transform .08s;
+}
+.v-cj-perilla.girando { transition: none; cursor: grabbing; }
+.v-cj-perilla-marca { position: absolute; left: calc(50% - 1px); top: 3px; width: 2px; height: 7px; border-radius: 1px; background: #6b675d; }
+.v-cj-dimmer-valor { position: absolute; right: 4px; bottom: 2px; font: 600 8px/1 ui-monospace, monospace; color: #8a867b; }
+
+/* Schuko: copa hundida redonda, dos agujeros redondos y las chapitas de tierra arriba y abajo. */
+.v-cj-schuko-copa { position: absolute; left: calc(50% - 15px); top: 3px; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle, #e9e7e0 0 12px, #d6d3ca 14px); box-shadow: inset 0 2px 3px rgba(0, 0, 0, .2); }
+.v-cj-schuko-agujero { position: absolute; top: 15.5px; width: 5px; height: 5px; border-radius: 50%; background: #3a3833; }
+.v-cj-schuko-agujero.izq { left: calc(50% - 8.5px); }
+.v-cj-schuko-agujero.der { left: calc(50% + 3.5px); }
+.v-cj-schuko-clip { position: absolute; left: calc(50% - 3px); width: 6px; height: 3px; border-radius: 1px; background: linear-gradient(#e7e9ec, #9ca1a8); }
+.v-cj-schuko-clip.arriba { top: 4px; }
+.v-cj-schuko-clip.abajo { top: 29px; }
+.v-cj-ficha.redonda { inset: 5px calc(50% - 13px); border-radius: 50%; }
+
+/* Toma de 20 A: espigas más anchas y el rótulo grabado. */
+.v-cj-toma-cara.toma20 .v-cj-agujero { width: 3.5px; height: 9px; }
+.v-cj-rotulo-20 { position: absolute; right: 5px; bottom: 3px; font: 700 7px/1 system-ui, sans-serif; color: #b0ac9f; letter-spacing: .02em; }
+
+/* Toma USB: dos puertos rectangulares; con el celular, su batería. */
+.v-cj-cara-usb {
+  position: relative; border: 0; padding: 0; border-radius: 3px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(#fbfbf9, #efeee9);
+}
+.v-cj-usb-puertos { display: grid; gap: 4px; }
+.v-cj-usb-puerto { width: 14px; height: 5px; border-radius: 1px; background: #2f2e2a; box-shadow: inset 0 -2px 0 #ece9df; }
+.v-cj-usb-rotulo { font: 700 7px/1 system-ui, sans-serif; color: #b0ac9f; letter-spacing: .05em; }
+.v-cj-celular {
+  position: absolute; right: 4px; top: 3px; width: 18px; height: 34px; border-radius: 3px; background: #1f2023;
+  display: grid; place-items: center; box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
+.v-cj-bateria {
+  width: 8px; height: 14px; border-radius: 1.5px; border: 1px solid #9ca3af;
+  background: linear-gradient(to top, #22c55e var(--carga), transparent var(--carga));
+}
+.v-cj-cara-usb.cargando .v-cj-bateria { animation: v-cargando 1.4s ease-in-out infinite; }
+.v-cj-carga { font: 600 6px/1 ui-monospace, monospace; color: #e5e7eb; }
+.v-cj-cara-usb.con-celular .v-cj-usb-rotulo { display: none; }
+.v-cj-cara-usb.con-celular { justify-content: flex-start; padding-left: 8px; }
+@keyframes v-cargando { 50% { filter: brightness(1.5); } }
+
+/* Miniaturas del menú de la caja. */
+.v-cj-mini-cruce { background: linear-gradient(90deg, #fff 0 50%, #e7e5df 50%); box-shadow: inset -4px 0 0 #c9c6bc; }
+.v-cj-mini-doble { background: linear-gradient(#fff 0 45%, #c9c6bc 45% 55%, #fff 55%); }
+.v-cj-mini-dimmer { background: radial-gradient(circle, #fff 0 3px, #c9c6bc 3.5px 4.5px, #fbfbf9 5px); }
+.v-cj-mini-pulsador { background: radial-gradient(circle, #e7e5df 0 3.5px, #fbfbf9 4px); }
+.v-cj-mini-schuko { background: radial-gradient(circle, #d6d3ca 0 4.5px, #fbfbf9 5px); }
+.v-cj-mini-toma20 { background: radial-gradient(circle, #3a3833 0 2px, #fbfbf9 2.5px); }
+.v-cj-mini-usb { background: linear-gradient(#fbfbf9 0 30%, #2f2e2a 30% 45%, #fbfbf9 45% 55%, #2f2e2a 55% 70%, #fbfbf9 70%); }
+
+/* Timbre en el espacio de trabajo: campana que vibra y ondas mientras suena. */
+.v-timbre { display: grid; justify-items: center; gap: 2px; }
+.v-timbre svg { width: 64px; height: 44px; overflow: visible; }
+.v-timbre-campana path { fill: #e8e6df; stroke: #6b675d; stroke-width: 1.4; stroke-linejoin: round; }
+.v-timbre-ondas path { fill: none; stroke: #f59e0b; stroke-width: 2; stroke-linecap: round; opacity: 0; }
+.v-timbre.sonando .v-timbre-campana { transform-origin: 32px 8px; animation: v-vibrar .12s linear infinite; }
+.v-timbre.sonando .v-timbre-campana path:first-child { fill: #fde68a; }
+.v-timbre.sonando .v-timbre-ondas path { animation: v-onda .6s ease-out infinite; }
+.v-timbre.sonando .v-timbre-ondas path:nth-child(even) { animation-delay: .2s; }
+@keyframes v-vibrar { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+@keyframes v-onda { 0% { opacity: .9; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .v-timbre.sonando .v-timbre-campana, .v-timbre.sonando .v-timbre-ondas path, .v-cj-cara-usb.cargando .v-cj-bateria { animation: none; }
+  .v-timbre.sonando .v-timbre-ondas path { opacity: .9; }
+}

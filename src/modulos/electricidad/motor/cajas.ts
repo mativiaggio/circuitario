@@ -5,8 +5,12 @@ import { T } from "../../../textos";
 import type { DefinicionBorne } from "../../tipos";
 import type { ModuloPuesto } from "./contenedores";
 
-export type ModuloCaja = "vacio" | "punto" | "combinacion" | "toma";
-export const MODULOS_CAJA: ModuloCaja[] = ["vacio", "punto", "combinacion", "toma"];
+export type ModuloCaja = "vacio" | "punto" | "combinacion" | "cruce" | "doble" | "dimmer" | "pulsador" | "toma" | "schuko" | "toma20" | "usb";
+export const MODULOS_CAJA: ModuloCaja[] = ["vacio", "punto", "combinacion", "cruce", "doble", "dimmer", "pulsador", "toma", "schuko", "toma20", "usb"];
+/** Módulos que son tomas con artefacto (se configuran con potencia y fuga). */
+export const TOMAS_CAJA: ModuloCaja[] = ["toma", "schuko", "toma20"];
+
+const TOMA_BORNES = [{ id: "L", etiqueta: "L" }, { id: "PE", etiqueta: "PE" }, { id: "N", etiqueta: "N" }];
 
 /** Por cada módulo: tipo de componente equivalente, bornes en el orden del aparato y sus parámetros. */
 const MODULOS: Record<Exclude<ModuloCaja, "vacio">, {
@@ -20,12 +24,31 @@ const MODULOS: Record<Exclude<ModuloCaja, "vacio">, {
     bornes: [{ id: "C", etiqueta: "C" }, { id: "1", etiqueta: "1" }, { id: "2", etiqueta: "2" }],
     parametros: { posicion: 1 },
   },
+  cruce: {
+    tipo: "llaveCruce",
+    bornes: ["A1", "A2", "B1", "B2"].map((id) => ({ id, etiqueta: id })),
+    parametros: { posicion: 1 },
+  },
+  doble: {
+    tipo: "llaveDoble",
+    bornes: [{ id: "L", etiqueta: "L" }, { id: "1", etiqueta: "1" }, { id: "2", etiqueta: "2" }],
+    parametros: { cerrada1: false, cerrada2: false },
+  },
+  dimmer: { tipo: "dimmer", bornes: [{ id: "L", etiqueta: "L" }, { id: "S", etiqueta: "S" }], parametros: { nivel: 100 } },
+  pulsador: { tipo: "pulsador", bornes: [{ id: "A", etiqueta: "A" }, { id: "B", etiqueta: "B" }], parametros: {} },
   toma: {
     tipo: "toma",
-    bornes: [{ id: "L", etiqueta: "L" }, { id: "PE", etiqueta: "PE" }, { id: "N", etiqueta: "N" }],
+    bornes: TOMA_BORNES,
     // Una toma recién puesta no tiene nada enchufado; al enchufar, el artefacto es de 1000 W.
-    parametros: { enchufado: false, potencia: 1000, fugaMa: 0 },
+    parametros: { enchufado: false, potencia: 1000, fugaMa: 0, maxA: 10 },
   },
+  schuko: { tipo: "toma", bornes: TOMA_BORNES, parametros: { enchufado: false, potencia: 2000, fugaMa: 0, maxA: 16 } },
+  toma20: {
+    tipo: "toma",
+    bornes: TOMA_BORNES,
+    parametros: { enchufado: false, potencia: 3000, fugaMa: 0, maxA: 20, seccionMinima: 2.5 },
+  },
+  usb: { tipo: "tomaUsb", bornes: [{ id: "L", etiqueta: "L" }, { id: "N", etiqueta: "N" }], parametros: { celular: false } },
 };
 
 export function lugaresDe(c: Componente): number {
@@ -49,7 +72,8 @@ export function parametrosModulo(c: Componente, lugar: number): Record<string, V
   const p: Record<string, ValorParametro> = { ...MODULOS[m].parametros };
   for (const k of Object.keys(p)) {
     const v = c.parametros[`m${lugar}_${k}`];
-    if (v !== undefined) p[k] = v;
+    // Vacío: el ajuste se borró al cambiar de módulo; vale el del módulo nuevo.
+    if (v !== undefined && v !== "") p[k] = v;
   }
   return p;
 }

@@ -72,7 +72,24 @@ export function proteccionCerrada(c: Componente, estado: EstadoElectrico): boole
   return bool(c, "cerrado", true) && !estado.protecciones[c.id]?.disparado;
 }
 
-export function construirCircuito(escena: Escena, estado: EstadoElectrico): CircuitoConstruido {
+/**
+ * Dimmer de corte de fase: entrega a la carga la fracción k de la tensión (y toma k veces la corriente),
+ * sin desbalancear fase y neutro. Se modela como una resistencia en serie ajustada a la carga que
+ * alimenta: R = Rcarga·(1/k − 1). La carga sale de una primera resolución con el dimmer cerrado.
+ */
+export function resistenciaDimmer(nivel: number, cargaOhm: number | undefined): number | null {
+  const k = Math.min(1, Math.max(0, nivel / 100));
+  if (k <= 0) return null;
+  if (cargaOhm === undefined || k >= 1) return K.resistenciaLlave;
+  return Math.max(K.resistenciaLlave, cargaOhm * (1 / k - 1));
+}
+
+export function construirCircuito(
+  escena: Escena,
+  estado: EstadoElectrico,
+  /** Resistencia de la carga que alimenta cada dimmer (de una resolución previa). */
+  cargasDimmer?: Map<string, number>,
+): CircuitoConstruido {
   const uf = new UnionFind();
   const componentes = escena.componentes.filter((c) => definicion(c.tipo));
 
@@ -148,6 +165,37 @@ export function construirCircuito(escena: Escena, estado: EstadoElectrico): Circ
       case "llaveCombinacion": {
         const via = num(c, "posicion", 1) === 2 ? "2" : "1";
         agregar(n(c, "C"), n(c, via), K.resistenciaLlave, parte("contacto"));
+        break;
+      }
+      case "llaveDoble": {
+        if (bool(c, "cerrada1", false)) agregar(n(c, "L"), n(c, "1"), K.resistenciaLlave, parte("contacto1"));
+        if (bool(c, "cerrada2", false)) agregar(n(c, "L"), n(c, "2"), K.resistenciaLlave, parte("contacto2"));
+        break;
+      }
+      case "llaveCruce": {
+        const cruzada = num(c, "posicion", 1) === 2;
+        agregar(n(c, "A1"), n(c, cruzada ? "B2" : "B1"), K.resistenciaLlave, parte("contacto1"));
+        agregar(n(c, "A2"), n(c, cruzada ? "B1" : "B2"), K.resistenciaLlave, parte("contacto2"));
+        break;
+      }
+      case "pulsador": {
+        if (estado.pulsados?.[c.id]) agregar(n(c, "A"), n(c, "B"), K.resistenciaLlave, parte("contacto"));
+        break;
+      }
+      case "dimmer": {
+        const r = resistenciaDimmer(num(c, "nivel", 100), cargasDimmer?.get(c.id));
+        if (r !== null) agregar(n(c, "L"), n(c, "S"), r, parte("contacto"));
+        break;
+      }
+      case "timbre": {
+        agregar(n(c, "A"), n(c, "B"), (K.tensionRed * K.tensionRed) / K.potenciaTimbre, parte("carga"));
+        break;
+      }
+      case "tomaUsb": {
+        if (!bool(c, "celular", false)) break;
+        const lleno = (estado.cargas?.[c.id] ?? K.cargaInicialCelular) >= 100;
+        const p = lleno ? K.potenciaCelularLleno : K.potenciaCargaCelular;
+        agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / p, parte("carga"));
         break;
       }
       case "puntoPelado": {

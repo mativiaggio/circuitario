@@ -27,6 +27,10 @@ export interface EstadoElectrico {
   tocando: Record<string, boolean>;
   /** Protectores de tensión por id. */
   protectores?: Record<string, EstadoProtectorTension>;
+  /** Pulsadores que se están manteniendo apretados. No se guarda en la escena. */
+  pulsados?: Record<string, boolean>;
+  /** Carga de la batería del celular enchufado en cada toma USB, de 0 a 100. */
+  cargas?: Record<string, number>;
   /** Tipo de cada componente en el paso anterior, para reiniciar el estado si cambia. */
   tipos?: Record<string, string>;
 }
@@ -69,6 +73,13 @@ export interface ResultadoComponente {
   /** Protector de tensión: por qué corta (o null si deja pasar) y cuánto falta para reconectar. */
   corte?: CorteTension | null;
   reconexion?: number;
+  /** Timbre: si está sonando. */
+  sonando?: boolean;
+  /** Pulsador: si está apretado. */
+  apretado?: boolean;
+  /** Toma USB: batería del celular (0 a 100) y si está cargando. */
+  carga?: number;
+  cargando?: boolean;
   /** Caja: resultado de cada módulo por lugar ("m1"…"m6"). */
   modulos?: Record<string, ResultadoComponente>;
 }

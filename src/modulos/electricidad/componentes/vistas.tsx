@@ -6,6 +6,7 @@ import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
 import { VistaTablero } from "./VistaTablero";
 import { VistaCaja } from "./VistaCaja";
+import { ModuloSuelto, Timbre } from "./Timbre";
 import "./vistas.css";
 
 type Props = VistaProps<ResultadoComponente>;
@@ -318,4 +319,10 @@ export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   protectorTension: ProtectorTension,
   tablero: VistaTablero,
   puntoPelado: PuntoPelado,
+  timbre: Timbre,
+  pulsador: ModuloSuelto,
+  dimmer: ModuloSuelto,
+  llaveDoble: ModuloSuelto,
+  llaveCruce: ModuloSuelto,
+  tomaUsb: ModuloSuelto,
 };

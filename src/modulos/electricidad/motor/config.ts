@@ -4,6 +4,16 @@ export const CONFIG_MOTOR = {
   tensionRed: 220, // V eficaces
   /** Por debajo de esto, el protector de tensión se considera sin alimentación. */
   tensionMinimaProtector: 50,
+  /** Celular en una toma USB: potencia mientras carga y cuando ya está lleno, en W. */
+  potenciaCargaCelular: 10,
+  potenciaCelularLleno: 0.5,
+  /** Carga inicial del celular y cuánto sube por segundo simulado, en %. */
+  cargaInicialCelular: 20,
+  velocidadCarga: 0.5,
+  /** Tensión mínima para que carguen la toma USB y suene el timbre, en V. */
+  tensionMinimaAparato: 150,
+  /** Timbre: potencia en W. */
+  potenciaTimbre: 8,
   resistenciaFuente: 0.2, // Ω en L y en N
   resistenciaPuestaATierra: 10, // Ω entre PE y la referencia
   resistividadCobre: 0.0175, // Ω·mm²/m
