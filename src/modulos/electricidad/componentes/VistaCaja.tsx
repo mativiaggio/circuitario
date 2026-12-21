@@ -1,6 +1,6 @@
 // Frente de la caja con bastidor: placa blanca con sus módulos. Las teclas se accionan con un clic.
 // La caja se coloca con tapas ciegas; un clic en cada lugar elige qué módulo poner.
-import { useRef, useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { T } from "../../../textos";
 import type { VistaProps } from "../../tipos";
 import { lugaresDe, moduloEn, parametrosModulo, type ModuloCaja } from "../motor/cajas";
@@ -24,13 +24,22 @@ function Puntitos() {
 function Tecla({ p, n, combinacion }: { p: Props; n: number; combinacion: boolean }) {
   const params = parametrosModulo(p.componente, n);
   const encendida = combinacion ? Number(params.posicion) === 2 : params.cerrada === true;
-  const alClic = () =>
-    p.cambiarParametros(combinacion ? { [`m${n}_posicion`]: encendida ? 1 : 2 } : { [`m${n}_cerrada`]: !encendida });
+  const poner = (encender: boolean) => {
+    if (encender === encendida) return;
+    p.cambiarParametros(combinacion ? { [`m${n}_posicion`]: encender ? 2 : 1 } : { [`m${n}_cerrada`]: encender });
+  };
+  // Como una tecla real: hundir el lado de los puntitos (izquierda) enciende; el otro lado apaga.
+  // Con el teclado (detail 0) alterna.
+  const alClic = (e: MouseEvent<HTMLButtonElement>) => {
+    if (e.detail === 0) return poner(!encendida);
+    const r = e.currentTarget.getBoundingClientRect();
+    poner(e.clientX - r.left < r.width / 2);
+  };
   const estado = combinacion ? `C–${encendida ? 2 : 1}` : encendida ? E.cerrada : E.abierta;
   return (
     <button
       type="button"
-      className={`nodrag v-cj-tecla ${encendida ? "abajo" : "arriba"}`}
+      className={`nodrag v-cj-tecla ${encendida ? "encendida" : "apagada"}`}
       onClick={alClic}
       aria-label={`${E.lugar} ${n}, ${E.modulosCaja[combinacion ? "combinacion" : "punto"]}: ${estado}`}
       aria-pressed={encendida}
