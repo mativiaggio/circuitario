@@ -56,7 +56,7 @@ function CableSalida({ cable, x, y, sale, quemado, i }: {
   const fin = y + sale * (56 + i * 6);
   const d = `M ${x} ${inicio} L ${x} ${fin}`;
   return (
-    <g aria-hidden>
+    <g aria-hidden className={cable.resaltado ? "d-resaltado" : undefined}>
       {cable.flojo && <rect x={x - 3} y={sale < 0 ? y - 13 : y - 2} width={6} height={15} rx={2} fill="url(#d-cobre)" />}
       <path d={d} fill="none" stroke="rgba(0,0,0,.22)" strokeWidth={10} transform="translate(1.5 2)" />
       <path d={d} fill="none" stroke={AISLACION[cable.color]} strokeWidth={9} strokeLinecap="round" />

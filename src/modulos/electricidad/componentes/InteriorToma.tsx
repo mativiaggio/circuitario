@@ -1,4 +1,4 @@
-import { useState, type ComponentType, type DragEvent } from "react";
+import { useEffect, useState, type ComponentType, type DragEvent } from "react";
 import { BORNE_ENTRADA } from "../../../escena/tipos";
 import { T } from "../../../textos";
 import type { InteriorProps, PuntaCable } from "../../tipos";
@@ -10,7 +10,7 @@ import { DibujoTablero, marcaBorne } from "./DibujoTablero";
 import { modulosTablero } from "../motor/tablero";
 import { DibujoModular } from "./DibujoModular";
 import { DibujoToma, type PropsDibujo } from "./DibujoToma";
-import { claveDePunta, eleccionValida } from "./eleccion";
+import { claveDePunta, eleccionValida, puentesDe } from "./eleccion";
 import "./interior.css";
 
 type Props = InteriorProps<ResultadoComponente>;
@@ -124,6 +124,30 @@ function InteriorConDibujo({
   const elegida = eleccionValida(eleccion, p.puntas);
   const porClave = new Map(p.puntas.map((x) => [clave(x), x]));
   const sueltas = p.puntas.filter((x) => x.borne === BORNE_ENTRADA);
+  const puentes = puentesDe(p.puntas);
+  const [puenteElegido, setPuenteElegido] = useState<string | null>(null);
+  // Si el puente elegido se quitó o se deshizo, no queda nada elegido.
+  const puenteSel = puentes.some((x) => x.cableId === puenteElegido) ? puenteElegido : null;
+  const quitarPuente = p.quitarPuente;
+  const quitar = () => {
+    if (!puenteSel || !quitarPuente) return;
+    quitarPuente(puenteSel);
+    setPuenteElegido(null);
+  };
+  // Supr saca el puente elegido (la ventana es "nokey": no llega al lienzo de atrás).
+  useEffect(() => {
+    if (!puenteSel || !quitarPuente) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key !== "Delete") return;
+      e.preventDefault();
+      quitarPuente(puenteSel);
+      setPuenteElegido(null);
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [puenteSel, quitarPuente]);
+  const nombreBorne = (borne: string) =>
+    borne === BORNE_ENTRADA ? I.puenteSuelto : (TORNILLOS.find((t) => t.borne === borne)?.nombre ?? borne);
 
   const llevar = (punta: PuntaCable | undefined, borne: string) => {
     setElegida(null);
@@ -177,6 +201,45 @@ function InteriorConDibujo({
             <button type="button" className="i-puente" onClick={p.puente} title={I.puenteAyuda}>
               ＋ {I.puente}
             </button>
+            {puentes.length > 0 && (
+              <>
+                <h3>{I.puentesHechos}</h3>
+                <ul className="i-lista i-lista-puentes" aria-label={I.puentesHechos}>
+                  {puentes.map((x) => {
+                    const [a, b] = x.bornes.map(nombreBorne);
+                    const elegido = puenteSel === x.cableId;
+                    return (
+                      <li key={x.cableId}>
+                        <button
+                          type="button"
+                          className={`i-punta i-puente-hecho ${elegido ? "elegida" : ""}`}
+                          onClick={() => setPuenteElegido(elegido ? null : x.cableId)}
+                          aria-pressed={elegido}
+                          aria-label={`${T.colores[x.color]}: ${I.puenteDe(a, b)}`}
+                        >
+                          <Cable color={x.color} />
+                          <span className="i-origen">
+                            {a} ↔ {b}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {p.quitarPuente && (
+                  <button
+                    type="button"
+                    className="i-quitar-puente"
+                    onClick={quitar}
+                    disabled={!puenteSel}
+                    title={I.quitarPuenteAyuda}
+                  >
+                    {I.quitarPuente}
+                  </button>
+                )}
+                {!puenteSel && <p className="ayuda">{I.elegirPuente}</p>}
+              </>
+            )}
           </section>
         )}
       </section>
@@ -194,7 +257,12 @@ function InteriorConDibujo({
               borne: t.borne,
               etiqueta: `${I.tornillo} ${t.nombre}${t.lugar ? ` (${t.lugar})` : ""}: ${estado}. ${ayuda}`,
               quemado,
-              cables: enTornillo.map((x) => ({ clave: clave(x), color: x.color, flojo: x.flojo })),
+              cables: enTornillo.map((x) => ({
+                clave: clave(x),
+                color: x.color,
+                flojo: x.flojo,
+                resaltado: x.cableId === puenteSel,
+              })),
             };
           })}
         />

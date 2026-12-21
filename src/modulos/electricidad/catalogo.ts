@@ -18,7 +18,8 @@ export type TipoElectrico =
   | "empalme"
   | "caja"
   | "protectorTension"
-  | "tablero";
+  | "tablero"
+  | "puntoPelado";
 
 export interface DefinicionCatalogo {
   tipo: TipoElectrico;
@@ -242,6 +243,17 @@ CATALOGO.push({
   },
   // El tablero se coloca vacío y en cada lugar libre del riel se elige qué aparato va.
   presets: [1, 2, 3].map((filas) => ({ nombre: T.electricidad.tablero.presets(filas), parametros: { filas } })),
+});
+
+// Lo crea la pinza pelacable sobre un cable: no está en la paleta.
+CATALOGO.push({
+  tipo: "puntoPelado",
+  nombre: T.electricidad.pelado.nombre,
+  descripcion: T.electricidad.descripciones.puntoPelado,
+  bornes: [{ id: "1", etiqueta: "", lado: "arriba" }],
+  parametrosPorDefecto: { aislado: false },
+  editorParametros: [{ id: "aislado", etiqueta: T.electricidad.pelado.aislado, tipo: "booleano" }],
+  oculto: true,
 });
 
 // Lo que ahora va dentro de una caja o de un tablero: sigue andando en escenas viejas.

@@ -117,6 +117,7 @@ export function puntasDe(escena: Escena, componenteId: string, definiciones: Rec
         // Si el borne ya no existe (se cambió el módulo), la punta queda suelta para reconectarla.
         borne: defPropio && propio && e.borne !== BORNE_ENTRADA && !existeBorne(defPropio, propio, e.borne) ? BORNE_ENTRADA : e.borne,
         flojo: !!e.flojo,
+        ...(esPuente ? { puente: true } : {}),
       });
     }
   }

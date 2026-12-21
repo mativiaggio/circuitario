@@ -265,6 +265,40 @@ function Bornera() {
   );
 }
 
+/** Cable pelado: el cobre al aire (o encintado), con la cinta y la mano para probar. */
+function PuntoPelado(p: Props) {
+  const P = E.pelado;
+  const aislado = p.componente.parametros.aislado === true;
+  const tocando = !!p.resultado?.tocando;
+  return (
+    <div className={`v-pelado ${aislado ? "aislado" : "al-aire"}`}>
+      <span className="v-pelado-cobre" aria-hidden />
+      <div className="v-pelado-acciones">
+        <button
+          type="button"
+          className={`nodrag v-pelado-cinta ${aislado ? "activo" : ""}`}
+          onClick={() => p.cambiarParametros({ aislado: !aislado })}
+          aria-pressed={aislado}
+          aria-label={aislado ? P.desencintar : P.encintar}
+          title={aislado ? P.desencintar : P.encintar}
+        >
+          <span aria-hidden />
+        </button>
+        <button
+          type="button"
+          className={`nodrag v-cj-tocar ${tocando ? "activo" : ""}`}
+          onClick={() => p.accion(tocando ? "soltar" : "tocar")}
+          aria-pressed={tocando}
+          aria-label={tocando ? E.soltarCarcasa : E.tocarCarcasa}
+          title={tocando ? E.soltarCarcasa : E.tocarCarcasa}
+        >
+          ✋
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** El empalme se dibuja con CSS en el propio nodo: un punto. */
 function Empalme() {
   return null;
@@ -283,4 +317,5 @@ export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   caja: VistaCaja,
   protectorTension: ProtectorTension,
   tablero: VistaTablero,
+  puntoPelado: PuntoPelado,
 };

@@ -20,6 +20,8 @@ export interface ContextoEditor {
   ajustarPunta(cableId: string, extremo: "desde" | "hasta", flojo: boolean): void;
   /** Cable corto con las dos puntas sueltas dentro del componente. */
   agregarPuente(componenteId: string): void;
+  /** Borra un cable (por ejemplo un puente, desde el interior). */
+  borrarCable(cableId: string): void;
   /** Color y sección con que se tienden los cables nuevos y los puentes. */
   cableNuevo: CableNuevo;
   cambiarCableNuevo(c: CableNuevo): void;

@@ -174,6 +174,13 @@ describe("puente dentro de un componente", () => {
     expect(puntasDe(n, "toma", defs).filter((p) => p.cableId === "p1")).toHaveLength(2);
     expect(puntasDe(n, "toma", defs).find((p) => p.cableId === "p1")?.origen).toBe(T.interior.puente);
   });
+
+  it("marca las puntas del puente como puente, y las de un cable de afuera no", () => {
+    const n = agregarPuente(escena(), "toma", { color: "marron", seccionMm2: 1.5 }, "p1");
+    const puntas = puntasDe(n, "toma", defs);
+    expect(puntas.filter((p) => p.cableId === "p1").map((p) => p.puente)).toEqual([true, true]);
+    expect(puntas.filter((p) => p.cableId !== "p1").every((p) => !p.puente)).toBe(true);
+  });
 });
 
 describe("entrada de abajo", () => {

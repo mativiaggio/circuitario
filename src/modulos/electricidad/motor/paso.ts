@@ -395,6 +395,27 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
         }
         break;
       }
+      case "puntoPelado": {
+        const n = r.construido.nodoDe(c.id, "1");
+        res.tension = n === undefined ? 0 : V[n];
+        const aislado = bool(c, "aislado", false);
+        res.medidas = [
+          medida(M.estado, aislado ? T.electricidad.pelado.encintado : T.electricidad.pelado.alAire),
+          medida(`${M.tension} a tierra de referencia`, fmtTension(res.tension)),
+        ];
+        const avisos: string[] = [];
+        if (!aislado && Math.abs(res.tension) > K.tensionCarcasaPeligrosa) avisos.push(T.electricidad.avisos.sinAislar);
+        res.tocando = !!estado.tocando[c.id];
+        if (res.tocando) {
+          const persona = aislado ? 0 : parte(c.id, "persona");
+          res.corrientePersona = Math.abs(persona);
+          const gravedad = gravedadDescarga(persona);
+          if (gravedad === "noPuedeSoltarse" || gravedad === "fibrilacion") avisos.push(T.electricidad.avisos.descarga);
+          res.medidas.push(medida(M.persona, `${fmtCorriente(persona)} · ${T.electricidad.gravedades[gravedad]}`));
+        }
+        if (avisos.length > 0) res.avisos = avisos;
+        break;
+      }
       case "bornera":
       case "empalme": {
         const n = r.construido.nodoDe(c.id, "1");

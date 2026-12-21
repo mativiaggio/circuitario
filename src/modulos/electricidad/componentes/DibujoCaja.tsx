@@ -52,7 +52,7 @@ function CableSalida({ cable, x, y, lado, ancho, quemado, i }: {
   const xBorde = lado < 0 ? -12 : ancho + 12;
   const d = `M ${x} ${inicio} C ${x} ${yCanal}, ${x} ${yCanal}, ${x + lado * 34} ${yCanal} L ${xBorde} ${yCanal}`;
   return (
-    <g aria-hidden>
+    <g aria-hidden className={cable.resaltado ? "d-resaltado" : undefined}>
       {cable.flojo && <rect x={x - 3} y={y - 2} width={6} height={15} rx={2} fill="url(#d-cobre)" />}
       <path d={d} fill="none" stroke="rgba(0,0,0,.22)" strokeWidth={10} transform="translate(1.5 2.5)" />
       <path d={d} fill="none" stroke={AISLACION[cable.color]} strokeWidth={9} />

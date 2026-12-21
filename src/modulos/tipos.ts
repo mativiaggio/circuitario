@@ -50,6 +50,8 @@ export interface PuntaCable {
   /** Borne donde está conectada, o "entrada" si está suelta. */
   borne: string;
   flojo: boolean;
+  /** Las dos puntas del cable están en este mismo componente (un puente entre bornes). */
+  puente?: boolean;
 }
 
 export interface InteriorProps<RC = unknown> {
@@ -62,6 +64,8 @@ export interface InteriorProps<RC = unknown> {
   accion(nombre: string): void;
   /** Agrega un cable corto con las dos puntas sueltas en el componente (puente entre bornes). */
   puente?(): void;
+  /** Saca un puente (borra ese cable). Pasa por deshacer. */
+  quitarPuente?(cableId: string): void;
   /** Selector de color y sección del cable con que se hacen los puentes (lo pone el editor). */
   selectorCablePuente?: ReactNode;
 }
@@ -101,9 +105,22 @@ export function camposDe(def: DefinicionComponente<never> | DefinicionComponente
   return def.camposDe ? def.camposDe(c) : def.editorParametros;
 }
 
+/** Componente que la pinza pelacable pone sobre un cable, en el punto donde se pela. */
+export interface PuntoEnCable {
+  /** Tipo de componente que se pone sobre el cable. */
+  tipo: string;
+  /** Su único borne, donde llegan los tramos y los empalmes. */
+  borne: string;
+  /** Tamaño del nodo, para centrarlo donde se hizo clic. */
+  ancho: number;
+  alto: number;
+}
+
 export interface Modulo<EstadoSim, RC> {
   id: string;
   componentes: DefinicionComponente<RC>[];
+  /** Si el módulo tiene pinza pelacable: qué pone sobre el cable pelado. */
+  puntoEnCable?: PuntoEnCable;
   estadoInicial(escena: Escena): EstadoSim;
   paso(escena: Escena, estado: EstadoSim, dt: number): { estado: EstadoSim; resultado: ResultadoBase<RC> };
   accion(estado: EstadoSim, componenteId: string, accion: string): EstadoSim;

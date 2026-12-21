@@ -58,6 +58,7 @@ export function VentanaInterior({ componenteId, alCerrar }: { componenteId: stri
           conectar={ctx.conectarPunta}
           ajustar={ctx.ajustarPunta}
           puente={() => ctx.agregarPuente(componenteId)}
+          quitarPuente={ctx.borrarCable}
           selectorCablePuente={
             <div className="selector-puente">
               <SelectorColor

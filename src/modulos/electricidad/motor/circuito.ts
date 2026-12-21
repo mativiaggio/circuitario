@@ -150,6 +150,13 @@ export function construirCircuito(escena: Escena, estado: EstadoElectrico): Circ
         agregar(n(c, "C"), n(c, via), K.resistenciaLlave, parte("contacto"));
         break;
       }
+      case "puntoPelado": {
+        // El cobre al aire: si nadie lo encintó, la mano toca el conductor (y los pies, el piso).
+        if (estado.tocando?.[c.id] && !bool(c, "aislado", false)) {
+          agregar(n(c, "1"), 0, K.resistenciaPersona, parte("persona"));
+        }
+        break;
+      }
       case "toma": {
         // La persona está parada en el piso: la otra punta es la tierra de referencia.
         if (estado.tocando?.[c.id]) agregar(n(c, "PE"), 0, K.resistenciaPersona, parte("persona"));

@@ -209,3 +209,44 @@ body { overflow-y: hidden; }
 .ventana:focus { outline: none; }
 .ventana-cabecera { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .ventana-cabecera h2 { font-size: 16px; margin: 0; }
+
+/* Pinza pelacable */
+.boton-pinza { display: inline-flex; align-items: center; gap: 6px; }
+.boton-pinza.activo { background: #fff7ed; border-color: #ea580c; color: #9a3412; }
+.icono-pinza {
+  width: 14px; height: 14px; border-radius: 2px;
+  background: linear-gradient(135deg, transparent 0 30%, #dc2626 30% 45%, transparent 45% 55%, #dc2626 55% 70%, transparent 70%);
+}
+.lienzo { position: relative; }
+.lienzo.con-pinza .react-flow__edge, .lienzo.con-pinza .react-flow__edge path { cursor: crosshair; }
+.aviso-pinza {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; margin: 0;
+  padding: 6px 12px; border-radius: 999px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412;
+  font: 600 12px system-ui, sans-serif; pointer-events: none; box-shadow: 0 2px 6px rgba(15, 23, 42, .1);
+}
+
+/* Punto pelado: el nodo es el tramo sin aislación; el borne va en el centro. */
+.nodo.nodo-puntoPelado {
+  width: 24px; height: 24px; min-width: 0; padding: 0; border-radius: 50%; background: transparent; border: 0; box-shadow: none;
+}
+.nodo-puntoPelado .nodo-titulo { display: none; }
+.nodo-puntoPelado .nodo-cuerpo { padding: 0; width: 100%; height: 100%; }
+.nodo-puntoPelado .react-flow__handle.borne {
+  top: 50%; left: 50% !important; transform: translate(-50%, -50%);
+  width: 10px; height: 10px; background: transparent; border-color: transparent;
+}
+.nodo-puntoPelado .borne-etiqueta { display: none; }
+.nodo.nodo-puntoPelado.seleccionado .v-pelado-cobre { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* En pantallas angostas la barra se compacta para no desbordar. */
+@media (max-width: 1180px) {
+  .barra { gap: 10px; padding: 8px 10px; }
+  .grupo { padding-left: 10px; gap: 4px; }
+  .marca span { display: none; }
+  .tiempo { min-width: 72px; }
+}
+/* El aviso del punto pelado flota arriba del punto, con su propio ancho. */
+.nodo-puntoPelado .nodo-avisos {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 180px; margin: 0; z-index: 2;
+}

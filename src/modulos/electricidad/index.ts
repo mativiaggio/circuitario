@@ -18,4 +18,5 @@ export const moduloElectricidad: Modulo<EstadoElectrico, ResultadoComponente> = 
   estadoInicial,
   paso,
   accion,
+  puntoEnCable: { tipo: "puntoPelado", borne: "1", ancho: 24, alto: 24 },
 };

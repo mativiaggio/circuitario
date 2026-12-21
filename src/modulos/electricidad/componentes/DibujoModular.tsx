@@ -30,7 +30,7 @@ function CableVertical({ cable, x, arriba, quemado }: { cable: CableEnBorne; x: 
   const xFin = 200 + (x - 200) * 1.7;
   const d = `M ${x} ${inicio} C ${x} ${inicio + signo * 70}, ${xFin} ${fin - signo * 70}, ${xFin} ${fin}`;
   return (
-    <g aria-hidden>
+    <g aria-hidden className={cable.resaltado ? "d-resaltado" : undefined}>
       {cable.flojo && (
         <rect x={x - 3} y={Math.min(boca, inicio) - 2} width={6} height={Math.abs(inicio - boca) + 6} rx={2} fill="url(#m-cobre)" />
       )}

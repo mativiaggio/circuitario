@@ -99,3 +99,15 @@
 .i-puentes { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
 .i-puentes h3 { margin: 0; font: 700 11px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
 .i-puentes .i-puente { margin-top: 0; }
+
+/* Puentes hechos: se eligen de la lista y el puente elegido se resalta en el dibujo. */
+.i-lista-puentes { margin: 0; }
+.i-puente-hecho .i-origen { font-variant-numeric: tabular-nums; }
+.i-quitar-puente {
+  align-self: flex-start; padding: 6px 12px; border-radius: 6px; cursor: pointer;
+  font: 600 12px system-ui, sans-serif; color: #991b1b; background: #fff; border: 1px solid #fca5a5;
+}
+.i-quitar-puente:hover:not(:disabled) { background: #fee2e2; }
+.i-quitar-puente:disabled { color: #94a3b8; border-color: #e2e8f0; cursor: default; }
+.i-quitar-puente:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.d-resaltado { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #2563eb) drop-shadow(0 0 6px #2563eb); }

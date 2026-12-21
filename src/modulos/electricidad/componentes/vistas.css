@@ -282,3 +282,30 @@
 .v-tb-mini-barraTierra { background: #16a34a; }
 /* Cada lugar del riel forma su propia capa: el que tiene el menú abierto va arriba de los demás. */
 .v-tb-lugar:has(.v-cj-menu), .v-tb-aparato:has(.v-cj-menu) { z-index: 40; }
+
+/* Punto pelado: cobre trenzado al aire, o vueltas de cinta aisladora negra. */
+.v-pelado { position: relative; width: 24px; height: 24px; }
+.v-pelado-cobre {
+  position: absolute; inset: 2px; border-radius: 50%;
+  background: repeating-linear-gradient(60deg, #f6b26b 0 2px, #c46a1c 2px 4px), #d9822b;
+  box-shadow: 0 0 0 1.5px #8a4a12, 0 1px 3px rgba(0, 0, 0, .35);
+}
+.v-pelado.aislado .v-pelado-cobre {
+  inset: 0; border-radius: 6px;
+  background: repeating-linear-gradient(100deg, #1f2023 0 4px, #33353a 4px 5px, #1f2023 5px 8px);
+  box-shadow: 0 0 0 1px #000, 0 1px 3px rgba(0, 0, 0, .4);
+}
+.v-pelado-acciones {
+  position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  display: flex; gap: 3px; opacity: 0; transition: opacity .12s; pointer-events: none;
+}
+.nodo-puntoPelado:hover .v-pelado-acciones, .nodo-puntoPelado.seleccionado .v-pelado-acciones,
+.v-pelado-acciones:focus-within, .v-pelado-acciones:has(.activo) { opacity: 1; pointer-events: auto; }
+.v-pelado-acciones .v-cj-tocar { position: static; width: 22px; height: 22px; font-size: 11px; }
+.v-pelado-cinta {
+  width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  border: 1px solid #cbd5e1; background: #fff;
+}
+.v-pelado-cinta > span { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle, #fff 0 2px, #1f2023 2.5px); }
+.v-pelado-cinta.activo { border-color: #1f2023; background: #f1f5f9; }
+.v-pelado-cinta:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }

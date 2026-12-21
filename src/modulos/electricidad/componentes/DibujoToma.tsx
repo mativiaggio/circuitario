@@ -8,6 +8,8 @@ export interface CableEnBorne {
   clave: string;
   color: ColorCable;
   flojo: boolean;
+  /** Es parte del puente elegido: se dibuja resaltado. */
+  resaltado?: boolean;
 }
 
 export interface BorneDibujo {
@@ -76,7 +78,7 @@ function Cable({
   const inicio = cable.flojo ? yAgujero + 14 : yAgujero + 4;
   const d = `M ${x} ${inicio} C ${x} ${inicio + 90}, ${xSalida} ${ALTO - 120}, ${xSalida} ${ALTO + 10}`;
   return (
-    <g aria-hidden>
+    <g aria-hidden className={cable.resaltado ? "d-resaltado" : undefined}>
       {cable.flojo && <rect x={x - 3} y={yAgujero - 2} width={6} height={17} rx={2} fill="url(#d-cobre)" />}
       <path d={d} fill="none" stroke="rgba(0,0,0,.25)" strokeWidth={12} transform="translate(2 3)" />
       <path d={d} fill="none" stroke={AISLACION[cable.color]} strokeWidth={11} />

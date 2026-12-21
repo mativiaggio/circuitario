@@ -16,6 +16,7 @@ import "@xyflow/react/dist/style.css";
 import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
 import { conexionDetallada, crearEscenaVacia, nuevoId } from "../escena/tipos";
 import { distribuirCables } from "./carriles";
+import { pelarCable } from "./pelar";
 import { bornesDe } from "../modulos/tipos";
 import { agregarPuente, ajustarPunta, borneDeConexion, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
 import { VentanaInterior } from "./VentanaInterior";
@@ -53,6 +54,14 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   const [velocidad, setVelocidad] = useState(1);
   const [mostrarCorriente, setMostrarCorriente] = useState(true);
   const [cableNuevo, setCableNuevo] = useState<CableNuevo>(cargarCableNuevo);
+  // Pinza pelacable: mientras está activa, un clic en un cable lo pela ahí.
+  const [pinza, setPinza] = useState(false);
+  useEffect(() => {
+    if (!pinza) return;
+    const soltar = (e: KeyboardEvent) => e.key === "Escape" && setPinza(false);
+    window.addEventListener("keydown", soltar);
+    return () => window.removeEventListener("keydown", soltar);
+  }, [pinza]);
   const cambiarCableNuevo = useCallback((c: CableNuevo) => {
     setCableNuevo(c);
     guardarCableNuevo(c);
@@ -344,6 +353,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     ajustarPunta: ajustar,
     agregarPuente: (componenteId: string) =>
       aplicar((e) => agregarPuente(e, componenteId, cableNuevo, nuevoId("cable"))),
+    borrarCable: (cableId: string) => borrarIds(new Set(), new Set([cableId])),
     resultado: sim.resultado,
     mostrarCorriente,
     cambiarParametros,
@@ -376,6 +386,20 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               onChange={(e) => importar(e.target.files?.[0])}
             />
           </div>
+          {modulo.puntoEnCable && (
+            <div className="grupo">
+              <button
+                type="button"
+                className={`boton boton-pinza ${pinza ? "activo" : ""}`}
+                onClick={() => setPinza((p) => !p)}
+                aria-pressed={pinza}
+                title={T.barra.pinzaAyuda}
+              >
+                <span className="icono-pinza" aria-hidden />
+                {T.barra.pinza}
+              </button>
+            </div>
+          )}
           <div className="grupo">
             <button type="button" className="boton" onClick={deshacer} disabled={!historial.puedeDeshacer} title="Ctrl+Z">
               {T.barra.deshacer}
@@ -430,7 +454,12 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
             cableNuevo={cableNuevo}
             cambiarCableNuevo={cambiarCableNuevo}
           />
-          <main className="lienzo" ref={lienzoRef} tabIndex={-1} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+          <main className={`lienzo ${pinza ? "con-pinza" : ""}`} ref={lienzoRef} tabIndex={-1} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+            {pinza && (
+              <p className="aviso-pinza" role="status">
+                {T.barra.pinzaActiva}
+              </p>
+            )}
             <ReactFlow<NodoRF, CableRF>
               nodes={nodes}
               edges={edges}
@@ -441,6 +470,12 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               onNodeDragStop={onNodeDragStop}
               onDelete={onDelete}
               onConnect={onConnect}
+              onEdgeClick={(e, edge) => {
+                if (!pinza || !modulo.puntoEnCable) return;
+                const donde = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+                const punto = modulo.puntoEnCable;
+                aplicar((esc) => pelarCable(esc, edge.id, donde, punto, { punto: nuevoId(punto.tipo), cable: nuevoId("cable") }));
+              }}
               onNodeDoubleClick={(_e, n) => {
                 if (usaInterior(defDe(escena, n.id), escena)) setInteriorId(n.id);
               }}

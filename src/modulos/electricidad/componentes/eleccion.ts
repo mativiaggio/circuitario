@@ -10,3 +10,21 @@ export function eleccionValida(elegida: string | null, puntas: PuntaCable[]): st
   const p = puntas.find((x) => claveDePunta(x) === elegida);
   return p && p.borne === BORNE_ENTRADA ? elegida : null;
 }
+
+/** Un puente hecho en el interior: sus dos puntas, con el borne de cada una (o "entrada" si está suelta). */
+export interface Puente {
+  cableId: string;
+  color: PuntaCable["color"];
+  bornes: [string, string];
+}
+
+/** Los puentes del componente, en el orden en que se hicieron. */
+export function puentesDe(puntas: PuntaCable[]): Puente[] {
+  const porCable = new Map<string, PuntaCable[]>();
+  for (const p of puntas) if (p.puente) porCable.set(p.cableId, [...(porCable.get(p.cableId) ?? []), p]);
+  return [...porCable.entries()].map(([cableId, [a, b]]) => ({
+    cableId,
+    color: a.color,
+    bornes: [a.borne, (b ?? a).borne],
+  }));
+}
