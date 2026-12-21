@@ -103,9 +103,20 @@ function pasoPlano(
     tiempo: estadoPrevio.tiempo + dt,
     protecciones: { ...estadoPrevio.protecciones },
     contactos: estadoPrevio.contactos ?? {},
-    tocando: estadoPrevio.tocando ?? {},
-    protectores: estadoPrevio.protectores ?? {},
+    tocando: { ...estadoPrevio.tocando },
+    protectores: { ...estadoPrevio.protectores },
+    tipos: {},
   };
+  // Un componente que ya no está, o que ahora es de otro tipo (otro aparato en el mismo lugar del
+  // tablero o de la caja), arranca como nuevo: sin disparos, cortes ni persona tocándolo.
+  const tipoActual = new Map(escena.componentes.map((c) => [c.id, c.tipo]));
+  for (const mapa of [estado.protecciones, estado.protectores!, estado.tocando]) {
+    for (const id of Object.keys(mapa)) {
+      const antes = estadoPrevio.tipos?.[id];
+      if (!tipoActual.has(id) || (antes !== undefined && antes !== tipoActual.get(id))) delete mapa[id];
+    }
+  }
+  for (const [id, tipo] of tipoActual) estado.tipos![id] = tipo;
 
   let resuelto: Resuelto;
   try {

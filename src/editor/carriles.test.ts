@@ -34,3 +34,54 @@ describe("distribuirCables", () => {
     expect(d.get("c")!.carril).toBe(0);
   });
 });
+
+import { puntosCable } from "./carriles";
+
+describe("puntosCable", () => {
+  const ARRIBA: [number, number] = [0, -1];
+  const ABAJO: [number, number] = [0, 1];
+  /** Alturas de los tramos horizontales. */
+  const horizontales = (p: [number, number][]) => p.slice(1).filter((q, i) => q[1] === p[i][1] && q[0] !== p[i][0]).map((q) => q[1]);
+
+  it("dos cables que entran por arriba a la misma altura van por carriles distintos", () => {
+    const a = puntosCable([0, 100], ARRIBA, [200, 100], ARRIBA, -0.5)!;
+    const b = puntosCable([20, 100], ARRIBA, [200, 100], ARRIBA, 0.5)!;
+    expect(horizontales(a)).toHaveLength(1);
+    expect(horizontales(a)[0]).toBeLessThan(100);
+    expect(horizontales(a)[0]).not.toBe(horizontales(b)[0]);
+  });
+
+  it("de abajo hacia arriba, el carril corre el tramo del medio", () => {
+    const a = puntosCable([0, 0], ABAJO, [100, 200], ARRIBA, 0)!;
+    const b = puntosCable([0, 0], ABAJO, [100, 200], ARRIBA, 1)!;
+    expect(horizontales(a)).toEqual([100]);
+    expect(horizontales(b)).toEqual([110]);
+  });
+
+  it("si el destino queda para atrás, da la vuelta sin pasar por encima de las puntas", () => {
+    const p = puntosCable([0, 200], ABAJO, [300, 0], ARRIBA, 0)!;
+    expect(p[0]).toEqual([0, 200]);
+    expect(p.at(-1)).toEqual([300, 0]);
+    expect(p[1][1]).toBeGreaterThan(200);
+    expect(p.at(-2)![1]).toBeLessThan(0);
+  });
+
+  it("bornes a los costados: lo mismo, girado", () => {
+    const p = puntosCable([0, 0], [1, 0], [200, 50], [-1, 0], 1)!;
+    expect(p.map((q) => q[0])).toContain(110);
+  });
+
+  it("un borne arriba y otro al costado: no se encarga", () => {
+    expect(puntosCable([0, 0], ARRIBA, [100, 100], [1, 0], 0)).toBeNull();
+  });
+});
+
+describe("puentes y abanico", () => {
+  it("un puente dentro del componente no corre a los demás cables de esa asa", () => {
+    const d = distribuirCables([
+      cable("a", "red", "L", "tm", "entrada"),
+      cable("p", "tm", "entrada", "tm", "entrada"),
+    ]);
+    expect(d.get("a")!.abanicoHasta).toBe(0);
+  });
+});

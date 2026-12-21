@@ -10,6 +10,7 @@ import {
   ANCHO_APARATO,
   APARATOS_TABLERO,
   aparatosTablero,
+  cambiosAlPoner,
   COLUMNAS_TABLERO,
   filasDe,
   lugarLibre,
@@ -84,14 +85,7 @@ export function VistaTablero(p: Props) {
 
   const poner = (fila: number, columna: number, eleccion: Eleccion) => {
     const lugar = lugarTablero(fila, columna);
-    if (eleccion === "sacar") {
-      // Saca el aparato y sus ajustes.
-      const cambios: Record<string, ValorParametro> = { [lugar]: "" };
-      for (const k of Object.keys(p.componente.parametros)) if (k.startsWith(`${lugar}_`)) cambios[k] = "";
-      p.cambiarParametros(cambios);
-    } else {
-      p.cambiarParametros({ [lugar]: eleccion });
-    }
+    p.cambiarParametros(cambiosAlPoner(p.componente, lugar, eleccion === "sacar" ? null : eleccion));
     setAbierto(null);
   };
 

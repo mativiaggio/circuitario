@@ -18,7 +18,8 @@ const TENSIONES_RAPIDAS = [
 ];
 
 function Red(p: Props) {
-  const tension = Number(p.componente.parametros.tension ?? 220);
+  const t = p.componente.parametros.tension;
+  const tension = t === undefined || t === "" || !Number.isFinite(Number(t)) ? 220 : Number(t);
   return (
     <div className="v-red">
       <div className="v-red-onda" aria-hidden>∿</div>

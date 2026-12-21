@@ -93,6 +93,16 @@ function parametrosAparato(a: AparatoTablero): Record<string, ValorParametro> {
   return { ...(definicion(TIPO_APARATO[a])?.parametrosPorDefecto ?? {}) };
 }
 
+/**
+ * Cambios para poner un aparato en un lugar (o sacarlo, con null): borra los ajustes del que
+ * estaba, así el nuevo arranca con los suyos de fábrica.
+ */
+export function cambiosAlPoner(c: Componente, lugar: string, aparato: AparatoTablero | null): Record<string, ValorParametro> {
+  const cambios: Record<string, ValorParametro> = { [lugar]: aparato ?? "" };
+  for (const k of Object.keys(c.parametros)) if (k.startsWith(`${lugar}_`)) cambios[k] = "";
+  return cambios;
+}
+
 export function lugarTablero(fila: number, columna: number): string {
   return `f${fila}c${columna}`;
 }

@@ -27,6 +27,8 @@ export interface EstadoElectrico {
   tocando: Record<string, boolean>;
   /** Protectores de tensión por id. */
   protectores?: Record<string, EstadoProtectorTension>;
+  /** Tipo de cada componente en el paso anterior, para reiniciar el estado si cambia. */
+  tipos?: Record<string, string>;
 }
 
 export type CorteTension = "alta" | "baja" | "sinTension" | "reconectando";

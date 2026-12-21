@@ -53,7 +53,8 @@ export function parametrosConPrefijo(
   const p: Record<string, ValorParametro> = { ...porDefecto };
   for (const k of Object.keys(p)) {
     const v = c.parametros[`${lugar}_${k}`];
-    if (v !== undefined) p[k] = v;
+    // Solo los valores del tipo que espera el aparato: "" (ajuste borrado) o uno de otro aparato no.
+    if (v !== undefined && v !== "" && typeof v === typeof p[k]) p[k] = v;
   }
   return p;
 }

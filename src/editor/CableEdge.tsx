@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { BaseEdge, getSmoothStepPath, Position, type EdgeProps } from "@xyflow/react";
 import { BORNE_ENTRADA } from "../escena/tipos";
-import { SEPARACION_CABLES, type Reparto } from "./carriles";
+import { caminoRedondeado, puntosCable, SEPARACION_CABLES, type Reparto } from "./carriles";
 import { COLOR_CABLE_HEX, GROSOR_CABLE, useEditor, type CableRF } from "./contexto";
 
 const SIN_REPARTO: Reparto = { abanicoDesde: 0, abanicoHasta: 0, carril: 0 };
@@ -50,6 +50,9 @@ function caminoConCarril(
   const LARGO = 16;
   const [ax, ay] = salida(sx, sy, sp, LARGO, r.abanicoDesde);
   const [bx, by] = salida(tx, ty, tp, LARGO, r.abanicoHasta);
+  const puntos = puntosCable([ax, ay], DIRECCION[sp], [bx, by], DIRECCION[tp], r.carril);
+  if (puntos) return caminoRedondeado([[sx, sy], ...puntos, [tx, ty]], 8);
+  // Un asa vertical y otra al costado: el recorrido en ángulo de React Flow alcanza.
   const vertical = DIRECCION[sp][1] !== 0;
   const corrimiento = r.carril * SEPARACION_CABLES;
   const [medio] = getSmoothStepPath({
