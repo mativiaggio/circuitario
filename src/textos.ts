@@ -17,6 +17,14 @@ export const T = {
     mostrarCorriente: "Mostrar corriente",
     tiempo: "Tiempo simulado",
     ajustarVista: "Ajustar vista",
+    conexionDetallada: "Conexión detallada",
+    conexionDetalladaAyuda: "Los componentes con interior se conectan por dentro: cada cable a su tornillo.",
+  },
+  interior: {
+    titulo: (nombre: string) => `Interior: ${nombre}`,
+    cerrar: "Cerrar",
+    sinConectar: (n: number) => (n === 1 ? "1 cable sin conectar" : `${n} cables sin conectar`),
+    abrir: "Doble clic para ver el interior",
   },
   confirmarNueva: "¿Vaciar el área de trabajo? Se pierde la escena actual (podés deshacer con Ctrl+Z).",
   paleta: {
@@ -43,6 +51,7 @@ export const T = {
     queHace: "Qué hace",
     comoSeUsa: "Cómo se usa",
     sinMediciones: "Sin datos de simulación.",
+    avisos: "Avisos",
     atajos: "Atajos: Supr borra lo seleccionado · Ctrl+Z deshace · Ctrl+Y rehace.",
   },
   colores: {

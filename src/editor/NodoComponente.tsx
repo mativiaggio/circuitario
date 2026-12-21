@@ -1,6 +1,9 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { BORNE_ENTRADA } from "../escena/tipos";
 import type { DefinicionBorne } from "../modulos/tipos";
+import { T } from "../textos";
+import { contarSueltas, necesitaBorneEntrada, usaInterior } from "./conexionDetallada";
 import { useEditor, type NodoRF } from "./contexto";
 
 const POSICION: Record<DefinicionBorne["lado"], Position> = {
@@ -26,13 +29,28 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
   const resultado = ctx.resultado.componentes[id];
   const Vista = def.Vista;
 
-  const porLado = (lado: DefinicionBorne["lado"]) => def.bornes.filter((b) => b.lado === lado);
+  const interior = usaInterior(def, ctx.escena);
+  // Con interior, los bornes reales están adentro: afuera hay un solo punto de entrada.
+  const bornes = interior ? [] : def.bornes;
+  const conEntrada = interior || necesitaBorneEntrada(ctx.escena, id);
+  const sueltas = contarSueltas(ctx.escena, id);
+  const avisos = resultado?.avisos ?? [];
+  const porLado = (lado: DefinicionBorne["lado"]) => bornes.filter((b) => b.lado === lado);
 
   return (
     <div
-      className={`nodo nodo-${componente.tipo} ${selected ? "seleccionado" : ""} ${porLado("arriba").length ? "con-arriba" : ""} ${porLado("abajo").length ? "con-abajo" : ""}`}
+      className={`nodo nodo-${componente.tipo} ${selected ? "seleccionado" : ""} ${porLado("arriba").length || conEntrada ? "con-arriba" : ""} ${porLado("abajo").length ? "con-abajo" : ""} ${avisos.length ? "con-avisos" : ""}`}
+      title={interior ? T.interior.abrir : undefined}
     >
       <div className="nodo-titulo">{def.nombre}</div>
+      {avisos.length > 0 && (
+        <ul className="nodo-avisos" role="status">
+          {avisos.map((a) => (
+            <li key={a}>{a}</li>
+          ))}
+        </ul>
+      )}
+      {sueltas > 0 && <div className="nodo-sueltas">{T.interior.sinConectar(sueltas)}</div>}
       <div className="nodo-cuerpo">
         <Vista
           componente={componente}
@@ -41,6 +59,16 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
           accion={(a) => ctx.accion(id, a)}
         />
       </div>
+      {conEntrada && (
+        <Handle
+          id={BORNE_ENTRADA}
+          type="source"
+          position={Position.Top}
+          className="borne borne-entrada"
+          style={{ left: interior ? "50%" : "92%" }}
+          title={T.interior.abrir}
+        />
+      )}
       {(["arriba", "abajo", "izquierda", "derecha"] as const).map((lado) => {
         const bornes = porLado(lado);
         return bornes.map((b, i) => {

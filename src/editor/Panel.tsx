@@ -16,6 +16,20 @@ interface Props {
   borrar(): void;
 }
 
+function Avisos({ avisos }: { avisos: string[] | undefined }) {
+  if (!avisos || avisos.length === 0) return null;
+  return (
+    <section>
+      <h3>{T.panel.avisos}</h3>
+      <ul className="avisos-panel" role="status">
+        {avisos.map((a) => (
+          <li key={a}>{a}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Medidas({ medidas }: { medidas: Medida[] | undefined }) {
   if (!medidas || medidas.length === 0) return <p className="suave">{T.panel.sinMediciones}</p>;
   return (
@@ -127,6 +141,7 @@ export function Panel(p: Props) {
           <h3>{T.panel.mediciones}</h3>
           <Medidas medidas={p.resultado.componentes[p.componente.id]?.medidas} />
         </section>
+        <Avisos avisos={p.resultado.componentes[p.componente.id]?.avisos} />
         {def && <EditorParametros componente={p.componente} def={def} cambiar={p.cambiarParametros} />}
         {def && <Descripcion descripcion={def.descripcion} />}
         <button type="button" className="boton peligro" onClick={p.borrar}>
@@ -145,6 +160,7 @@ export function Panel(p: Props) {
           <h3>{T.panel.mediciones}</h3>
           <Medidas medidas={p.resultado.cables[cable.id]?.medidas} />
         </section>
+        <Avisos avisos={p.resultado.cables[cable.id]?.avisos} />
         <section>
           <h3>{T.panel.parametros}</h3>
           <SelectorColor nombre="color-cable-seleccionado" valor={cable.color} alCambiar={(color) => p.cambiarCable(cable.id, { color })} />

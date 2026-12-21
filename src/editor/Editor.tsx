@@ -14,7 +14,9 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
-import { crearEscenaVacia, nuevoId } from "../escena/tipos";
+import { conexionDetallada, crearEscenaVacia, nuevoId } from "../escena/tipos";
+import { ajustarPunta, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
+import { VentanaInterior } from "./VentanaInterior";
 import type { DefinicionComponente, Modulo } from "../modulos/tipos";
 import { T } from "../textos";
 import { CableEdge } from "./CableEdge";
@@ -61,6 +63,19 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   );
 
   // ---------- Estado de React Flow sincronizado con la escena ----------
+  const [interiorId, setInteriorId] = useState<string | null>(null);
+  const cerrarInterior = useCallback(() => {
+    setInteriorId(null);
+    lienzoRef.current?.focus();
+  }, []);
+  const defDe = useCallback(
+    (e: Escena, componenteId: string) => {
+      const c = e.componentes.find((x) => x.id === componenteId);
+      return c ? definiciones[c.tipo] : undefined;
+    },
+    [definiciones],
+  );
+
   const [nodes, setNodes] = useState<NodoRF[]>([]);
   const [edges, setEdges] = useState<CableRF[]>([]);
 
@@ -84,14 +99,14 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         id: c.id,
         type: "cable" as const,
         source: c.desde.componenteId,
-        sourceHandle: c.desde.borne,
+        sourceHandle: borneParaDibujar(defDe(escena, c.desde.componenteId), escena, c.desde.borne),
         target: c.hasta.componenteId,
-        targetHandle: c.hasta.borne,
+        targetHandle: borneParaDibujar(defDe(escena, c.hasta.componenteId), escena, c.hasta.borne),
         selected: seleccionados.has(c.id),
         data: { cable: c },
       }));
     });
-  }, [escena]);
+  }, [escena, defDe]);
 
   // Guardado automático (RF-50).
   useEffect(() => guardar(escena), [escena]);
@@ -164,8 +179,11 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         seccionMm2: cableNuevo.seccionMm2,
       };
       aplicar((e) => ({ ...e, cables: [...e.cables, cable] }));
+      // Si el cable llegó a un componente con interior, se abre para conectarlo por dentro.
+      if (usaInterior(defDe(escena, conn.target), escena)) setInteriorId(conn.target);
+      else if (usaInterior(defDe(escena, conn.source), escena)) setInteriorId(conn.source);
     },
-    [aplicar, isValidConnection, cableNuevo],
+    [aplicar, isValidConnection, cableNuevo, defDe, escena],
   );
 
   // ---------- Agregar componentes ----------
@@ -225,6 +243,17 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     [aplicar],
   );
 
+  const cambiarPunta = useCallback(
+    (cableId: string, extremo: "desde" | "hasta", borne: string) => aplicar((e) => conectarPunta(e, cableId, extremo, borne)),
+    [aplicar],
+  );
+  const ajustar = useCallback(
+    (cableId: string, extremo: "desde" | "hasta", flojo: boolean) => aplicar((e) => ajustarPunta(e, cableId, extremo, flojo)),
+    [aplicar],
+  );
+  const cambiarModo = (detallada: boolean) =>
+    aplicar((e) => ({ ...e, config: { ...e.config, conexionDetallada: detallada } }));
+
   // ---------- Selección ----------
   const nodoSel = nodes.find((n) => n.selected);
   const cableSel = nodoSel ? undefined : edges.find((e) => e.selected);
@@ -281,7 +310,11 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   };
 
   const contexto: ContextoEditor = {
+    escena,
     definiciones,
+    abrirInterior: setInteriorId,
+    conectarPunta: cambiarPunta,
+    ajustarPunta: ajustar,
     resultado: sim.resultado,
     mostrarCorriente,
     cambiarParametros,
@@ -343,6 +376,10 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               <input type="checkbox" checked={mostrarCorriente} onChange={(e) => setMostrarCorriente(e.target.checked)} />
               {T.barra.mostrarCorriente}
             </label>
+            <label className="selector" title={T.barra.conexionDetalladaAyuda}>
+              <input type="checkbox" checked={conexionDetallada(escena)} onChange={(e) => cambiarModo(e.target.checked)} />
+              {T.barra.conexionDetallada}
+            </label>
           </div>
         </header>
 
@@ -364,7 +401,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
             cableNuevo={cableNuevo}
             cambiarCableNuevo={cambiarCableNuevo}
           />
-          <main className="lienzo" ref={lienzoRef} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+          <main className="lienzo" ref={lienzoRef} tabIndex={-1} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
             <ReactFlow<NodoRF, CableRF>
               nodes={nodes}
               edges={edges}
@@ -375,6 +412,10 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               onNodeDragStop={onNodeDragStop}
               onDelete={onDelete}
               onConnect={onConnect}
+              onNodeDoubleClick={(_e, n) => {
+                if (usaInterior(defDe(escena, n.id), escena)) setInteriorId(n.id);
+              }}
+              zoomOnDoubleClick={false}
               isValidConnection={isValidConnection}
               connectionMode={ConnectionMode.Loose}
               deleteKeyCode={["Delete"]}
@@ -402,6 +443,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
             borrar={borrarSeleccion}
           />
         </div>
+        {interiorId && <VentanaInterior componenteId={interiorId} alCerrar={cerrarInterior} />}
       </div>
     </Contexto.Provider>
   );

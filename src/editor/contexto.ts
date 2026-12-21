@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Cable, Componente, ValorParametro } from "../escena/tipos";
+import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
 import type { DefinicionComponente, ResultadoBase } from "../modulos/tipos";
 import type { Edge, Node } from "@xyflow/react";
 
@@ -7,11 +7,15 @@ export type NodoRF = Node<{ componente: Componente }, "componente">;
 export type CableRF = Edge<{ cable: Cable }, "cable">;
 
 export interface ContextoEditor {
+  escena: Escena;
   definiciones: Record<string, DefinicionComponente>;
   resultado: ResultadoBase;
   mostrarCorriente: boolean;
   cambiarParametros(componenteId: string, cambios: Record<string, ValorParametro>): void;
   accion(componenteId: string, nombre: string): void;
+  abrirInterior(componenteId: string): void;
+  conectarPunta(cableId: string, extremo: "desde" | "hasta", borne: string): void;
+  ajustarPunta(cableId: string, extremo: "desde" | "hasta", flojo: boolean): void;
 }
 
 export const Contexto = createContext<ContextoEditor | null>(null);
