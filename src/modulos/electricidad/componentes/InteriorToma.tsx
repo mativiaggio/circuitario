@@ -6,6 +6,8 @@ import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
 import { bornesCaja, moduloEn } from "../motor/cajas";
 import { DibujoCaja } from "./DibujoCaja";
+import { DibujoTablero, marcaBorne } from "./DibujoTablero";
+import { modulosTablero } from "../motor/tablero";
 import { DibujoModular } from "./DibujoModular";
 import { DibujoToma, type PropsDibujo } from "./DibujoToma";
 import { claveDePunta, eleccionValida } from "./eleccion";
@@ -91,6 +93,18 @@ function bornesDeCaja(c: Props["componente"]): Tornillo[] {
       nombre: `${lugar.slice(1)}·${borne === "PE" ? I.tierra : borne}`,
       lugar: T.electricidad.modulosCaja[moduloEn(c, Number(lugar.slice(1)))],
     };
+  });
+}
+
+/** Bornes del tablero: "3·1" es el borne 1 del aparato 3. */
+function bornesDeTablero(c: Props["componente"]): Tornillo[] {
+  return modulosTablero(c).flatMap((m) => {
+    const nombre = m.prefijo.slice(m.prefijo.indexOf("·") + 2);
+    return m.bornes.map((b) => ({
+      borne: `${m.lugar}_${b.id}`,
+      nombre: `${m.rotulo}·${marcaBorne(m.tipo, b.id)}`,
+      lugar: b.lado === "abajo" && m.tipo !== "bornera" ? `${nombre}, ${I.abajo}` : b.lado === "arriba" && m.tipo !== "bornera" ? `${nombre}, ${I.arriba}` : nombre,
+    }));
   });
 }
 
@@ -240,4 +254,5 @@ export const INTERIORES: Partial<Record<TipoElectrico, ComponentType<Props>>> = 
   termomagnetico: crearInterior(BORNES_TM, DibujoModular, 2),
   diferencial: crearInterior(BORNES_ID, DibujoModular, 2),
   caja: crearInterior(bornesDeCaja, DibujoCaja, 3),
+  tablero: crearInterior(bornesDeTablero, DibujoTablero, 4),
 };
