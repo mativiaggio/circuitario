@@ -2,7 +2,8 @@
 // entrada y cada punta se conecta por dentro. Funciones puras sobre la escena.
 import { BORNE_ENTRADA, conexionDetallada, type Escena, type ExtremoCable } from "../escena/tipos";
 import { bornesDe, type DefinicionComponente, type PuntaCable } from "../modulos/tipos";
-import type { Componente } from "../escena/tipos";
+import type { Cable, Componente } from "../escena/tipos";
+import { T } from "../textos";
 
 type Extremo = "desde" | "hasta";
 const EXTREMOS: Extremo[] = ["desde", "hasta"];
@@ -77,11 +78,19 @@ export function puntasDe(escena: Escena, componenteId: string, definiciones: Rec
       if (e.componenteId !== componenteId) continue;
       const lejos = c[otro(x)];
       const etiqueta = etiquetaDe(lejos);
+      // Un puente: las dos puntas están en este mismo componente.
+      const esPuente = lejos.componenteId === componenteId;
       puntas.push({
         cableId: c.id,
         extremo: x,
         color: c.color,
-        origen: etiqueta ? `${nombreDe(lejos.componenteId)} · ${etiqueta}` : nombreDe(lejos.componenteId),
+        origen: esPuente
+          ? etiqueta
+            ? `${T.interior.puente} · ${etiqueta}`
+            : T.interior.puente
+          : etiqueta
+            ? `${nombreDe(lejos.componenteId)} · ${etiqueta}`
+            : nombreDe(lejos.componenteId),
         // Si el borne ya no existe (se cambió el módulo), la punta queda suelta para reconectarla.
         borne: defPropio && propio && e.borne !== BORNE_ENTRADA && !existeBorne(defPropio, propio, e.borne) ? BORNE_ENTRADA : e.borne,
         flojo: !!e.flojo,
@@ -96,6 +105,17 @@ function cambiarExtremo(escena: Escena, cableId: string, x: Extremo, f: (e: Extr
 }
 
 /** Lleva la punta a un borne; queda floja hasta que se ajuste. Con BORNE_ENTRADA, la suelta. */
+/** Cable corto con las dos puntas sueltas en el componente: se conecta por dentro a dos bornes. */
+export function agregarPuente(
+  escena: Escena,
+  componenteId: string,
+  cable: { color: Cable["color"]; seccionMm2: Cable["seccionMm2"] },
+  id: string,
+): Escena {
+  const punta = { componenteId, borne: BORNE_ENTRADA };
+  return { ...escena, cables: [...escena.cables, { id, desde: { ...punta }, hasta: { ...punta }, ...cable }] };
+}
+
 export function conectarPunta(escena: Escena, cableId: string, x: Extremo, borne: string): Escena {
   return cambiarExtremo(escena, cableId, x, (e) =>
     borne === BORNE_ENTRADA ? { componenteId: e.componenteId, borne } : { componenteId: e.componenteId, borne, flojo: true },

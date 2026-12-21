@@ -130,13 +130,13 @@
 
 /* Caja con bastidor: placa blanca, teclas basculantes y tomas. */
 .v-cj {
-  display: grid; grid-template-columns: 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, 34px);
-  gap: 3px; width: 66px; padding: 14px 7px; border-radius: 7px;
+  display: grid; grid-template-columns: 1fr; grid-auto-flow: column; grid-template-rows: repeat(3, 40px);
+  gap: 4px; width: 104px; padding: 18px 10px; border-radius: 8px;
   background: linear-gradient(135deg, #fdfdfb, #ecebe6);
   border: 1px solid #d6d4cc; box-shadow: 0 3px 6px rgba(15, 23, 42, .12), inset 0 1px 0 #fff;
 }
-.v-cj.cuadrada { grid-template-columns: 1fr 1fr; width: 132px; column-gap: 6px; }
-.v-cj-lugar { border-radius: 3px; background: #f4f3ef; box-shadow: inset 0 0 0 1px #e2e0d8; display: grid; }
+.v-cj.cuadrada { grid-template-columns: 1fr 1fr; width: 196px; column-gap: 8px; }
+.v-cj-lugar { position: relative; border-radius: 3px; background: #f4f3ef; box-shadow: inset 0 0 0 1px #e2e0d8; display: grid; }
 .v-cj-vacio { background: linear-gradient(#f6f5f1, #eeede8); }
 
 .v-cj-tecla {
@@ -155,16 +155,45 @@
 .v-cj-toma { position: relative; display: grid; }
 .v-cj-toma-cara {
   position: relative; border: 0; padding: 0; cursor: pointer; border-radius: 3px;
-  background: radial-gradient(circle at 50% 50%, #fbfbf9 0 11px, #efeee9 12px);
+  background: radial-gradient(circle at 50% 50%, #fbfbf9 0 15px, #efeee9 16px);
 }
 /* Agujeros de la toma IRAM: dos planos en V y el de tierra abajo. */
 .v-cj-agujero { position: absolute; width: 2.5px; height: 7px; border-radius: 1px; background: #3a3833; }
-.v-cj-agujero.f1 { left: calc(50% - 7px); top: 8px; transform: rotate(30deg); }
-.v-cj-agujero.f2 { left: calc(50% + 4.5px); top: 8px; transform: rotate(-30deg); }
-.v-cj-agujero.pe { left: calc(50% - 1.25px); top: 19px; }
-.v-cj-ficha { position: absolute; inset: 5px 14px; border-radius: 4px; background: #2b2b2b; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.v-cj-agujero.f1 { left: calc(50% - 8px); top: 10px; transform: rotate(30deg); }
+.v-cj-agujero.f2 { left: calc(50% + 5.5px); top: 10px; transform: rotate(-30deg); }
+.v-cj-agujero.pe { left: calc(50% - 1.25px); top: 23px; }
+.v-cj-ficha { position: absolute; inset: 6px calc(50% - 14px); border-radius: 4px; background: #2b2b2b; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .v-cj-tocar {
   position: absolute; right: -2px; top: -2px; width: 15px; height: 15px; padding: 0; border-radius: 50%;
   border: 1px solid #d6d4cc; background: #fff; font-size: 8px; line-height: 1; cursor: pointer;
 }
 .v-cj-tocar.activo { background: #fee2e2; border-color: #dc2626; }
+
+/* Elegir o cambiar el módulo de un lugar. */
+.v-cj-elegir {
+  border: 1px dashed #cfccc2; border-radius: 3px; background: transparent; cursor: pointer;
+  color: #a19d92; font: 400 18px/1 system-ui, sans-serif; transition: color .12s, border-color .12s, background-color .12s;
+}
+.v-cj-elegir:hover, .v-cj-elegir[aria-expanded="true"] { color: #2563eb; border-color: #93b4f5; background: rgba(239, 246, 255, .7); }
+.v-cj-cambiar {
+  position: absolute; left: -3px; top: -3px; width: 15px; height: 15px; padding: 0; border-radius: 50%;
+  border: 1px solid #d6d4cc; background: #fff; color: #6b675d; font: 700 9px/1 system-ui, sans-serif; cursor: pointer;
+  opacity: 0; transition: opacity .12s;
+}
+.v-cj-lugar:hover .v-cj-cambiar, .v-cj-cambiar:focus-visible, .v-cj-cambiar[aria-expanded="true"], .nodo.seleccionado .v-cj-cambiar { opacity: 1; }
+.v-cj-elegir:focus-visible, .v-cj-cambiar:focus-visible, .v-cj-menu button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.v-cj-menu {
+  position: absolute; left: calc(100% + 8px); top: -4px; z-index: 30; min-width: 168px;
+  display: flex; flex-direction: column; padding: 4px; border-radius: 8px; background: #fff;
+  border: 1px solid #d5d9e0; box-shadow: 0 8px 20px rgba(15, 23, 42, .16);
+}
+.v-cj-menu button {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; border-radius: 5px;
+  background: transparent; font: 500 12px system-ui, sans-serif; color: #1f2937; text-align: left; cursor: pointer;
+}
+.v-cj-menu button:hover { background: #eff4ff; }
+.v-cj-mini { width: 18px; height: 12px; border-radius: 2px; border: 1px solid #c9c6bc; background: #fbfbf9; flex: none; }
+.v-cj-mini-punto { background: linear-gradient(90deg, #fff 0 50%, #e7e5df 50%); }
+.v-cj-mini-combinacion { background: linear-gradient(90deg, #fff 0 50%, #e7e5df 50%); box-shadow: inset -4px 0 0 #d4d1c7; }
+.v-cj-mini-toma { background: radial-gradient(circle, #3a3833 0 1.5px, #fbfbf9 2px); }
+.v-cj-mini-vacio { background: #eeede8; }

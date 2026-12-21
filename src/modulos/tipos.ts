@@ -8,10 +8,14 @@ export interface DefinicionBorne {
   lado: "arriba" | "abajo" | "izquierda" | "derecha";
 }
 
-export type CampoParametro =
+export type CampoParametro = (
   | { id: string; etiqueta: string; tipo: "numero"; min: number; max: number; paso: number }
   | { id: string; etiqueta: string; tipo: "opciones"; opciones: { valor: ValorParametro; etiqueta: string }[] }
-  | { id: string; etiqueta: string; tipo: "booleano" };
+  | { id: string; etiqueta: string; tipo: "booleano" }
+) & {
+  /** Valor a mostrar si el componente todavía no lo tiene (campos que dependen de los parámetros). */
+  porDefecto?: ValorParametro;
+}
 
 /** Una magnitud para mostrar en el panel de propiedades. */
 export interface Medida {
@@ -56,6 +60,8 @@ export interface InteriorProps<RC = unknown> {
   conectar(cableId: string, extremo: "desde" | "hasta", borne: string): void;
   ajustar(cableId: string, extremo: "desde" | "hasta", flojo: boolean): void;
   accion(nombre: string): void;
+  /** Agrega un cable corto con las dos puntas sueltas en el componente (puente entre bornes). */
+  puente?(): void;
 }
 
 /** Texto de ayuda que se muestra en la paleta y en el panel. */

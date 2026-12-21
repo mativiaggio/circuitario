@@ -16,6 +16,8 @@ export interface ContextoEditor {
   abrirInterior(componenteId: string): void;
   conectarPunta(cableId: string, extremo: "desde" | "hasta", borne: string): void;
   ajustarPunta(cableId: string, extremo: "desde" | "hasta", flojo: boolean): void;
+  /** Cable corto con las dos puntas sueltas dentro del componente. */
+  agregarPuente(componenteId: string): void;
 }
 
 export const Contexto = createContext<ContextoEditor | null>(null);

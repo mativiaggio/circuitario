@@ -15,7 +15,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
 import { conexionDetallada, crearEscenaVacia, nuevoId } from "../escena/tipos";
-import { ajustarPunta, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
+import { agregarPuente, ajustarPunta, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
 import { VentanaInterior } from "./VentanaInterior";
 import type { DefinicionComponente, Modulo } from "../modulos/tipos";
 import { T } from "../textos";
@@ -319,6 +319,8 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     abrirInterior: setInteriorId,
     conectarPunta: cambiarPunta,
     ajustarPunta: ajustar,
+    agregarPuente: (componenteId: string) =>
+      aplicar((e) => agregarPuente(e, componenteId, cableNuevo, nuevoId("cable"))),
     resultado: sim.resultado,
     mostrarCorriente,
     cambiarParametros,

@@ -23,7 +23,8 @@ const MODULOS: Record<Exclude<ModuloCaja, "vacio">, {
   toma: {
     tipo: "toma",
     bornes: [{ id: "L", etiqueta: "L" }, { id: "PE", etiqueta: "PE" }, { id: "N", etiqueta: "N" }],
-    parametros: { enchufado: true, potencia: 0, fugaMa: 0 },
+    // Una toma recién puesta no tiene nada enchufado; al enchufar, el artefacto es de 1000 W.
+    parametros: { enchufado: false, potencia: 1000, fugaMa: 0 },
   },
 };
 

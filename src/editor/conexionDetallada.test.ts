@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { T } from "../textos";
 import { crearEscenaVacia, type Escena } from "../escena/tipos";
 import { bornesDe, type DefinicionComponente } from "../modulos/tipos";
 import {
+  agregarPuente,
   ajustarPunta,
   borneParaDibujar,
   conectarPunta,
@@ -150,5 +152,22 @@ describe("bornes que dependen de los parámetros", () => {
     const e = conCaja("punto");
     expect(borneParaDibujar(caja, e, "m1_A", e.componentes[1])).toBe("m1_A");
     expect(contarSueltas(e, "caja", definiciones)).toBe(0);
+  });
+});
+
+describe("puente dentro de un componente", () => {
+  it("agrega un cable con las dos puntas sueltas en el componente", () => {
+    const e = escena();
+    const n = agregarPuente(e, "toma", { color: "marron", seccionMm2: 1.5 }, "p1");
+    const cable = n.cables.at(-1)!;
+    expect(cable).toEqual({
+      id: "p1",
+      desde: { componenteId: "toma", borne: "entrada" },
+      hasta: { componenteId: "toma", borne: "entrada" },
+      color: "marron",
+      seccionMm2: 1.5,
+    });
+    expect(puntasDe(n, "toma", defs).filter((p) => p.cableId === "p1")).toHaveLength(2);
+    expect(puntasDe(n, "toma", defs).find((p) => p.cableId === "p1")?.origen).toBe(T.interior.puente);
   });
 });

@@ -156,6 +156,11 @@ function InteriorConDibujo({
           ))}
         </ul>
         <p className="ayuda">{I.ayuda}</p>
+        {p.puente && (
+          <button type="button" className="i-puente" onClick={p.puente} title={I.puenteAyuda}>
+            ＋ {I.puente}
+          </button>
+        )}
       </section>
 
       <section className="i-mecanismo" aria-label={I.parteTrasera}>

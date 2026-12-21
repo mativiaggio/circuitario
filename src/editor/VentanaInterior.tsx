@@ -56,6 +56,7 @@ export function VentanaInterior({ componenteId, alCerrar }: { componenteId: stri
           resultado={ctx.resultado.componentes[componenteId]}
           conectar={ctx.conectarPunta}
           ajustar={ctx.ajustarPunta}
+          puente={() => ctx.agregarPuente(componenteId)}
           accion={(a) => ctx.accion(componenteId, a)}
         />
       </div>

@@ -40,6 +40,15 @@ describe("bornes de la caja", () => {
 });
 
 describe("caja con bastidor en la simulación", () => {
+  it("una toma recién puesta no tiene nada enchufado", () => {
+    const { a, tm, caja } = base({ m1: "toma" });
+    a.cable(`${tm}.L_out`, `${caja}.m1_L`).cable(`${caja}.m1_N`, `${tm}.N_out`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[caja].modulos?.m1?.potencia ?? 0).toBeLessThan(1);
+    a.parametro(caja, "m1_enchufado", true);
+    expect(new Simulacion(a.escena).correr(0.1).componentes[caja].modulos?.m1?.potencia).toBeGreaterThan(900);
+  });
+
   it("tecla de un punto enciende la lámpara", () => {
     const { a, tm, caja } = base({ m1: "punto", m1_cerrada: true });
     const lampara = a.agregar("lampara", { potencia: 60 }, "lampara");
@@ -81,10 +90,35 @@ describe("caja con bastidor en la simulación", () => {
   });
 
   it("borne flojo de una tecla: se quema y se informa con el id de la caja", () => {
-    const { a, tm, caja } = base({ m1: "toma", m1_potencia: 2000 });
+    const { a, tm, caja } = base({ m1: "toma", m1_potencia: 2000, m1_enchufado: true });
     a.cable(`${tm}.L_out`, `${caja}.m1_L`).cable(`${caja}.m1_N`, `${tm}.N_out`);
     a.escena.cables[a.escena.cables.length - 2].hasta.flojo = true;
     const r = new Simulacion(a.escena).correr(60);
     expect(r.componentes[caja].bornesQuemados).toEqual(["m1_L"]);
+  });
+});
+
+describe("contactos de la caja", () => {
+  it("un cable quemado en 1·A que se pasa a 2·A queda como nuevo (otro borne, otro contacto)", () => {
+    const { a, tm, caja } = base({ m1: "toma", m2: "toma", m1_enchufado: true, m2_enchufado: true, m1_potencia: 2000, m2_potencia: 2000 });
+    a.cable(`${tm}.L_out`, `${caja}.m1_L`).cable(`${caja}.m1_N`, `${tm}.N_out`).cable(`${caja}.m1_N`, `${caja}.m2_N`);
+    const fase = a.escena.cables[a.escena.cables.length - 3];
+    fase.hasta.flojo = true;
+    const sim = new Simulacion(a.escena);
+    expect(sim.correr(60).componentes[caja].bornesQuemados).toEqual(["m1_L"]);
+    fase.hasta = { componenteId: caja, borne: "m2_L", flojo: true };
+    const r = sim.correr(0.1);
+    expect(r.componentes[caja].bornesQuemados ?? []).toEqual([]);
+    expect(r.componentes[caja].modulos?.m2?.potencia).toBeGreaterThan(1500);
+  });
+});
+
+describe("campos de la caja", () => {
+  it("los campos de una toma traen el valor por defecto del módulo", async () => {
+    const { definicion } = await import("../catalogo");
+    const c = { id: "c", tipo: "caja", x: 0, y: 0, parametros: { tamano: "5x10", m2: "toma" } };
+    const campos = definicion("caja")!.camposDe!(c);
+    expect(campos.find((x) => x.id === "m2_potencia")?.porDefecto).toBe(1000);
+    expect(campos.find((x) => x.id === "tamano")?.porDefecto).toBe("5x10");
   });
 });

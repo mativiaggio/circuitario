@@ -13,8 +13,8 @@ function correrHastaQuemar(corriente: number, maximo: number): number | null {
 describe("contactos", () => {
   it("clave y firma", () => {
     expect(claveContacto("c1", "hasta")).toBe("c1:hasta");
-    expect(firmaContacto({ componenteId: "x", borne: "L", flojo: true })).toBe("L|1");
-    expect(firmaContacto({ componenteId: "x", borne: "N" })).toBe("N|0");
+    expect(firmaContacto({ componenteId: "x", borne: "L", flojo: true })).toBe("x.L|1");
+    expect(firmaContacto({ componenteId: "x", borne: "N" })).toBe("x.N|0");
   });
 
   it("firme: no se calienta", () => {

@@ -75,3 +75,10 @@
 .i-estado.i-quemado { color: #b91c1c; font-weight: 600; text-align: center; }
 /* En la lista de la izquierda el origen se lee entero (incluido el borne de donde viene). */
 .i-lista .i-origen { white-space: normal; }
+
+.i-puente {
+  align-self: flex-start; margin-top: 4px; padding: 6px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px dashed #93b4f5; background: #f5f8ff; color: #1d4ed8; font: 600 12px system-ui, sans-serif;
+}
+.i-puente:hover { background: #e8efff; }
+.i-puente:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }

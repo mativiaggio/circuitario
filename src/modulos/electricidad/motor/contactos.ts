@@ -9,8 +9,9 @@ export function claveContacto(cableId: string, extremo: "desde" | "hasta"): stri
   return `${cableId}:${extremo}`;
 }
 
+/** Componente, borne y ajuste: si cambia cualquiera, es otro contacto (como nuevo). */
 export function firmaContacto(e: ExtremoCable): string {
-  return `${e.borne}|${e.flojo ? 1 : 0}`;
+  return `${e.componenteId}.${e.borne}|${e.flojo ? 1 : 0}`;
 }
 
 /**

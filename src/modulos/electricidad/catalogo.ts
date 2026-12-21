@@ -3,7 +3,7 @@
 import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../tipos";
 import { T } from "../../textos";
 import type { Componente, ValorParametro } from "../../escena/tipos";
-import { bornesCaja, lugaresDe, moduloEn, MODULOS_CAJA } from "./motor/cajas";
+import { bornesCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo } from "./motor/cajas";
 
 export type TipoElectrico =
   | "red"
@@ -165,33 +165,32 @@ CATALOGO.push({
   descripcion: T.electricidad.descripciones.caja,
   bornes: [],
   bornesDe: bornesCaja,
-  parametrosPorDefecto: { tamano: "5x10", m1: "punto", m2: "vacio", m3: "vacio", m4: "vacio", m5: "vacio", m6: "vacio" },
+  parametrosPorDefecto: { tamano: "5x10", m1: "vacio", m2: "vacio", m3: "vacio", m4: "vacio", m5: "vacio", m6: "vacio" },
   editorParametros: [],
   camposDe(c) {
     const campos: CampoParametro[] = [
-      { id: "tamano", etiqueta: T.electricidad.caja.tamano, tipo: "opciones", opciones: [
+      { id: "tamano", etiqueta: T.electricidad.caja.tamano, tipo: "opciones", porDefecto: "5x10", opciones: [
         { valor: "5x10", etiqueta: T.electricidad.caja.rectangular },
         { valor: "10x10", etiqueta: T.electricidad.caja.cuadrada },
       ] },
     ];
     for (let n = 1; n <= lugaresDe(c); n++) {
       const lugar = `${T.electricidad.lugar} ${n}`;
-      campos.push({ id: `m${n}`, etiqueta: lugar, tipo: "opciones", opciones: OPCIONES_MODULO });
+      campos.push({ id: `m${n}`, etiqueta: lugar, tipo: "opciones", porDefecto: "vacio", opciones: OPCIONES_MODULO });
       if (moduloEn(c, n) === "toma") {
+        const p = parametrosModulo(c, n);
         campos.push(
-          { id: `m${n}_potencia`, etiqueta: `${lugar}: ${T.electricidad.caja.potencia}`, tipo: "numero", min: 0, max: 5000, paso: 100 },
-          { id: `m${n}_fugaMa`, etiqueta: `${lugar}: ${T.electricidad.caja.fuga}`, tipo: "numero", min: 0, max: 100, paso: 1 },
+          { id: `m${n}_potencia`, etiqueta: `${lugar}: ${T.electricidad.caja.potencia}`, tipo: "numero", min: 0, max: 5000, paso: 100, porDefecto: p.potencia },
+          { id: `m${n}_fugaMa`, etiqueta: `${lugar}: ${T.electricidad.caja.fuga}`, tipo: "numero", min: 0, max: 100, paso: 1, porDefecto: p.fugaMa },
         );
       }
     }
     return campos;
   },
+  // La caja se coloca vacía (tapas ciegas) y en cada lugar se elige qué módulo va.
   presets: [
-    { nombre: T.electricidad.caja.presets.punto, parametros: { m1: "vacio", m2: "punto", m3: "vacio" } },
-    { nombre: T.electricidad.caja.presets.combinacion, parametros: { m1: "vacio", m2: "combinacion", m3: "vacio" } },
-    { nombre: T.electricidad.caja.presets.toma, parametros: { m1: "vacio", m2: "toma", m3: "vacio", m2_potencia: 1000 } },
-    { nombre: T.electricidad.caja.presets.dosPuntosToma, parametros: { m1: "punto", m2: "punto", m3: "toma", m3_potencia: 1000 } },
-    { nombre: T.electricidad.caja.presets.cuadrada, parametros: { tamano: "10x10", m1: "punto", m2: "punto", m3: "vacio", m4: "toma", m5: "toma", m6: "vacio" } },
+    { nombre: T.electricidad.caja.presets.rectangular, parametros: {} },
+    { nombre: T.electricidad.caja.presets.cuadrada, parametros: { tamano: "10x10" } },
   ],
 });
 

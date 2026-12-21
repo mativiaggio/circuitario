@@ -103,7 +103,7 @@ function EditorParametros({ componente, def, cambiar }: { componente: Componente
     <section>
       <h3>{T.panel.parametros}</h3>
       {campos.map((campo) => {
-        const valor = componente.parametros[campo.id] ?? def.parametrosPorDefecto[campo.id];
+        const valor = componente.parametros[campo.id] ?? def.parametrosPorDefecto[campo.id] ?? campo.porDefecto;
         const cambio = (v: ValorParametro) => cambiar(componente.id, { [campo.id]: v }, campo.id);
         return (
           <label key={campo.id} className="campo">
