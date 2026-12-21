@@ -13,6 +13,25 @@ export function usaInterior(def: DefinicionComponente | undefined, escena: Escen
   return !!def?.Interior && conexionDetallada(escena);
 }
 
+/** Asa de dibujo, abajo del componente, para los cables que van a bornes de abajo. No es un borne. */
+export const BORNE_ENTRADA_ABAJO = "entrada_abajo";
+
+function bornesDibujo(def: DefinicionComponente, componente?: Componente) {
+  return componente ? bornesDe(def, componente) : def.bornes;
+}
+
+/** Aparatos con bornes arriba y abajo (de riel): sus cables de abajo entran por abajo. */
+export function tieneEntradaAbajo(def: DefinicionComponente | undefined, componente?: Componente): boolean {
+  if (!def) return false;
+  const bornes = bornesDibujo(def, componente);
+  return bornes.some((b) => b.lado === "arriba") && bornes.some((b) => b.lado === "abajo");
+}
+
+/** Borne con que queda la punta al soltar un cable en un asa: la de abajo también es la entrada. */
+export function borneDeConexion(asa: string): string {
+  return asa === BORNE_ENTRADA_ABAJO ? BORNE_ENTRADA : asa;
+}
+
 /** Borne de React Flow donde se dibuja la punta. */
 export function borneParaDibujar(
   def: DefinicionComponente | undefined,
@@ -20,7 +39,11 @@ export function borneParaDibujar(
   borne: string,
   componente?: Componente,
 ): string {
-  if (usaInterior(def, escena)) return BORNE_ENTRADA;
+  if (usaInterior(def, escena)) {
+    const abajo =
+      tieneEntradaAbajo(def, componente) && bornesDibujo(def!, componente).find((b) => b.id === borne)?.lado === "abajo";
+    return abajo ? BORNE_ENTRADA_ABAJO : BORNE_ENTRADA;
+  }
   // Un borne que ya no existe (se cambió el módulo) se dibuja en la entrada, como punta suelta.
   if (def && componente && !existeBorne(def, componente, borne)) return BORNE_ENTRADA;
   return borne;

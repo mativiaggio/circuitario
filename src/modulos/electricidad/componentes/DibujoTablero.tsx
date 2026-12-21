@@ -1,11 +1,13 @@
 // Interior del tablero: los aparatos en sus rieles, con los bornes de cada uno. Los cables de los
 // bornes de arriba salen hacia arriba y los de abajo hacia abajo, como en un tablero real.
 import { aparatosTablero, COLUMNAS_TABLERO, filasDe, modulosTablero, nombreAparato } from "../motor/tablero";
+import { SEPARADOR_SUB } from "../motor/contenedores";
+import { DibujoModular } from "./DibujoModular";
 import { AISLACION, DefsBornes, Marca, Tornillo, type CableEnBorne, type PropsDibujo } from "./DibujoToma";
 
-const MODULO = 60;
+const MODULO = 100;
 const MARGEN = 40;
-const FILA = 240;
+const FILA = 320;
 const ARRIBA = 30;
 export const ANCHO_TABLERO = MARGEN * 2 + COLUMNAS_TABLERO * MODULO;
 
@@ -65,7 +67,12 @@ function CableSalida({ cable, x, y, sale, quemado, i }: {
   );
 }
 
-export function DibujoTablero({ componente, bornes, destino, alClic, alSoltar }: PropsDibujo) {
+/** Termomagnéticos y diferenciales: se dibujan con su dibujo de siempre, el mismo que sueltos. */
+const REALISTAS = new Set(["termomagnetico", "diferencial"]);
+/** Alto del dibujo de un aparato de 2 módulos, con la proporción de DibujoModular (400 × 560). */
+const ALTO_REALISTA = 2 * MODULO * (560 / 400);
+
+export function DibujoTablero({ componente, resultado, bornes, destino, alClic, alSoltar }: PropsDibujo) {
   const filas = filasDe(componente);
   const alto = altoTablero(filas);
   const porBorne = new Map(bornes.map((b) => [b.borne, b]));
@@ -80,7 +87,10 @@ export function DibujoTablero({ componente, bornes, destino, alClic, alSoltar }:
     return { u, m, n: i + 1, x, y, ancho: u.ancho * MODULO };
   });
 
-  const terminales: Terminal[] = aparatos.flatMap(({ u, m, x, y, ancho }) => {
+  const realistas = aparatos.filter((a) => REALISTAS.has(a.u.aparato));
+  const otros = aparatos.filter((a) => !REALISTAS.has(a.u.aparato));
+
+  const terminales: Terminal[] = otros.flatMap(({ u, m, x, y, ancho }) => {
     const barra = u.aparato === "barraNeutro" || u.aparato === "barraTierra";
     if (barra) {
       // Una fila de tornillos sobre la barra: los dos primeros cables salen hacia arriba.
@@ -120,7 +130,7 @@ export function DibujoTablero({ componente, bornes, destino, alClic, alSoltar }:
           );
         })}
 
-        {aparatos.map(({ u, m, n, x, y, ancho }) => {
+        {otros.map(({ u, m, n, x, y, ancho }) => {
           const barra = u.aparato === "barraNeutro" || u.aparato === "barraTierra";
           if (barra) {
             const color = u.aparato === "barraNeutro" ? "#2563eb" : "#16a34a";
@@ -170,6 +180,28 @@ export function DibujoTablero({ componente, bornes, destino, alClic, alSoltar }:
           ));
         })}
       </svg>
+
+      {realistas.map(({ m, n, x, y, ancho }) => {
+        const prefijo = `${m.lugar}_`;
+        const top = y + (FILA - ALTO_REALISTA) / 2;
+        return (
+          <div
+            key={m.lugar}
+            className="dibujo-tablero-aparato"
+            style={{ left: pct(x, ANCHO_TABLERO), top: pct(top, alto), width: pct(ancho, ANCHO_TABLERO) }}
+          >
+            <DibujoModular
+              componente={{ id: `${componente.id}${SEPARADOR_SUB}${m.lugar}`, tipo: m.tipo, x: 0, y: 0, parametros: m.parametros }}
+              resultado={resultado?.modulos?.[m.lugar]}
+              bornes={bornes.filter((b) => b.borne.startsWith(prefijo)).map((b) => ({ ...b, borne: b.borne.slice(prefijo.length) }))}
+              destino={destino}
+              alClic={(b) => alClic(prefijo + b)}
+              alSoltar={(b, e) => alSoltar(prefijo + b, e)}
+            />
+            <span className="dibujo-tablero-numero" aria-hidden>{n}</span>
+          </div>
+        );
+      })}
 
       {terminales.map((t) => {
         const b = porBorne.get(t.id);

@@ -15,7 +15,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
 import { conexionDetallada, crearEscenaVacia, nuevoId } from "../escena/tipos";
-import { agregarPuente, ajustarPunta, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
+import { agregarPuente, ajustarPunta, borneDeConexion, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
 import { VentanaInterior } from "./VentanaInterior";
 import type { DefinicionComponente, Modulo } from "../modulos/tipos";
 import { T } from "../textos";
@@ -34,8 +34,8 @@ const tiposCable = { cable: CableEdge };
 const VELOCIDADES = [1, 5, 20];
 
 function mismoCable(c: Cable, conn: Connection): boolean {
-  const a = { componenteId: conn.source, borne: conn.sourceHandle ?? "" };
-  const b = { componenteId: conn.target, borne: conn.targetHandle ?? "" };
+  const a = { componenteId: conn.source, borne: borneDeConexion(conn.sourceHandle ?? "") };
+  const b = { componenteId: conn.target, borne: borneDeConexion(conn.targetHandle ?? "") };
   const igual = (x: Cable["desde"], y: typeof a) => x.componenteId === y.componenteId && x.borne === y.borne;
   return (igual(c.desde, a) && igual(c.hasta, b)) || (igual(c.desde, b) && igual(c.hasta, a));
 }
@@ -163,7 +163,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         sourceHandle: conn.sourceHandle ?? null,
         targetHandle: conn.targetHandle ?? null,
       };
-      if (c.source === c.target && c.sourceHandle === c.targetHandle) return false;
+      if (c.source === c.target && borneDeConexion(c.sourceHandle ?? "") === borneDeConexion(c.targetHandle ?? "")) return false;
       return !escena.cables.some((x) => mismoCable(x, c));
     },
     [escena.cables],
@@ -174,8 +174,8 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
       if (!conn.sourceHandle || !conn.targetHandle || !isValidConnection(conn)) return;
       const cable: Cable = {
         id: nuevoId("cable"),
-        desde: { componenteId: conn.source, borne: conn.sourceHandle },
-        hasta: { componenteId: conn.target, borne: conn.targetHandle },
+        desde: { componenteId: conn.source, borne: borneDeConexion(conn.sourceHandle) },
+        hasta: { componenteId: conn.target, borne: borneDeConexion(conn.targetHandle) },
         color: cableNuevo.color,
         seccionMm2: cableNuevo.seccionMm2,
       };

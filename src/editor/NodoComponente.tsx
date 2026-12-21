@@ -3,7 +3,7 @@ import { Handle, Position, useUpdateNodeInternals, type NodeProps } from "@xyflo
 import { BORNE_ENTRADA } from "../escena/tipos";
 import { bornesDe, type DefinicionBorne } from "../modulos/tipos";
 import { T } from "../textos";
-import { contarSueltas, necesitaBorneEntrada, usaInterior } from "./conexionDetallada";
+import { BORNE_ENTRADA_ABAJO, contarSueltas, necesitaBorneEntrada, tieneEntradaAbajo, usaInterior } from "./conexionDetallada";
 import { useEditor, type NodoRF } from "./contexto";
 
 const POSICION: Record<DefinicionBorne["lado"], Position> = {
@@ -27,9 +27,10 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
   const def = ctx.definiciones[componente.tipo];
   const interior = usaInterior(def, ctx.escena);
   const conEntrada = interior || necesitaBorneEntrada(ctx.escena, id, ctx.definiciones);
+  const abajo = tieneEntradaAbajo(def, componente);
   const bornesReales = def ? bornesDe(def, componente) : [];
   // Si cambian los bornes (otro módulo en la caja), React Flow los vuelve a medir.
-  const firmaBornes = bornesReales.map((b) => b.id).join(",");
+  const firmaBornes = bornesReales.map((b) => b.id).join(",") + (abajo ? "|abajo" : "");
   // Al pasar de un modo a otro cambian los bornes: React Flow tiene que volver a medirlos o
   // los cables que llegan a los bornes nuevos no se dibujan.
   const actualizar = useUpdateNodeInternals();
@@ -78,6 +79,16 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
           position={Position.Top}
           className="borne borne-entrada"
           style={{ left: interior ? "50%" : "92%" }}
+          title={T.interior.abrir}
+        />
+      )}
+      {interior && abajo && (
+        <Handle
+          id={BORNE_ENTRADA_ABAJO}
+          type="source"
+          position={Position.Bottom}
+          className="borne borne-entrada"
+          style={{ left: "50%" }}
           title={T.interior.abrir}
         />
       )}

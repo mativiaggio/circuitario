@@ -1,15 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { BORNE_ENTRADA } from "../escena/tipos";
 import { T } from "../textos";
 import { crearEscenaVacia, type Escena } from "../escena/tipos";
 import { bornesDe, type DefinicionComponente } from "../modulos/tipos";
 import {
   agregarPuente,
   ajustarPunta,
+  BORNE_ENTRADA_ABAJO,
+  borneDeConexion,
   borneParaDibujar,
   conectarPunta,
   contarSueltas,
   necesitaBorneEntrada,
   puntasDe,
+  tieneEntradaAbajo,
   usaInterior,
 } from "./conexionDetallada";
 
@@ -169,5 +173,37 @@ describe("puente dentro de un componente", () => {
     });
     expect(puntasDe(n, "toma", defs).filter((p) => p.cableId === "p1")).toHaveLength(2);
     expect(puntasDe(n, "toma", defs).find((p) => p.cableId === "p1")?.origen).toBe(T.interior.puente);
+  });
+});
+
+describe("entrada de abajo", () => {
+  const modular: DefinicionComponente = {
+    ...base,
+    tipo: "tm",
+    nombre: "TM",
+    bornes: [
+      { id: "L_in", etiqueta: "L", lado: "arriba" },
+      { id: "L_out", etiqueta: "L", lado: "abajo" },
+    ],
+    Vista: () => null,
+    Interior: () => null,
+  };
+
+  it("en un aparato con bornes arriba y abajo, los cables de abajo entran por abajo", () => {
+    const e = escena();
+    expect(borneParaDibujar(modular, e, "L_in")).toBe(BORNE_ENTRADA);
+    expect(borneParaDibujar(modular, e, "L_out")).toBe(BORNE_ENTRADA_ABAJO);
+    expect(tieneEntradaAbajo(modular)).toBe(true);
+  });
+
+  it("si todos los bornes están del mismo lado, todo entra por arriba", () => {
+    const e = escena();
+    expect(borneParaDibujar(conInterior, e, "L")).toBe(BORNE_ENTRADA);
+    expect(tieneEntradaAbajo(conInterior)).toBe(false);
+  });
+
+  it("un cable soltado en la entrada de abajo llega suelto (a la entrada)", () => {
+    expect(borneDeConexion(BORNE_ENTRADA_ABAJO)).toBe(BORNE_ENTRADA);
+    expect(borneDeConexion("L_out")).toBe("L_out");
   });
 });

@@ -32,7 +32,14 @@
   overflow: hidden;
 }
 .dibujo-toma.dibujo-caja.cuadrada { width: min(100%, 460px); }
-.dibujo-toma.dibujo-tablero { width: 100%; border-radius: 12px; }
+.dibujo-toma.dibujo-tablero { width: 1300px; max-width: none; flex: none; border-radius: 12px; }
+.i-mecanismo:has(.dibujo-tablero) { overflow-x: auto; align-items: flex-start; min-width: 0; }
+.dibujo-tablero-aparato { position: absolute; }
+.dibujo-tablero-aparato > .dibujo-toma { width: 100%; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.dibujo-tablero-numero {
+  position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px; border-radius: 9px; background: #334155;
+  color: #fff; font: 700 11px/18px system-ui, sans-serif; text-align: center; pointer-events: none;
+}
 .d-corto { font: 800 17px system-ui, sans-serif; fill: #1f2328; }
 .d-numero { font: 700 11px system-ui, sans-serif; fill: #fff; }
 .d-rotulo { font: 600 10.5px system-ui, sans-serif; fill: #6b675d; }
