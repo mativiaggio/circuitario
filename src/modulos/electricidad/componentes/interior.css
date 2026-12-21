@@ -1,6 +1,6 @@
 /* Interior del tomacorriente */
 .interior-toma {
-  display: grid; grid-template-columns: 220px 1fr; grid-template-rows: auto auto; gap: 14px 20px;
+  display: grid; grid-template-columns: 210px 1fr; grid-template-rows: auto auto; gap: 14px 20px;
   font-size: 13px;
 }
 .interior-toma h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-suave); margin: 0 0 8px; }
@@ -23,30 +23,33 @@
 .i-cable.color-verdeAmarillo { background: repeating-linear-gradient(90deg, #16a34a 0 6px, #facc15 6px 12px); }
 .i-origen { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
 
-/* Parte trasera: un bloque de baquelita con tres tornillos. */
-.i-mecanismo {
-  position: relative; min-height: 300px; border-radius: 14px;
-  background: linear-gradient(160deg, #f5f5f4, #d6d3d1); border: 2px solid #a8a29e;
-  box-shadow: inset 0 2px 8px rgba(0,0,0,.08);
+/* Parte trasera de la toma: dibujo realista con zonas de clic encima. */
+.i-mecanismo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.dibujo-toma {
+  position: relative; width: min(100%, 330px); aspect-ratio: 400 / 470;
+  border-radius: 16px; background: radial-gradient(120% 90% at 50% 30%, #e8eef4, #cfd8e2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 2px rgba(15,23,42,.08);
+  overflow: hidden;
 }
-.i-tornillo {
-  position: absolute; width: 190px; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 8px; border-radius: 10px; border: 2px dashed transparent;
+.dibujo-toma svg { display: block; width: 100%; height: 100%; }
+.d-marca { font: 700 13px system-ui, sans-serif; fill: #8d897f; letter-spacing: .02em; }
+.d-zona {
+  position: absolute; padding: 0; border: 2px solid transparent; border-radius: 12px;
+  background: transparent; cursor: pointer; transition: border-color .15s, background-color .15s;
 }
-.i-tornillo.destino { border-color: #93c5fd; background: rgba(239, 246, 255, .7); }
-.t-izquierda { left: 14px; top: 18px; }
-.t-derecha { right: 14px; top: 18px; }
-.t-abajo { left: 50%; bottom: 14px; transform: translateX(-50%); }
-.i-cabeza {
-  width: 40px; height: 40px; border-radius: 50%; cursor: pointer; padding: 0;
-  display: grid; place-items: center; border: 2px solid #78716c;
-  background: radial-gradient(circle at 35% 35%, #fafaf9, #a8a29e);
-  transition: transform .15s;
+.d-zona:hover { border-color: rgba(37, 99, 235, .55); background: rgba(37, 99, 235, .06); }
+.d-zona:focus-visible { outline: none; border-color: var(--acento); box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+/* Con un cable elegido, los bornes se marcan como destino. */
+.dibujo-toma.destino .d-zona { border-color: rgba(37, 99, 235, .7); border-style: dashed; background: rgba(239, 246, 255, .35); }
+
+.i-fichas {
+  list-style: none; margin: 0; padding: 0; width: min(100%, 520px);
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
 }
-.i-ranura { width: 24px; height: 4px; border-radius: 2px; background: #57534e; transition: transform .15s; }
-.i-cabeza.flojo { transform: scale(1.08); box-shadow: 0 0 0 3px #fcd34d; }
-.i-cabeza.flojo .i-ranura { transform: rotate(35deg); }
-.i-cabeza.ajustado .i-ranura { transform: rotate(0deg); }
+.i-ficha {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0;
+  padding: 6px; border: 1px solid var(--borde); border-radius: 8px; background: #fff;
+}
 .i-marca { font-weight: 700; font-size: 15px; color: #44403c; }
 .i-estado { font-size: 11px; color: var(--texto-suave); }
 .i-conectados { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; width: 100%; }
@@ -59,10 +62,8 @@
 .i-estado-toma { grid-column: 1 / -1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .i-cabeza, .i-ranura { transition: none; }
+  .d-zona { transition: none; }
 }
-.i-cabeza.quemado { background: radial-gradient(circle at 40% 40%, #57534e, #1c1917); border-color: #1c1917; box-shadow: 0 0 0 3px #f87171; }
-.i-cabeza.quemado .i-ranura { background: #a8a29e; }
 .i-estado.i-quemado { color: #b91c1c; font-weight: 600; text-align: center; }
 /* En la lista de la izquierda el origen se lee entero (incluido el borne de donde viene). */
 .i-lista .i-origen { white-space: normal; }

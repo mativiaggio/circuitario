@@ -4,6 +4,7 @@ import { T } from "../../../textos";
 import type { InteriorProps, PuntaCable } from "../../tipos";
 import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
+import { DibujoToma } from "./DibujoToma";
 import { claveDePunta, eleccionValida } from "./eleccion";
 import "./interior.css";
 
@@ -11,11 +12,11 @@ type Props = InteriorProps<ResultadoComponente>;
 const I = T.electricidad.interior;
 const TIPO_PUNTA = "application/x-circuitario-punta";
 
-/** Tornillos de la parte de atrás de la toma, con la marca que trae el aparato. */
+/** Bornes de la parte de atrás de la toma, en el orden en que están en el aparato. */
 const TORNILLOS = [
-  { borne: "L", marca: "L", clase: "t-izquierda" },
-  { borne: "N", marca: "N", clase: "t-derecha" },
-  { borne: "PE", marca: "⏚", clase: "t-abajo" },
+  { borne: "L", nombre: "L" },
+  { borne: "PE", nombre: I.tierra },
+  { borne: "N", nombre: "N" },
 ] as const;
 
 const clave = claveDePunta;
@@ -73,6 +74,15 @@ function InteriorToma(p: Props) {
     for (const x of enTornillo) p.ajustar(x.cableId, x.extremo, !hayFlojas);
   };
 
+  const datos = (borne: string) => {
+    const enTornillo = p.puntas.filter((x) => x.borne === borne);
+    const flojo = enTornillo.some((x) => x.flojo);
+    const quemado = (p.resultado?.bornesQuemados ?? []).includes(borne);
+    const estado = enTornillo.length === 0 ? I.vacio : quemado ? I.quemado : flojo ? I.flojo : I.ajustado;
+    const ayuda = elegida ? I.clicLlevar : enTornillo.length === 0 ? "" : flojo ? I.clicAjustar : I.clicAflojar;
+    return { enTornillo, estado, ayuda, quemado };
+  };
+
   return (
     <div className="interior-toma">
       <section className="i-columna" onDragOver={(e) => e.preventDefault()} onDrop={(e) => alSoltar(e, BORNE_ENTRADA)}>
@@ -93,48 +103,49 @@ function InteriorToma(p: Props) {
       </section>
 
       <section className="i-mecanismo" aria-label={I.parteTrasera}>
-        {TORNILLOS.map((t) => {
-          const enTornillo = p.puntas.filter((x) => x.borne === t.borne);
-          const flojo = enTornillo.some((x) => x.flojo);
-          const quemado = (p.resultado?.bornesQuemados ?? []).includes(t.borne);
-          const estado = enTornillo.length === 0 ? I.vacio : quemado ? I.quemado : flojo ? I.flojo : I.ajustado;
-          const ayuda = elegida ? I.clicLlevar : enTornillo.length === 0 ? "" : flojo ? I.clicAjustar : I.clicAflojar;
-          return (
-            <div
-              key={t.borne}
-              className={`i-tornillo ${t.clase} ${elegida ? "destino" : ""}`}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => alSoltar(e, t.borne)}
-            >
-              <button
-                type="button"
-                className={`i-cabeza ${enTornillo.length === 0 ? "vacio" : flojo ? "flojo" : "ajustado"} ${quemado ? "quemado" : ""}`}
-                onClick={() => clicTornillo(t.borne)}
-                aria-label={`${I.tornillo} ${t.marca}: ${estado}. ${ayuda}`}
-              >
-                <span className="i-ranura" aria-hidden />
-              </button>
-              <span className="i-marca">{t.marca}</span>
-              <span className={`i-estado ${quemado ? "i-quemado" : ""}`}>{estado}</span>
-              <ul className="i-conectados">
-                {enTornillo.map((x) => (
-                  <li key={clave(x)}>
-                    <Cable color={x.color} />
-                    <span className="i-origen" title={x.origen}>{x.origen}</span>
-                    <button
-                      type="button"
-                      className="i-sacar"
-                      onClick={() => llevar(x, BORNE_ENTRADA)}
-                      aria-label={`${I.sacar}: ${T.colores[x.color]}, ${x.origen}`}
-                    >
-                      {I.sacar}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
+        <DibujoToma
+          destino={!!elegida}
+          alClic={clicTornillo}
+          alSoltar={(borne, e) => alSoltar(e, borne)}
+          bornes={TORNILLOS.map((t) => {
+            const { enTornillo, estado, ayuda, quemado } = datos(t.borne);
+            return {
+              borne: t.borne,
+              etiqueta: `${I.tornillo} ${t.nombre}: ${estado}. ${ayuda}`,
+              quemado,
+              cables: enTornillo.map((x) => ({ clave: clave(x), color: x.color, flojo: x.flojo })),
+            };
+          })}
+        />
+        <ul className="i-fichas">
+          {TORNILLOS.map((t) => {
+            const { enTornillo, estado, quemado } = datos(t.borne);
+            return (
+              <li key={t.borne} className="i-ficha">
+                <span className="i-marca">{t.nombre}</span>
+                <span className={`i-estado ${quemado ? "i-quemado" : ""}`}>{estado}</span>
+                <ul className="i-conectados">
+                  {enTornillo.map((x) => (
+                    <li key={clave(x)}>
+                      <Cable color={x.color} />
+                      <span className="i-origen" title={x.origen}>
+                        {x.origen}
+                      </span>
+                      <button
+                        type="button"
+                        className="i-sacar"
+                        onClick={() => llevar(x, BORNE_ENTRADA)}
+                        aria-label={`${I.sacar}: ${T.colores[x.color]}, ${x.origen}`}
+                      >
+                        {I.sacar}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <section className="i-estado-toma">

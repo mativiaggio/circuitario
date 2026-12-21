@@ -201,7 +201,7 @@ body { overflow-y: hidden; }
   background: rgba(15, 23, 42, .45);
 }
 .ventana {
-  width: min(760px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto;
+  width: min(820px, calc(100vw - 40px)); max-height: calc(100vh - 40px); overflow: auto;
   background: var(--superficie); border-radius: 10px; padding: 16px 18px;
   box-shadow: 0 20px 50px rgba(15, 23, 42, .3);
 }

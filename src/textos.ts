@@ -112,6 +112,7 @@ export const T = {
       arrastrar: "Arrastrá hasta un tornillo",
       parteTrasera: "Parte de atrás del tomacorriente",
       tornillo: "Tornillo",
+      tierra: "Tierra",
       vacio: "libre",
       flojo: "flojo",
       ajustado: "ajustado",
