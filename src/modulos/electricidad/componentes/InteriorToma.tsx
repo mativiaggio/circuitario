@@ -4,7 +4,8 @@ import { T } from "../../../textos";
 import type { InteriorProps, PuntaCable } from "../../tipos";
 import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
-import { DibujoToma } from "./DibujoToma";
+import { DibujoModular } from "./DibujoModular";
+import { DibujoToma, type PropsDibujo } from "./DibujoToma";
 import { claveDePunta, eleccionValida } from "./eleccion";
 import "./interior.css";
 
@@ -12,12 +13,34 @@ type Props = InteriorProps<ResultadoComponente>;
 const I = T.electricidad.interior;
 const TIPO_PUNTA = "application/x-circuitario-punta";
 
+interface Tornillo {
+  borne: string;
+  /** Marca que trae el aparato junto al borne. */
+  nombre: string;
+  /** Dónde está el borne en el aparato, si ayuda a ubicarlo. */
+  lugar?: string;
+}
+
 /** Bornes de la parte de atrás de la toma, en el orden en que están en el aparato. */
-const TORNILLOS = [
+const BORNES_TOMA: Tornillo[] = [
   { borne: "L", nombre: "L" },
   { borne: "PE", nombre: I.tierra },
   { borne: "N", nombre: "N" },
-] as const;
+];
+
+/** Módulos de riel: numeración de los bornes impresa en el frente (arriba, después abajo). */
+const BORNES_TM: Tornillo[] = [
+  { borne: "L_in", nombre: "1", lugar: I.arriba },
+  { borne: "N_in", nombre: "3", lugar: I.arriba },
+  { borne: "L_out", nombre: "2", lugar: I.abajo },
+  { borne: "N_out", nombre: "4", lugar: I.abajo },
+];
+const BORNES_ID: Tornillo[] = [
+  { borne: "L_in", nombre: "1", lugar: I.arriba },
+  { borne: "N_in", nombre: "N", lugar: I.arriba },
+  { borne: "L_out", nombre: "2", lugar: I.abajo },
+  { borne: "N_out", nombre: "N", lugar: I.abajo },
+];
 
 const clave = claveDePunta;
 
@@ -48,7 +71,23 @@ function Punta({ punta, elegida, elegir }: { punta: PuntaCable; elegida: boolean
   );
 }
 
-function InteriorToma(p: Props) {
+function crearInterior(TORNILLOS: Tornillo[], Dibujo: ComponentType<PropsDibujo>, columnas: number) {
+  return function Interior(p: Props) {
+    return <InteriorConDibujo p={p} TORNILLOS={TORNILLOS} Dibujo={Dibujo} columnas={columnas} />;
+  };
+}
+
+function InteriorConDibujo({
+  p,
+  TORNILLOS,
+  Dibujo,
+  columnas,
+}: {
+  p: Props;
+  TORNILLOS: Tornillo[];
+  Dibujo: ComponentType<PropsDibujo>;
+  columnas: number;
+}) {
   const [eleccion, setElegida] = useState<string | null>(null);
   // Si el cable elegido se deshizo, se borró o ya se conectó, no queda nada elegido.
   const elegida = eleccionValida(eleccion, p.puntas);
@@ -103,7 +142,9 @@ function InteriorToma(p: Props) {
       </section>
 
       <section className="i-mecanismo" aria-label={I.parteTrasera}>
-        <DibujoToma
+        <Dibujo
+          componente={p.componente}
+          resultado={p.resultado}
           destino={!!elegida}
           alClic={clicTornillo}
           alSoltar={(borne, e) => alSoltar(e, borne)}
@@ -111,18 +152,21 @@ function InteriorToma(p: Props) {
             const { enTornillo, estado, ayuda, quemado } = datos(t.borne);
             return {
               borne: t.borne,
-              etiqueta: `${I.tornillo} ${t.nombre}: ${estado}. ${ayuda}`,
+              etiqueta: `${I.tornillo} ${t.nombre}${t.lugar ? ` (${t.lugar})` : ""}: ${estado}. ${ayuda}`,
               quemado,
               cables: enTornillo.map((x) => ({ clave: clave(x), color: x.color, flojo: x.flojo })),
             };
           })}
         />
-        <ul className="i-fichas">
+        <ul className="i-fichas" style={{ gridTemplateColumns: `repeat(${columnas}, 1fr)` }}>
           {TORNILLOS.map((t) => {
             const { enTornillo, estado, quemado } = datos(t.borne);
             return (
               <li key={t.borne} className="i-ficha">
-                <span className="i-marca">{t.nombre}</span>
+                <span className="i-marca">
+                  {t.nombre}
+                  {t.lugar && <span className="i-lugar"> · {t.lugar}</span>}
+                </span>
                 <span className={`i-estado ${quemado ? "i-quemado" : ""}`}>{estado}</span>
                 <ul className="i-conectados">
                   {enTornillo.map((x) => (
@@ -170,5 +214,7 @@ function InteriorToma(p: Props) {
 }
 
 export const INTERIORES: Partial<Record<TipoElectrico, ComponentType<Props>>> = {
-  toma: InteriorToma,
+  toma: crearInterior(BORNES_TOMA, DibujoToma, 3),
+  termomagnetico: crearInterior(BORNES_TM, DibujoModular, 2),
+  diferencial: crearInterior(BORNES_ID, DibujoModular, 2),
 };

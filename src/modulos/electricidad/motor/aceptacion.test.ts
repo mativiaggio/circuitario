@@ -436,3 +436,54 @@ describe("Persona, carcasa y polaridad", () => {
     expect(sim.estado.protecciones[tm].causa).toBe("cortocircuito");
   });
 });
+
+describe("Conexión de módulos de riel (TM e ID)", () => {
+  it("TM alimentado desde abajo: funciona igual (los polos no tienen sentido)", () => {
+    const a = new Armador();
+    const red = a.agregar("red", {}, "red");
+    const tm = a.agregar("termomagnetico", {}, "tm");
+    const lampara = a.agregar("lampara", { potencia: 60 }, "lampara");
+    a.cable(`${red}.L`, `${tm}.L_out`).cable(`${red}.N`, `${tm}.N_out`);
+    a.cable(`${tm}.L_in`, `${lampara}.A`).cable(`${lampara}.B`, `${tm}.N_in`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[lampara].encendida).toBe(true);
+  });
+
+  it("ID con el neutro de la carga devuelto del lado de la alimentación: dispara por fuga", () => {
+    const a = new Armador();
+    const red = a.agregar("red", {}, "red");
+    const id = a.agregar("diferencial", {}, "id");
+    const lampara = a.agregar("lampara", { potencia: 60 }, "lampara");
+    a.cable(`${red}.L`, `${id}.L_in`).cable(`${red}.N`, `${id}.N_in`);
+    // La fase sale del ID, pero el neutro vuelve al borne N de arriba: la corriente no pasa por el polo N.
+    a.cable(`${id}.L_out`, `${lampara}.A`).cable(`${lampara}.B`, `${id}.N_in`);
+    const r = new Simulacion(a.escena).correr(0.2);
+    expect(r.componentes[id].disparado).toBe(true);
+    expect(r.componentes[id].causa).toBe("fugaATierra");
+  });
+
+  it("fase y neutro en el mismo borne del TM: cortocircuito y disparo", () => {
+    const a = new Armador();
+    const red = a.agregar("red", {}, "red");
+    const tm = a.agregar("termomagnetico", {}, "tm");
+    a.cable(`${red}.L`, `${tm}.L_in`).cable(`${red}.N`, `${tm}.L_in`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.error).toBeNull();
+    // El corto está antes del TM: no lo protege, pero la red lo denuncia por la corriente del cable.
+    const corrientes = Object.values(r.cables).map((c) => c.corriente ?? 0);
+    expect(Math.max(...corrientes)).toBeGreaterThan(100);
+  });
+
+  it("borne flojo en la salida del TM: se quema y la carga se apaga", () => {
+    const a = new Armador();
+    const { tm } = redConTM(a);
+    const toma = a.agregar("toma", { potencia: 2000 }, "toma");
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.N`);
+    const fase = a.escena.cables[a.escena.cables.length - 2];
+    fase.desde.flojo = true;
+    const r = new Simulacion(a.escena).correr(60);
+    expect(r.componentes[tm].bornesQuemados).toEqual(["L_out"]);
+    expect(r.componentes[tm].avisos).toContain(T.electricidad.avisos.conexionQuemada);
+    expect(Math.abs(r.componentes[toma].tension)).toBeLessThan(1);
+  });
+});

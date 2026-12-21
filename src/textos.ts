@@ -113,6 +113,8 @@ export const T = {
       parteTrasera: "Parte de atrás del tomacorriente",
       tornillo: "Tornillo",
       tierra: "Tierra",
+      arriba: "arriba",
+      abajo: "abajo",
       vacio: "libre",
       flojo: "flojo",
       ajustado: "ajustado",
@@ -122,6 +124,7 @@ export const T = {
       clicAjustar: "Clic para ajustar",
       clicAflojar: "Clic para aflojar",
     },
+    probarMensual: "Probar cada mes",
     tocarCarcasa: "Tocar la carcasa",
     soltarCarcasa: "Soltar la carcasa",
     avisos: {

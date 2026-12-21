@@ -1,7 +1,8 @@
 // Dibujo de la parte trasera de un tomacorriente de embutir: marco, módulo blanco y bloque de
 // bornes con tres jaulas de bronce y sus tornillos. Los cables entran desde abajo.
 import type { DragEvent } from "react";
-import type { ColorCable } from "../../../escena/tipos";
+import type { ColorCable, Componente as ComponenteEscena } from "../../../escena/tipos";
+import type { ResultadoComponente } from "../motor/tipos";
 
 export interface CableEnBorne {
   clave: string;
@@ -27,7 +28,7 @@ const GEOMETRIA: Record<string, { x: number; dy: number }> = {
   N: { x: 252, dy: 0 },
 };
 
-const AISLACION: Record<ColorCable, string> = {
+export const AISLACION: Record<ColorCable, string> = {
   marron: "#7a4a22",
   rojo: "#c8322b",
   negro: "#1d1f23",
@@ -103,18 +104,17 @@ function Tornillo({ x, y, estado }: { x: number; y: number; estado: "libre" | "f
   );
 }
 
-export function DibujoToma({
-  bornes,
-  destino,
-  alClic,
-  alSoltar,
-}: {
+export interface PropsDibujo {
+  componente: ComponenteEscena;
+  resultado?: ResultadoComponente;
   bornes: BorneDibujo[];
   /** Hay un cable elegido: los bornes se resaltan como destino. */
   destino: boolean;
   alClic(borne: string): void;
   alSoltar(borne: string, e: DragEvent): void;
-}) {
+}
+
+export function DibujoToma({ bornes, destino, alClic, alSoltar }: PropsDibujo) {
   const porcentaje = (v: number, total: number) => `${(v / total) * 100}%`;
   return (
     <div className={`dibujo-toma ${destino ? "destino" : ""}`}>

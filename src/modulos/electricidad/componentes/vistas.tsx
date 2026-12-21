@@ -24,7 +24,8 @@ function estadoProteccion(p: Props) {
   return { cerrado: cerrado && !disparado, disparado };
 }
 
-function Palanca({ p }: { p: Props }) {
+/** Palanca azul del módulo: arriba I·ON, abajo O·OFF. Disparada queda abajo con borde rojo. */
+function Palanca({ p, dobles }: { p: Props; dobles?: boolean }) {
   const { cerrado, disparado } = estadoProteccion(p);
   const alClic = () => {
     if (disparado) p.accion("rearmar");
@@ -34,13 +35,16 @@ function Palanca({ p }: { p: Props }) {
   return (
     <button
       type="button"
-      className={`nodrag v-palanca ${cerrado ? "arriba" : "abajo"} ${disparado ? "disparada" : ""}`}
+      className={`nodrag v-palanca ${cerrado ? "arriba" : "abajo"} ${disparado ? "disparada" : ""} ${dobles ? "dobles" : ""}`}
       onClick={alClic}
       aria-label={`${E.accionPalanca}: ${titulo}`}
       title={disparado ? E.rearmar : E.accionPalanca}
       aria-pressed={cerrado}
     >
-      <span className="v-palanca-mango">{cerrado ? "I" : "O"}</span>
+      <span className="v-palanca-mango">
+        <span>{cerrado ? "I·ON" : "O·OFF"}</span>
+        {dobles && <span>{cerrado ? "I·ON" : "O·OFF"}</span>}
+      </span>
     </button>
   );
 }
@@ -50,20 +54,44 @@ function Disparo({ p }: { p: Props }) {
   return <div className="v-disparo">⚠ {E.causas[p.resultado.causa ?? ""] ?? E.disparado}</div>;
 }
 
+/** Fila de dos bornes (aro azul con tornillo), alineada con los puntos de conexión del nodo. */
+function Bornes({ marcas }: { marcas: [string, string] }) {
+  return (
+    <div className="v-din-bornes" aria-hidden>
+      {marcas.map((m, i) => (
+        <span key={i} className="v-din-borne">
+          <span className="v-din-marca">{m}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Indicador({ p }: { p: Props }) {
+  // Rojo: contactos cerrados. Verde: abiertos.
+  return <span className={`v-din-indicador ${estadoProteccion(p).cerrado ? "on" : ""}`} aria-hidden />;
+}
+
 function Termomagnetico(p: Props) {
   const progreso = p.resultado?.progresoTermico ?? 0;
   return (
-    <div className="v-modulo">
-      <div className="v-modulo-rotulo">
-        {String(p.componente.parametros.curva ?? "C")}
-        {String(p.componente.parametros.in ?? 16)}
-      </div>
-      <Palanca p={p} />
-      {progreso > 0 && !p.resultado?.disparado && (
-        <div className="v-progreso" role="progressbar" aria-valuenow={Math.round(progreso * 100)} aria-valuemin={0} aria-valuemax={100}>
-          <div style={{ width: `${Math.min(100, progreso * 100)}%` }} />
+    <div className="v-din">
+      <Bornes marcas={["1", "3"]} />
+      <div className="v-din-frente">
+        <div className="v-din-ventana" aria-hidden />
+        <div className="v-din-calibre">
+          {String(p.componente.parametros.curva ?? "C")}
+          {String(p.componente.parametros.in ?? 16)}
         </div>
-      )}
+        <Palanca p={p} dobles />
+        <Indicador p={p} />
+        {progreso > 0 && !p.resultado?.disparado && (
+          <div className="v-progreso" role="progressbar" aria-valuenow={Math.round(progreso * 100)} aria-valuemin={0} aria-valuemax={100}>
+            <div style={{ width: `${Math.min(100, progreso * 100)}%` }} />
+          </div>
+        )}
+      </div>
+      <Bornes marcas={["2", "4"]} />
       <Disparo p={p} />
     </div>
   );
@@ -71,14 +99,19 @@ function Termomagnetico(p: Props) {
 
 function Diferencial(p: Props) {
   return (
-    <div className="v-modulo v-modulo-id">
-      <div className="v-modulo-rotulo">ID 30 mA</div>
-      <div className="v-fila">
+    <div className="v-din">
+      <Bornes marcas={["1", "N"]} />
+      <div className="v-din-frente v-din-id">
+        <div className="v-din-izq">
+          <button type="button" className="nodrag v-test" onClick={() => p.accion("test")} aria-label={E.test} title={E.test}>
+            T
+          </button>
+          <div className="v-din-dato">30 mA</div>
+          <Indicador p={p} />
+        </div>
         <Palanca p={p} />
-        <button type="button" className="nodrag v-test" onClick={() => p.accion("test")} aria-label={E.test} title={E.test}>
-          T
-        </button>
       </div>
+      <Bornes marcas={["2", "N"]} />
       <Disparo p={p} />
     </div>
   );

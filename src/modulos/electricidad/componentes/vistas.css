@@ -7,39 +7,77 @@
 .v-red-onda { font-size: 26px; line-height: 1; color: #b45309; }
 .v-red-texto { font-size: 11px; color: var(--texto-suave); }
 
-/* Módulos de riel DIN (TM e ID) */
-.v-modulo { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; }
-.v-modulo-id { min-width: 92px; }
-.v-modulo-rotulo { font: 600 12px/1 ui-monospace, monospace; color: #334155; letter-spacing: .5px; }
-.v-fila { display: flex; gap: 8px; align-items: center; }
+/* Módulos de riel DIN (TM e ID): cuerpo blanco, bornes en aros azules y palanca azul. */
+.v-din {
+  --azul: #2a56a8;
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 96px;
+  padding: 4px 0; border-radius: 6px;
+  background: linear-gradient(90deg, #e4e7e5, #f8f9f7 14%, #f4f5f3 86%, #dadddb);
+  border: 1px solid #c9ccca; box-shadow: 0 2px 4px rgba(15, 23, 42, .12);
+}
+.v-din-bornes { display: flex; justify-content: space-evenly; }
+.v-din-borne {
+  position: relative; width: 22px; height: 22px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #5a86d6, var(--azul) 70%, #1d3f82);
+  display: grid; place-items: center;
+}
+.v-din-borne::before {
+  content: ""; width: 14px; height: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f4f5f7, #b9bcc2 60%, #7d8087);
+  box-shadow: 0 0 0 2.5px #f4f5f2;
+}
+.v-din-borne::after {
+  content: ""; position: absolute; width: 9px; height: 2px; background: #44474d;
+  box-shadow: 0 0 0 0 transparent; border-radius: 1px;
+}
+.v-din-marca {
+  position: absolute; top: 50%; transform: translateY(-50%); left: -10px;
+  font: 600 8px/1 system-ui, sans-serif; color: #6b7076;
+}
+.v-din-borne:last-child .v-din-marca { left: auto; right: -10px; }
+.v-din-frente {
+  margin: 0 5px; padding: 5px 4px 6px; border-radius: 4px; background: #fbfbfa;
+  border: 1px solid #e0e2e0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.v-din-ventana { align-self: stretch; height: 9px; border-radius: 2px; background: linear-gradient(#f2f6f9, #d8e1e8); border: 1px solid #c3ccd4; }
+.v-din-calibre { font: 800 15px/1 system-ui, sans-serif; color: #1f2328; letter-spacing: -.01em; }
+.v-din-id { flex-direction: row; align-items: center; justify-content: space-between; }
+.v-din-izq { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.v-din-dato { font: 700 9px/1 system-ui, sans-serif; color: #1f2328; }
+.v-din-indicador { width: 10px; height: 4px; border-radius: 1px; background: #2f9e57; }
+.v-din-indicador.on { background: #d63a2f; }
 
 .v-palanca {
-  width: 26px; height: 40px; border-radius: 4px; border: 1px solid #94a3b8;
-  background: #e2e8f0; position: relative; cursor: pointer; padding: 0;
+  position: relative; width: 38px; height: 46px; padding: 0; cursor: pointer;
+  border-radius: 5px; border: 1px solid #bfc3c2; background: #c9cdcc;
 }
+.v-palanca.dobles { width: 76px; }
 .v-palanca-mango {
-  position: absolute; left: 2px; right: 2px; height: 18px; border-radius: 3px;
-  background: #1e293b; color: #fff; font: 700 11px/18px ui-monospace, monospace; text-align: center;
-  transition: top .15s ease;
+  position: absolute; left: 3px; right: 3px; height: 21px; border-radius: 4px;
+  display: flex; gap: 3px; transition: top .15s ease;
 }
-.v-palanca.arriba .v-palanca-mango { top: 2px; background: #15803d; }
-.v-palanca.abajo .v-palanca-mango { top: 18px; }
-.v-palanca.disparada { border-color: #dc2626; background: #fee2e2; }
-.v-palanca.disparada .v-palanca-mango { background: #dc2626; }
+.v-palanca-mango > span {
+  flex: 1; border-radius: 4px; background: linear-gradient(#4f7fd4, #2652a4);
+  color: #fff; font: 700 8.5px/21px system-ui, sans-serif; text-align: center; letter-spacing: .02em;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .18);
+}
+.v-palanca.arriba .v-palanca-mango { top: 3px; }
+.v-palanca.abajo .v-palanca-mango { top: 21px; }
+.v-palanca.disparada { border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, .25); }
 .v-palanca:focus-visible, .v-test:focus-visible, .v-tecla:focus-visible, .v-toma-cara:focus-visible {
   outline: 2px solid #2563eb; outline-offset: 2px;
 }
 
 .v-test {
-  width: 22px; height: 22px; border-radius: 50%; border: 1px solid #a16207;
-  background: #fde047; font: 700 11px/1 ui-monospace, monospace; cursor: pointer; padding: 0;
+  width: 20px; height: 16px; border-radius: 3px; border: 1px solid #1d3f82; padding: 0; cursor: pointer;
+  background: linear-gradient(#4f7fd4, #2652a4); color: #fff; font: 700 10px/1 system-ui, sans-serif;
 }
 
-.v-progreso { width: 56px; height: 5px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+.v-progreso { width: 64px; height: 5px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
 .v-progreso > div { height: 100%; background: linear-gradient(90deg, #f59e0b, #dc2626); }
 
 .v-disparo {
-  font-size: 10px; font-weight: 600; color: #b91c1c; background: #fee2e2;
+  align-self: center; font-size: 10px; font-weight: 600; color: #b91c1c; background: #fee2e2;
   border-radius: 3px; padding: 1px 4px; white-space: nowrap;
 }
 
