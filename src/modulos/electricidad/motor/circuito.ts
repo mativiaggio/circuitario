@@ -3,6 +3,7 @@ import type { Cable, Componente, Escena } from "../../../escena/tipos";
 import { definicion } from "../catalogo";
 import { CONFIG_MOTOR as K } from "./config";
 import type { Circuito } from "./solver";
+import { estaQuemado } from "./contactos";
 import type { EstadoElectrico } from "./tipos";
 
 /** Qué representa cada resistencia del circuito, para leer su corriente después. */
@@ -157,9 +158,13 @@ export function construirCircuito(escena: Escena, estado: EstadoElectrico): Circ
     const a = nodoDe(cable.desde.componenteId, cable.desde.borne);
     const b = nodoDe(cable.hasta.componenteId, cable.hasta.borne);
     if (a === undefined || b === undefined) continue;
+    const contactos = estado.contactos ?? {};
+    if (estaQuemado(contactos, cable.id, "desde", cable.desde) || estaQuemado(contactos, cable.id, "hasta", cable.hasta)) continue;
     const largo = largoCable(escena, cable);
     largos.set(cable.id, largo);
-    agregar(a, b, (K.resistividadCobre * largo) / cable.seccionMm2, { tipo: "cable", id: cable.id });
+    const flojos = (cable.desde.flojo ? 1 : 0) + (cable.hasta.flojo ? 1 : 0);
+    const r = (K.resistividadCobre * largo) / cable.seccionMm2 + flojos * K.contacto.resistenciaFlojo;
+    agregar(a, b, r, { tipo: "cable", id: cable.id });
   }
 
   return {

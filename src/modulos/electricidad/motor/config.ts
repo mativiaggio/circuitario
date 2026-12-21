@@ -23,5 +23,12 @@ export const CONFIG_MOTOR = {
     sensibilidad: 0.03, // A
   },
 
+  contacto: {
+    resistenciaFlojo: 0.3, // Ω de un tornillo sin ajustar
+    rth: 10, // K/W, resistencia térmica del contacto
+    tau: 20, // s, constante de tiempo térmica
+    umbralQuemado: 50, // K de sobretemperatura a la que se quema
+  },
+
   maxIteracionesDisparo: 10,
 } as const;

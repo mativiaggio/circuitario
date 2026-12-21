@@ -9,9 +9,20 @@ export interface EstadoProteccion {
   energia: number;
 }
 
+/** Contacto de una punta de cable en un borne (tornillo). */
+export interface EstadoContacto {
+  /** Sobretemperatura en K. */
+  temperatura: number;
+  quemado: boolean;
+  /** Borne y ajuste con que se calculó; si cambian, el contacto vuelve a estar como nuevo. */
+  firma: string;
+}
+
 export interface EstadoElectrico {
   tiempo: number;
   protecciones: Record<string, EstadoProteccion>;
+  /** Por claveContacto(cableId, extremo). */
+  contactos: Record<string, EstadoContacto>;
 }
 
 /** Resultado de simulación de un componente. */
@@ -33,6 +44,8 @@ export interface ResultadoComponente {
   progresoTermico?: number;
   /** ID: corriente diferencial en A. */
   corrienteDiferencial?: number;
+  /** Problemas a la vista: conexión quemada, carcasa con tensión, etc. */
+  avisos?: string[];
 }
 
 export interface ResultadoCable {
@@ -41,6 +54,7 @@ export interface ResultadoCable {
   corriente: number;
   largo: number;
   resistencia: number;
+  avisos?: string[];
 }
 
 export interface ResultadoElectrico extends ResultadoBase<ResultadoComponente> {

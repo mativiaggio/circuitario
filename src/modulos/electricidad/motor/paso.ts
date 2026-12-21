@@ -1,5 +1,6 @@
 // Ciclo de un paso de simulación (ERS 6.5).
-import type { Escena } from "../../../escena/tipos";
+import { BORNE_ENTRADA, type Escena } from "../../../escena/tipos";
+import { actualizarContacto, claveContacto, estaQuemado, firmaContacto } from "./contactos";
 import { T } from "../../../textos";
 import type { Medida } from "../../tipos";
 import { bool, construirCircuito, num, proteccionCerrada, type CircuitoConstruido } from "./circuito";
@@ -27,7 +28,7 @@ export function estadoInicial(escena: Escena): EstadoElectrico {
   for (const c of escena.componentes) {
     if (c.tipo === "termomagnetico" || c.tipo === "diferencial") protecciones[c.id] = estadoProteccionInicial();
   }
-  return { tiempo: 0, protecciones };
+  return { tiempo: 0, protecciones, contactos: {} };
 }
 
 interface Resuelto {
@@ -63,11 +64,13 @@ export function paso(
   let estado: EstadoElectrico = {
     tiempo: estadoPrevio.tiempo + dt,
     protecciones: { ...estadoPrevio.protecciones },
+    contactos: estadoPrevio.contactos ?? {},
   };
 
   let resuelto: Resuelto;
   try {
     resuelto = resolver(escena, estado);
+    if (dt > 0) estado = { ...estado, contactos: actualizarContactos(escena, estado, resuelto, dt) };
     for (let iter = 0; iter < K.maxIteracionesDisparo; iter++) {
       // La integración térmica se hace una sola vez por paso.
       const dtTermico = iter === 0 ? dt : 0;
@@ -98,6 +101,31 @@ export function paso(
   }
 
   return { estado, resultado: armarResultado(escena, estado, resuelto) };
+}
+
+function corrientesDeCables(r: Resuelto): Map<string, number> {
+  const m = new Map<string, number>();
+  r.construido.etiquetas.forEach((e, i) => {
+    if (e.tipo === "cable") m.set(e.id, Math.abs(r.corrientes[i]));
+  });
+  return m;
+}
+
+function actualizarContactos(escena: Escena, estado: EstadoElectrico, r: Resuelto, dt: number) {
+  const corrientes = corrientesDeCables(r);
+  const contactos = { ...estado.contactos };
+  for (const cable of escena.cables) {
+    for (const extremo of ["desde", "hasta"] as const) {
+      const e = cable[extremo];
+      const clave = claveContacto(cable.id, extremo);
+      if (e.borne === BORNE_ENTRADA) {
+        delete contactos[clave];
+        continue;
+      }
+      contactos[clave] = actualizarContacto(contactos[clave], firmaContacto(e), corrientes.get(cable.id) ?? 0, !!e.flojo, dt);
+    }
+  }
+  return contactos;
 }
 
 export function accion(estado: EstadoElectrico, componenteId: string, nombre: string): EstadoElectrico {
@@ -290,6 +318,23 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
       ],
     };
   });
+
+  // Cables que no entraron al circuito: punta suelta o contacto quemado.
+  const avisar = (id: string, texto: string) => {
+    const c = resultado.componentes[id];
+    if (c && !(c.avisos ??= []).includes(texto)) c.avisos.push(texto);
+  };
+  for (const cable of escena.cables) {
+    const quemados = (["desde", "hasta"] as const).filter((x) => estaQuemado(estado.contactos, cable.id, x, cable[x]));
+    for (const x of quemados) avisar(cable[x].componenteId, T.electricidad.avisos.conexionQuemada);
+    if (r.construido.largos.has(cable.id)) continue;
+    const suelto = cable.desde.borne === BORNE_ENTRADA || cable.hasta.borne === BORNE_ENTRADA;
+    const texto = quemados.length > 0 ? T.electricidad.avisos.conexionQuemada : suelto ? T.electricidad.sinConectar : null;
+    if (texto) {
+      resultado.cables[cable.id] = { ...resultado.cables[cable.id], medidas: [medida(M.estado, texto)], activo: false };
+      if (quemados.length > 0) resultado.cables[cable.id].avisos = [texto];
+    }
+  }
 
   return resultado;
 }

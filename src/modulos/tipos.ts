@@ -23,8 +23,8 @@ export interface Medida {
 export interface ResultadoBase<RC = unknown> {
   error: string | null;
   tiempo: number;
-  componentes: Record<string, RC & { medidas: Medida[] }>;
-  cables: Record<string, { medidas: Medida[]; activo: boolean }>;
+  componentes: Record<string, RC & { medidas: Medida[]; avisos?: string[] }>;
+  cables: Record<string, { medidas: Medida[]; activo: boolean; avisos?: string[] }>;
 }
 
 export interface VistaProps<RC = unknown> {

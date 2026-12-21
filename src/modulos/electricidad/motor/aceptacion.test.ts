@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { crearEscenaVacia } from "../../../escena/tipos";
 import { accion, estadoInicial, paso } from "./paso";
 import { Armador, Simulacion } from "./constructor.test-utils";
+import { T } from "../../../textos";
 
 /** Red → TM → ... dejando listo L_out/N_out del TM para colgar cargas. */
 function redConTM(a: Armador, parametrosTM = {}) {
@@ -306,5 +307,43 @@ describe("Puentes y empalmes", () => {
     expect(r.componentes[l1].encendida).toBe(true);
     expect(r.componentes[l2].encendida).toBe(true);
     expect(r.componentes[fase].tension).toBeGreaterThan(200);
+  });
+});
+
+describe("Conexión detallada", () => {
+  function tomaConectada() {
+    const a = new Armador();
+    const { tm } = redConTM(a);
+    const toma = a.agregar("toma", { potencia: 1000 }, "toma");
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.N`);
+    const fase = a.escena.cables[a.escena.cables.length - 2];
+    return { a, toma, fase };
+  }
+
+  it("punta en entrada: la toma no recibe tensión y el cable mide 'Sin conectar'", () => {
+    const { a, toma, fase } = tomaConectada();
+    fase.hasta.borne = "entrada";
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.error).toBeNull();
+    expect(Math.abs(r.componentes[toma].tension)).toBeLessThan(1);
+    expect(r.cables[fase.id].activo).toBe(false);
+    expect(r.cables[fase.id].medidas.map((m) => m.valor)).toContain(T.electricidad.sinConectar);
+  });
+
+  it("punta floja: funciona, pero la conexión se quema y la toma queda sin tensión", () => {
+    const { a, toma, fase } = tomaConectada();
+    fase.hasta.flojo = true;
+    const sim = new Simulacion(a.escena);
+    expect(sim.correr(0.1).componentes[toma].potencia!).toBeGreaterThan(900);
+    const r = sim.correr(60);
+    expect(r.componentes[toma].avisos).toContain(T.electricidad.avisos.conexionQuemada);
+    expect(Math.abs(r.componentes[toma].tension)).toBeLessThan(1);
+  });
+
+  it("punta firme: sin avisos después de un minuto", () => {
+    const { a, toma } = tomaConectada();
+    const r = new Simulacion(a.escena).correr(60);
+    expect(r.componentes[toma].avisos ?? []).toEqual([]);
+    expect(r.componentes[toma].potencia!).toBeGreaterThan(900);
   });
 });

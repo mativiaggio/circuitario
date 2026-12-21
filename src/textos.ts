@@ -87,6 +87,10 @@ export const T = {
       resistencia: "Resistencia",
       fuga: "Corriente a tierra",
     },
+    sinConectar: "Sin conectar",
+    avisos: {
+      conexionQuemada: "Conexión quemada: riesgo de incendio",
+    },
     accionPalanca: "Accionar palanca",
     accionLlave: "Accionar llave",
     accionEnchufe: "Enchufar o desenchufar",
