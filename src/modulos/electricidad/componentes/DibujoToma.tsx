@@ -40,7 +40,7 @@ const CUERPO_Y = 148;
 const JAULA_Y = 170;
 const AGUJERO_Y = 216;
 
-function Marca({ borne, x, y }: { borne: string; x: number; y: number }) {
+export function Marca({ borne, x, y }: { borne: string; x: number; y: number }) {
   if (borne === "PE") {
     // Símbolo de tierra grabado: una línea vertical y tres horizontales que se achican.
     return (
@@ -88,7 +88,7 @@ function Cable({
   );
 }
 
-function Tornillo({ x, y, estado }: { x: number; y: number; estado: "libre" | "flojo" | "ajustado" }) {
+export function Tornillo({ x, y, estado }: { x: number; y: number; estado: "libre" | "flojo" | "ajustado" }) {
   // La ranura se ve torcida mientras el tornillo no está apretado.
   const giro = estado === "ajustado" ? 0 : estado === "flojo" ? 38 : -28;
   const r = estado === "ajustado" ? 12 : 13;
@@ -114,49 +114,56 @@ export interface PropsDibujo {
   alSoltar(borne: string, e: DragEvent): void;
 }
 
+/** Degradés de bronce, acero, cobre y hollín que usan los dibujos de bornes. */
+export function DefsBornes() {
+  return (
+    <defs>
+      <linearGradient id="d-marco" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#34363b" />
+        <stop offset="1" stopColor="#141518" />
+      </linearGradient>
+      <linearGradient id="d-placa" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fbfaf7" />
+        <stop offset="1" stopColor="#e9e7e1" />
+      </linearGradient>
+      <linearGradient id="d-bronce" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#9a7a2c" />
+        <stop offset=".45" stopColor="#e2c66f" />
+        <stop offset="1" stopColor="#8a6a22" />
+      </linearGradient>
+      <radialGradient id="d-acero" cx=".35" cy=".3" r=".8">
+        <stop offset="0" stopColor="#f4f5f7" />
+        <stop offset=".6" stopColor="#b9bcc2" />
+        <stop offset="1" stopColor="#7d8087" />
+      </radialGradient>
+      <linearGradient id="d-cobre" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#a9581f" />
+        <stop offset=".5" stopColor="#e99a5c" />
+        <stop offset="1" stopColor="#a04f1a" />
+      </linearGradient>
+      <linearGradient id="d-bronce-quemado" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#3b2a12" />
+        <stop offset=".45" stopColor="#6e5426" />
+        <stop offset="1" stopColor="#2f210d" />
+      </linearGradient>
+      <radialGradient id="d-hollin" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stopColor="#120d09" stopOpacity=".95" />
+        <stop offset=".55" stopColor="#2a1d14" stopOpacity=".6" />
+        <stop offset="1" stopColor="#2a1d14" stopOpacity="0" />
+      </radialGradient>
+      <filter id="d-sombra" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#000" floodOpacity=".22" />
+      </filter>
+    </defs>
+  );
+}
+
 export function DibujoToma({ bornes, destino, alClic, alSoltar }: PropsDibujo) {
   const porcentaje = (v: number, total: number) => `${(v / total) * 100}%`;
   return (
     <div className={`dibujo-toma ${destino ? "destino" : ""}`}>
       <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-hidden>
-        <defs>
-          <linearGradient id="d-marco" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#34363b" />
-            <stop offset="1" stopColor="#141518" />
-          </linearGradient>
-          <linearGradient id="d-placa" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fbfaf7" />
-            <stop offset="1" stopColor="#e9e7e1" />
-          </linearGradient>
-          <linearGradient id="d-bronce" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#9a7a2c" />
-            <stop offset=".45" stopColor="#e2c66f" />
-            <stop offset="1" stopColor="#8a6a22" />
-          </linearGradient>
-          <radialGradient id="d-acero" cx=".35" cy=".3" r=".8">
-            <stop offset="0" stopColor="#f4f5f7" />
-            <stop offset=".6" stopColor="#b9bcc2" />
-            <stop offset="1" stopColor="#7d8087" />
-          </radialGradient>
-          <linearGradient id="d-cobre" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#a9581f" />
-            <stop offset=".5" stopColor="#e99a5c" />
-            <stop offset="1" stopColor="#a04f1a" />
-          </linearGradient>
-          <linearGradient id="d-bronce-quemado" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#3b2a12" />
-            <stop offset=".45" stopColor="#6e5426" />
-            <stop offset="1" stopColor="#2f210d" />
-          </linearGradient>
-          <radialGradient id="d-hollin" cx=".5" cy=".5" r=".5">
-            <stop offset="0" stopColor="#120d09" stopOpacity=".95" />
-            <stop offset=".55" stopColor="#2a1d14" stopOpacity=".6" />
-            <stop offset="1" stopColor="#2a1d14" stopOpacity="0" />
-          </radialGradient>
-          <filter id="d-sombra" x="-20%" y="-20%" width="140%" height="150%">
-            <feDropShadow dx="0" dy="4" stdDeviation="5" floodColor="#000" floodOpacity=".22" />
-          </filter>
-        </defs>
+        <DefsBornes />
 
         {/* Marco de embutir con sus trabas arriba y abajo. */}
         <rect x={28} y={8} width={344} height={404} rx={22} fill="url(#d-marco)" />

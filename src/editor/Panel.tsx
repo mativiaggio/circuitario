@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { type Cable, type Componente, type Escena, type ValorParametro } from "../escena/tipos";
-import type { CampoParametro, DefinicionComponente, DescripcionComponente, Medida, ResultadoBase } from "../modulos/tipos";
+import { camposDe, type CampoParametro, type DefinicionComponente, type DescripcionComponente, type Medida, type ResultadoBase } from "../modulos/tipos";
 import { T } from "../textos";
 import { SelectorColor, SelectorSeccion } from "./SelectorCable";
 
@@ -97,11 +97,12 @@ function CampoNumero({ campo, valor, alCambiar }: { campo: Extract<CampoParametr
 }
 
 function EditorParametros({ componente, def, cambiar }: { componente: Componente; def: DefinicionComponente; cambiar: Props["cambiarParametros"] }) {
-  if (def.editorParametros.length === 0) return null;
+  const campos = camposDe(def, componente);
+  if (campos.length === 0) return null;
   return (
     <section>
       <h3>{T.panel.parametros}</h3>
-      {def.editorParametros.map((campo) => {
+      {campos.map((campo) => {
         const valor = componente.parametros[campo.id] ?? def.parametrosPorDefecto[campo.id];
         const cambio = (v: ValorParametro) => cambiar(componente.id, { [campo.id]: v }, campo.id);
         return (

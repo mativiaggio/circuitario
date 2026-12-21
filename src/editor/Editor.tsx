@@ -93,15 +93,16 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         };
       });
     });
+    const compDe = (id: string) => escena.componentes.find((x) => x.id === id);
     setEdges((previos) => {
       const seleccionados = new Set(previos.filter((e) => e.selected).map((e) => e.id));
       return escena.cables.map((c) => ({
         id: c.id,
         type: "cable" as const,
         source: c.desde.componenteId,
-        sourceHandle: borneParaDibujar(defDe(escena, c.desde.componenteId), escena, c.desde.borne),
+        sourceHandle: borneParaDibujar(defDe(escena, c.desde.componenteId), escena, c.desde.borne, compDe(c.desde.componenteId)),
         target: c.hasta.componenteId,
-        targetHandle: borneParaDibujar(defDe(escena, c.hasta.componenteId), escena, c.hasta.borne),
+        targetHandle: borneParaDibujar(defDe(escena, c.hasta.componenteId), escena, c.hasta.borne, compDe(c.hasta.componenteId)),
         selected: seleccionados.has(c.id),
         data: { cable: c },
       }));
@@ -187,16 +188,19 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   );
 
   // ---------- Agregar componentes ----------
+  /** "tipo" o "tipo#n" (variante n de la paleta). */
   const agregarEn = useCallback(
-    (tipo: string, x: number, y: number) => {
+    (elegido: string, x: number, y: number) => {
+      const [tipo, variante] = elegido.split("#");
       const def = definiciones[tipo];
       if (!def) return;
+      const preset = variante === undefined ? undefined : def.presets?.[Number(variante)];
       const c: Componente = {
         id: nuevoId(tipo),
         tipo,
         x: Math.round(x),
         y: Math.round(y),
-        parametros: { ...def.parametrosPorDefecto },
+        parametros: { ...def.parametrosPorDefecto, ...preset?.parametros },
       };
       aplicar((e) => ({ ...e, componentes: [...e.componentes, c] }));
     },

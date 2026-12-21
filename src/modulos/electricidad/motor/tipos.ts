@@ -53,6 +53,8 @@ export interface ResultadoComponente {
   /** Toma: si una persona toca la carcasa y la corriente que la atraviesa, en A. */
   tocando?: boolean;
   corrientePersona?: number;
+  /** Caja: resultado de cada módulo por lugar ("m1"…"m6"). */
+  modulos?: Record<string, ResultadoComponente>;
 }
 
 export interface ResultadoCable {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { crearEscenaVacia, type Escena } from "../escena/tipos";
-import type { DefinicionComponente } from "../modulos/tipos";
+import { bornesDe, type DefinicionComponente } from "../modulos/tipos";
 import {
   ajustarPunta,
   borneParaDibujar,
@@ -99,5 +99,56 @@ describe("conexión detallada", () => {
   it("contarSueltas", () => {
     expect(contarSueltas(escena(), "t")).toBe(2);
     expect(contarSueltas(escena(), "p")).toBe(0);
+  });
+});
+
+describe("bornes que dependen de los parámetros", () => {
+  const caja: DefinicionComponente = {
+    ...base,
+    tipo: "caja",
+    nombre: "Caja",
+    bornes: [],
+    bornesDe: (c) => (c.parametros.m1 === "punto" ? [{ id: "m1_A", etiqueta: "1A", lado: "abajo" }] : []),
+  };
+  const definiciones = { ...defs, caja };
+  function conCaja(modulo: string): Escena {
+    const e = crearEscenaVacia();
+    e.config.conexionDetallada = false;
+    e.componentes.push(
+      { id: "tm", tipo: "tm", x: 0, y: 0, parametros: {} },
+      { id: "caja", tipo: "caja", x: 0, y: 0, parametros: { m1: modulo } },
+    );
+    e.cables.push({
+      id: "c1",
+      desde: { componenteId: "tm", borne: "L_out" },
+      hasta: { componenteId: "caja", borne: "m1_A" },
+      color: "marron",
+      seccionMm2: 2.5,
+    });
+    return e;
+  }
+
+  it("bornesDe usa los bornes dinámicos y cae en los fijos", () => {
+    const e = conCaja("punto");
+    expect(bornesDe(caja, e.componentes[1]).map((b) => b.id)).toEqual(["m1_A"]);
+    expect(bornesDe(sinInterior, e.componentes[0]).map((b) => b.id)).toEqual(["L_out"]);
+  });
+
+  it("una punta en un borne que ya no existe se dibuja en la entrada y cuenta como suelta", () => {
+    const e = conCaja("vacio");
+    expect(borneParaDibujar(caja, e, "m1_A", e.componentes[1])).toBe("entrada");
+    expect(contarSueltas(e, "caja", definiciones)).toBe(1);
+    expect(necesitaBorneEntrada(e, "caja", definiciones)).toBe(true);
+  });
+
+  it("en el interior, la punta de un borne que ya no existe aparece suelta", () => {
+    const e = conCaja("vacio");
+    expect(puntasDe(e, "caja", definiciones)[0].borne).toBe("entrada");
+  });
+
+  it("con el módulo puesto, la punta va a su borne", () => {
+    const e = conCaja("punto");
+    expect(borneParaDibujar(caja, e, "m1_A", e.componentes[1])).toBe("m1_A");
+    expect(contarSueltas(e, "caja", definiciones)).toBe(0);
   });
 });

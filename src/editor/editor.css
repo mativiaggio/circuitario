@@ -70,6 +70,7 @@ body { overflow-y: hidden; }
 .icono-lampara { background: #fbbf24; border-radius: 50%; }
 .icono-llave1, .icono-llaveCombinacion { background: #e2e8f0; border: 1px solid #94a3b8; }
 .icono-toma { background: #f8fafc; border: 1px solid #64748b; }
+.icono-caja { background: linear-gradient(135deg, #fff, #e9e7e1); border: 1px solid #b8b5ab; border-radius: 3px; }
 .icono-bornera { background: #6b7280; }
 .ayuda, .suave { font-size: 12px; color: var(--texto-suave); line-height: 1.45; }
 .ayuda { margin-top: 14px; }

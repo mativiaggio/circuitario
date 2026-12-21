@@ -2,7 +2,8 @@
 // Lo usan el motor (para conocer los bornes) y la interfaz (junto con las vistas).
 import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../tipos";
 import { T } from "../../textos";
-import type { ValorParametro } from "../../escena/tipos";
+import type { Componente, ValorParametro } from "../../escena/tipos";
+import { bornesCaja, lugaresDe, moduloEn, MODULOS_CAJA } from "./motor/cajas";
 
 export type TipoElectrico =
   | "red"
@@ -13,7 +14,8 @@ export type TipoElectrico =
   | "llaveCombinacion"
   | "toma"
   | "bornera"
-  | "empalme";
+  | "empalme"
+  | "caja";
 
 export interface DefinicionCatalogo {
   tipo: TipoElectrico;
@@ -22,6 +24,14 @@ export interface DefinicionCatalogo {
   bornes: DefinicionBorne[];
   parametrosPorDefecto: Record<string, ValorParametro>;
   editorParametros: CampoParametro[];
+  /** Bornes que dependen de los parámetros (caja con módulos). */
+  bornesDe?(c: Componente): DefinicionBorne[];
+  /** Campos del panel que dependen de los parámetros. */
+  camposDe?(c: Componente): CampoParametro[];
+  /** Variantes listas para agregar desde la paleta. */
+  presets?: { nombre: string; parametros: Record<string, ValorParametro> }[];
+  /** No se ofrece en la paleta (queda para escenas viejas). */
+  oculto?: boolean;
 }
 
 export const CATALOGO: DefinicionCatalogo[] = [
@@ -146,6 +156,46 @@ CATALOGO.push({
   parametrosPorDefecto: {},
   editorParametros: [],
 });
+
+const OPCIONES_MODULO = MODULOS_CAJA.map((m) => ({ valor: m, etiqueta: T.electricidad.modulosCaja[m] }));
+
+CATALOGO.push({
+  tipo: "caja",
+  nombre: T.electricidad.caja.nombre,
+  descripcion: T.electricidad.descripciones.caja,
+  bornes: [],
+  bornesDe: bornesCaja,
+  parametrosPorDefecto: { tamano: "5x10", m1: "punto", m2: "vacio", m3: "vacio", m4: "vacio", m5: "vacio", m6: "vacio" },
+  editorParametros: [],
+  camposDe(c) {
+    const campos: CampoParametro[] = [
+      { id: "tamano", etiqueta: T.electricidad.caja.tamano, tipo: "opciones", opciones: [
+        { valor: "5x10", etiqueta: T.electricidad.caja.rectangular },
+        { valor: "10x10", etiqueta: T.electricidad.caja.cuadrada },
+      ] },
+    ];
+    for (let n = 1; n <= lugaresDe(c); n++) {
+      const lugar = `${T.electricidad.lugar} ${n}`;
+      campos.push({ id: `m${n}`, etiqueta: lugar, tipo: "opciones", opciones: OPCIONES_MODULO });
+      if (moduloEn(c, n) === "toma") {
+        campos.push(
+          { id: `m${n}_potencia`, etiqueta: `${lugar}: ${T.electricidad.caja.potencia}`, tipo: "numero", min: 0, max: 5000, paso: 100 },
+          { id: `m${n}_fugaMa`, etiqueta: `${lugar}: ${T.electricidad.caja.fuga}`, tipo: "numero", min: 0, max: 100, paso: 1 },
+        );
+      }
+    }
+    return campos;
+  },
+  presets: [
+    { nombre: T.electricidad.caja.presets.punto, parametros: { m1: "vacio", m2: "punto", m3: "vacio" } },
+    { nombre: T.electricidad.caja.presets.combinacion, parametros: { m1: "vacio", m2: "combinacion", m3: "vacio" } },
+    { nombre: T.electricidad.caja.presets.toma, parametros: { m1: "vacio", m2: "toma", m3: "vacio", m2_potencia: 1000 } },
+    { nombre: T.electricidad.caja.presets.dosPuntosToma, parametros: { m1: "punto", m2: "punto", m3: "toma", m3_potencia: 1000 } },
+    { nombre: T.electricidad.caja.presets.cuadrada, parametros: { tamano: "10x10", m1: "punto", m2: "punto", m3: "vacio", m4: "toma", m5: "toma", m6: "vacio" } },
+  ],
+});
+
+for (const viejo of ["llave1", "llaveCombinacion", "toma"]) CATALOGO.find((d) => d.tipo === viejo)!.oculto = true;
 
 export function definicion(tipo: string): DefinicionCatalogo | undefined {
   return CATALOGO.find((d) => d.tipo === tipo);

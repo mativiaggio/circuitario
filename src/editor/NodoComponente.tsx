@@ -1,7 +1,7 @@
 import { memo, useEffect } from "react";
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from "@xyflow/react";
 import { BORNE_ENTRADA } from "../escena/tipos";
-import type { DefinicionBorne } from "../modulos/tipos";
+import { bornesDe, type DefinicionBorne } from "../modulos/tipos";
 import { T } from "../textos";
 import { contarSueltas, necesitaBorneEntrada, usaInterior } from "./conexionDetallada";
 import { useEditor, type NodoRF } from "./contexto";
@@ -26,7 +26,10 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
   const { componente } = data;
   const def = ctx.definiciones[componente.tipo];
   const interior = usaInterior(def, ctx.escena);
-  const conEntrada = interior || necesitaBorneEntrada(ctx.escena, id);
+  const conEntrada = interior || necesitaBorneEntrada(ctx.escena, id, ctx.definiciones);
+  const bornesReales = def ? bornesDe(def, componente) : [];
+  // Si cambian los bornes (otro módulo en la caja), React Flow los vuelve a medir.
+  const firmaBornes = bornesReales.map((b) => b.id).join(",");
   // Al pasar de un modo a otro cambian los bornes: React Flow tiene que volver a medirlos o
   // los cables que llegan a los bornes nuevos no se dibujan.
   const actualizar = useUpdateNodeInternals();
@@ -35,14 +38,14 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
     // Y otra vez en el cuadro siguiente, cuando el navegador ya ubicó los bornes nuevos.
     const cuadro = requestAnimationFrame(() => actualizar(id));
     return () => cancelAnimationFrame(cuadro);
-  }, [actualizar, id, interior, conEntrada]);
+  }, [actualizar, id, interior, conEntrada, firmaBornes]);
   if (!def) return <div className="nodo nodo-desconocido">?</div>;
   const resultado = ctx.resultado.componentes[id];
   const Vista = def.Vista;
 
   // Con interior, los bornes reales están adentro: afuera hay un solo punto de entrada.
-  const bornes = interior ? [] : def.bornes;
-  const sueltas = contarSueltas(ctx.escena, id);
+  const bornes = interior ? [] : bornesReales;
+  const sueltas = contarSueltas(ctx.escena, id, ctx.definiciones);
   const avisos = resultado?.avisos ?? [];
   const porLado = (lado: DefinicionBorne["lado"]) => bornes.filter((b) => b.lado === lado);
 

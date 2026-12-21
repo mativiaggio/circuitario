@@ -4,6 +4,8 @@ import { T } from "../../../textos";
 import type { InteriorProps, PuntaCable } from "../../tipos";
 import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
+import { bornesCaja, moduloEn } from "../motor/cajas";
+import { DibujoCaja } from "./DibujoCaja";
 import { DibujoModular } from "./DibujoModular";
 import { DibujoToma, type PropsDibujo } from "./DibujoToma";
 import { claveDePunta, eleccionValida } from "./eleccion";
@@ -71,10 +73,25 @@ function Punta({ punta, elegida, elegir }: { punta: PuntaCable; elegida: boolean
   );
 }
 
-function crearInterior(TORNILLOS: Tornillo[], Dibujo: ComponentType<PropsDibujo>, columnas: number) {
+type FuenteTornillos = Tornillo[] | ((c: Props["componente"]) => Tornillo[]);
+
+function crearInterior(tornillos: FuenteTornillos, Dibujo: ComponentType<PropsDibujo>, columnas: number) {
   return function Interior(p: Props) {
+    const TORNILLOS = typeof tornillos === "function" ? tornillos(p.componente) : tornillos;
     return <InteriorConDibujo p={p} TORNILLOS={TORNILLOS} Dibujo={Dibujo} columnas={columnas} />;
   };
+}
+
+/** Caja: los bornes de cada módulo puesto, con el lugar y el módulo como referencia. */
+function bornesDeCaja(c: Props["componente"]): Tornillo[] {
+  return bornesCaja(c).map((b) => {
+    const [lugar, borne] = b.id.split("_");
+    return {
+      borne: b.id,
+      nombre: `${lugar.slice(1)}·${borne === "PE" ? I.tierra : borne}`,
+      lugar: T.electricidad.modulosCaja[moduloEn(c, Number(lugar.slice(1)))],
+    };
+  });
 }
 
 function InteriorConDibujo({
@@ -217,4 +234,5 @@ export const INTERIORES: Partial<Record<TipoElectrico, ComponentType<Props>>> = 
   toma: crearInterior(BORNES_TOMA, DibujoToma, 3),
   termomagnetico: crearInterior(BORNES_TM, DibujoModular, 2),
   diferencial: crearInterior(BORNES_ID, DibujoModular, 2),
+  caja: crearInterior(bornesDeCaja, DibujoCaja, 3),
 };

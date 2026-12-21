@@ -10,6 +10,17 @@ export interface CableNuevo {
 
 export const TIPO_ARRASTRE = "application/x-circuitario-tipo";
 
+/** Ítems de la paleta: cada tipo visible, o sus variantes si las tiene ("tipo#n"). */
+function items(componentes: DefinicionComponente[]) {
+  return componentes
+    .filter((d) => !d.oculto)
+    .flatMap((d) =>
+      d.presets?.length
+        ? d.presets.map((p, i) => ({ clave: `${d.tipo}#${i}`, nombre: p.nombre, d }))
+        : [{ clave: d.tipo, nombre: d.nombre, d }],
+    );
+}
+
 export function Paleta({
   componentes,
   agregar,
@@ -26,22 +37,22 @@ export function Paleta({
     <aside className="paleta" aria-label={T.paleta.titulo}>
       <h2>{T.paleta.titulo}</h2>
       <ul>
-        {componentes.map((d) => (
-          <li key={d.tipo}>
+        {items(componentes).map(({ clave, nombre, d }) => (
+          <li key={clave}>
             <button
               type="button"
               className="paleta-item"
               draggable
               onDragStart={(e) => {
-                e.dataTransfer.setData(TIPO_ARRASTRE, d.tipo);
+                e.dataTransfer.setData(TIPO_ARRASTRE, clave);
                 e.dataTransfer.effectAllowed = "move";
               }}
-              onClick={() => agregar(d.tipo)}
-              aria-label={d.nombre}
+              onClick={() => agregar(clave)}
+              aria-label={nombre}
               title={`${d.descripcion.queEs}\n\nArrastrá al área de trabajo o hacé clic para agregar.`}
             >
               <span className={`paleta-icono icono-${d.tipo}`} aria-hidden />
-              {d.nombre}
+              {nombre}
             </button>
           </li>
         ))}

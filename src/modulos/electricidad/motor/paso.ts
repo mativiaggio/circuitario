@@ -1,5 +1,6 @@
 // Ciclo de un paso de simulación (ERS 6.5).
 import { BORNE_ENTRADA, type Escena } from "../../../escena/tipos";
+import { accionDeModulo, expandirCajas, juntarCajas } from "./cajas";
 import { gravedadDescarga } from "./descarga";
 import { actualizarContacto, claveContacto, estaQuemado, firmaContacto } from "./contactos";
 import { T } from "../../../textos";
@@ -58,6 +59,17 @@ function polos(r: Resuelto, id: string): CorrientesPolos {
 }
 
 export function paso(
+  escena: Escena,
+  estadoPrevio: EstadoElectrico,
+  dt: number,
+): { estado: EstadoElectrico; resultado: ResultadoElectrico } {
+  // Las cajas se simulan como sus módulos; después se junta todo en la caja.
+  const expansion = expandirCajas(escena);
+  const r = pasoPlano(expansion.escena, estadoPrevio, dt);
+  return { estado: r.estado, resultado: juntarCajas(r.resultado, expansion) };
+}
+
+function pasoPlano(
   escena: Escena,
   estadoPrevio: EstadoElectrico,
   dt: number,
@@ -130,7 +142,8 @@ function actualizarContactos(escena: Escena, estado: EstadoElectrico, r: Resuelt
   return contactos;
 }
 
-export function accion(estado: EstadoElectrico, componenteId: string, nombre: string): EstadoElectrico {
+export function accion(estado: EstadoElectrico, idComponente: string, nombreAccion: string): EstadoElectrico {
+  const { componenteId, nombre } = accionDeModulo(idComponente, nombreAccion);
   if (nombre === "rearmar") {
     return { ...estado, protecciones: { ...estado.protecciones, [componenteId]: estadoProteccionInicial() } };
   }

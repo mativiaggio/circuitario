@@ -1,7 +1,8 @@
 // Conexión detallada: los componentes con interior reciben los cables en un único borne de
 // entrada y cada punta se conecta por dentro. Funciones puras sobre la escena.
 import { BORNE_ENTRADA, conexionDetallada, type Escena, type ExtremoCable } from "../escena/tipos";
-import type { DefinicionComponente, PuntaCable } from "../modulos/tipos";
+import { bornesDe, type DefinicionComponente, type PuntaCable } from "../modulos/tipos";
+import type { Componente } from "../escena/tipos";
 
 type Extremo = "desde" | "hasta";
 const EXTREMOS: Extremo[] = ["desde", "hasta"];
@@ -12,18 +13,45 @@ export function usaInterior(def: DefinicionComponente | undefined, escena: Escen
 }
 
 /** Borne de React Flow donde se dibuja la punta. */
-export function borneParaDibujar(def: DefinicionComponente | undefined, escena: Escena, borne: string): string {
-  return usaInterior(def, escena) ? BORNE_ENTRADA : borne;
+export function borneParaDibujar(
+  def: DefinicionComponente | undefined,
+  escena: Escena,
+  borne: string,
+  componente?: Componente,
+): string {
+  if (usaInterior(def, escena)) return BORNE_ENTRADA;
+  // Un borne que ya no existe (se cambió el módulo) se dibuja en la entrada, como punta suelta.
+  if (def && componente && !existeBorne(def, componente, borne)) return BORNE_ENTRADA;
+  return borne;
 }
 
-export function necesitaBorneEntrada(escena: Escena, componenteId: string): boolean {
-  return contarSueltas(escena, componenteId) > 0;
+function existeBorne(def: DefinicionComponente, componente: Componente, borne: string): boolean {
+  return bornesDe(def, componente).some((b) => b.id === borne);
 }
 
-export function contarSueltas(escena: Escena, componenteId: string): number {
+export function necesitaBorneEntrada(
+  escena: Escena,
+  componenteId: string,
+  definiciones?: Record<string, DefinicionComponente>,
+): boolean {
+  return contarSueltas(escena, componenteId, definiciones) > 0;
+}
+
+/** Puntas sin borne: en la entrada o en un borne que el componente ya no tiene. */
+export function contarSueltas(
+  escena: Escena,
+  componenteId: string,
+  definiciones?: Record<string, DefinicionComponente>,
+): number {
+  const comp = escena.componentes.find((c) => c.id === componenteId);
+  const def = comp && definiciones?.[comp.tipo];
   let n = 0;
   for (const c of escena.cables) {
-    for (const x of EXTREMOS) if (c[x].componenteId === componenteId && c[x].borne === BORNE_ENTRADA) n++;
+    for (const x of EXTREMOS) {
+      const e = c[x];
+      if (e.componenteId !== componenteId) continue;
+      if (e.borne === BORNE_ENTRADA || (def && comp && !existeBorne(def, comp, e.borne))) n++;
+    }
   }
   return n;
 }
@@ -36,9 +64,12 @@ export function puntasDe(escena: Escena, componenteId: string, definiciones: Rec
   const etiquetaDe = (e: ExtremoCable) => {
     if (e.borne === BORNE_ENTRADA) return null;
     const comp = escena.componentes.find((c) => c.id === e.componenteId);
-    const b = comp && definiciones[comp.tipo]?.bornes.find((x) => x.id === e.borne);
+    const def = comp && definiciones[comp.tipo];
+    const b = def && bornesDe(def, comp).find((x) => x.id === e.borne);
     return b?.etiqueta ?? e.borne;
   };
+  const propio = escena.componentes.find((c) => c.id === componenteId);
+  const defPropio = propio && definiciones[propio.tipo];
   const puntas: PuntaCable[] = [];
   for (const c of escena.cables) {
     for (const x of EXTREMOS) {
@@ -51,7 +82,8 @@ export function puntasDe(escena: Escena, componenteId: string, definiciones: Rec
         extremo: x,
         color: c.color,
         origen: etiqueta ? `${nombreDe(lejos.componenteId)} · ${etiqueta}` : nombreDe(lejos.componenteId),
-        borne: e.borne,
+        // Si el borne ya no existe (se cambió el módulo), la punta queda suelta para reconectarla.
+        borne: defPropio && propio && e.borne !== BORNE_ENTRADA && !existeBorne(defPropio, propio, e.borne) ? BORNE_ENTRADA : e.borne,
         flojo: !!e.flojo,
       });
     }

@@ -75,6 +75,22 @@ export interface DefinicionComponente<RC = unknown> {
   Vista: ComponentType<VistaProps<RC>>;
   /** Si está, con la conexión detallada los cables se conectan por dentro del componente. */
   Interior?: ComponentType<InteriorProps<RC>>;
+  /** Bornes que dependen de los parámetros (por ejemplo, una caja con módulos a elección). */
+  bornesDe?(c: Componente): DefinicionBorne[];
+  /** Campos del panel que dependen de los parámetros. */
+  camposDe?(c: Componente): CampoParametro[];
+  /** Variantes listas para agregar desde la paleta. */
+  presets?: { nombre: string; parametros: Record<string, ValorParametro> }[];
+  /** No se ofrece en la paleta (queda para escenas viejas). */
+  oculto?: boolean;
+}
+
+export function bornesDe(def: DefinicionComponente<never> | DefinicionComponente, c: Componente): DefinicionBorne[] {
+  return def.bornesDe ? def.bornesDe(c) : def.bornes;
+}
+
+export function camposDe(def: DefinicionComponente<never> | DefinicionComponente, c: Componente): CampoParametro[] {
+  return def.camposDe ? def.camposDe(c) : def.editorParametros;
 }
 
 export interface Modulo<EstadoSim, RC> {
