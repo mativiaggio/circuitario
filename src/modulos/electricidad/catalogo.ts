@@ -1,6 +1,7 @@
 // Definición de los componentes de electricidad sin React: bornes, parámetros y editores.
 // Lo usan el motor (para conocer los bornes) y la interfaz (junto con las vistas).
-import type { CampoParametro, DefinicionBorne } from "../tipos";
+import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../tipos";
+import { T } from "../../textos";
 import type { ValorParametro } from "../../escena/tipos";
 
 export type TipoElectrico =
@@ -11,11 +12,13 @@ export type TipoElectrico =
   | "llave1"
   | "llaveCombinacion"
   | "toma"
-  | "bornera";
+  | "bornera"
+  | "empalme";
 
 export interface DefinicionCatalogo {
   tipo: TipoElectrico;
   nombre: string;
+  descripcion: DescripcionComponente;
   bornes: DefinicionBorne[];
   parametrosPorDefecto: Record<string, ValorParametro>;
   editorParametros: CampoParametro[];
@@ -25,6 +28,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "red",
     nombre: "Red monofásica 220 V",
+    descripcion: T.electricidad.descripciones.red,
     bornes: [
       { id: "L", etiqueta: "L", lado: "abajo" },
       { id: "N", etiqueta: "N", lado: "abajo" },
@@ -36,6 +40,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "termomagnetico",
     nombre: "Termomagnético bipolar",
+    descripcion: T.electricidad.descripciones.termomagnetico,
     bornes: [
       { id: "L_in", etiqueta: "L", lado: "arriba" },
       { id: "N_in", etiqueta: "N", lado: "arriba" },
@@ -56,6 +61,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "diferencial",
     nombre: "Diferencial bipolar 30 mA",
+    descripcion: T.electricidad.descripciones.diferencial,
     bornes: [
       { id: "L_in", etiqueta: "L", lado: "arriba" },
       { id: "N_in", etiqueta: "N", lado: "arriba" },
@@ -68,6 +74,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "lampara",
     nombre: "Lámpara",
+    descripcion: T.electricidad.descripciones.lampara,
     bornes: [
       { id: "A", etiqueta: "A", lado: "izquierda" },
       { id: "B", etiqueta: "B", lado: "derecha" },
@@ -80,6 +87,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "llave1",
     nombre: "Llave de un punto",
+    descripcion: T.electricidad.descripciones.llave1,
     bornes: [
       { id: "A", etiqueta: "A", lado: "izquierda" },
       { id: "B", etiqueta: "B", lado: "derecha" },
@@ -90,6 +98,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "llaveCombinacion",
     nombre: "Llave combinación",
+    descripcion: T.electricidad.descripciones.llaveCombinacion,
     bornes: [
       { id: "C", etiqueta: "C", lado: "izquierda" },
       { id: "1", etiqueta: "1", lado: "derecha" },
@@ -101,6 +110,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "toma",
     nombre: "Toma con artefacto",
+    descripcion: T.electricidad.descripciones.toma,
     bornes: [
       { id: "L", etiqueta: "L", lado: "arriba" },
       { id: "N", etiqueta: "N", lado: "arriba" },
@@ -115,6 +125,7 @@ export const CATALOGO: DefinicionCatalogo[] = [
   {
     tipo: "bornera",
     nombre: "Bornera",
+    descripcion: T.electricidad.descripciones.bornera,
     bornes: [
       { id: "1", etiqueta: "1", lado: "arriba" },
       { id: "2", etiqueta: "2", lado: "arriba" },
@@ -125,6 +136,16 @@ export const CATALOGO: DefinicionCatalogo[] = [
     editorParametros: [],
   },
 ];
+
+CATALOGO.push({
+  tipo: "empalme",
+  nombre: "Empalme",
+  descripcion: T.electricidad.descripciones.empalme,
+  // Un solo borne: todos los cables que llegan quedan unidos.
+  bornes: [{ id: "1", etiqueta: "", lado: "arriba" }],
+  parametrosPorDefecto: {},
+  editorParametros: [],
+});
 
 export function definicion(tipo: string): DefinicionCatalogo | undefined {
   return CATALOGO.find((d) => d.tipo === tipo);

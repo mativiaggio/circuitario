@@ -22,6 +22,8 @@ export const T = {
   paleta: {
     titulo: "Componentes",
     ayuda: "Arrastrá un componente al área de trabajo. Uní bornes arrastrando de uno a otro.",
+    cableNuevo: "Cable nuevo",
+    cableNuevoAyuda: "Los cables que tiendas van a salir con este color y sección. Para cambiar uno ya tendido, seleccionalo.",
   },
   panel: {
     titulo: "Propiedades",
@@ -36,6 +38,10 @@ export const T = {
     color: "Color",
     seccion: "Sección",
     borrar: "Borrar",
+    acerca: "Acerca de este componente",
+    queEs: "Qué es",
+    queHace: "Qué hace",
+    comoSeUsa: "Cómo se usa",
     sinMediciones: "Sin datos de simulación.",
     atajos: "Atajos: Supr borra lo seleccionado · Ctrl+Z deshace · Ctrl+Y rehace.",
   },
@@ -84,5 +90,52 @@ export const T = {
     accionPalanca: "Accionar palanca",
     accionLlave: "Accionar llave",
     accionEnchufe: "Enchufar o desenchufar",
+    descripciones: {
+      red: {
+        queEs: "El punto de partida de la instalación: representa la acometida de la distribuidora que llega al tablero de la vivienda.",
+        queHace: "Entrega 220 V de corriente alterna entre la fase (L) y el neutro (N). El neutro está conectado a tierra en el transformador de la calle. El borne PE es la puesta a tierra propia de la casa (la jabalina).",
+        comoSeUsa: "Todo circuito empieza acá. De L y N salen los cables hacia las protecciones del tablero, y del PE sale el conductor de protección que llega a cada toma.",
+      },
+      termomagnetico: {
+        queEs: "Interruptor automático que protege los cables de un circuito. Es bipolar: corta la fase y el neutro a la vez.",
+        queHace: "Dispara por sobrecarga (una corriente algo mayor a la nominal sostenida en el tiempo, que calienta su parte térmica) o por cortocircuito (una corriente muy alta que actúa al instante sobre su parte magnética). La curva B dispara al instante con unas 5 veces la In y la C con unas 10 veces.",
+        comoSeUsa: "Va en el tablero, después de la red o del diferencial, uno por circuito. La In se elige según la sección del cable que protege. Si dispara, buscá la causa antes de rearmarlo con la palanca.",
+      },
+      diferencial: {
+        queEs: "Interruptor diferencial: protege a las personas contra descargas eléctricas.",
+        queHace: "Compara la corriente que sale por la fase con la que vuelve por el neutro. Si la diferencia supera los 30 mA, hay corriente escapando a tierra (por un artefacto dañado o a través de una persona) y corta. No protege contra sobrecargas ni cortocircuitos: para eso está el termomagnético.",
+        comoSeUsa: "Va en el tablero, entre la red y los termomagnéticos. El botón Test simula una fuga para comprobar que funciona; en una casa real conviene probarlo cada tanto.",
+      },
+      lampara: {
+        queEs: "Una lámpara para circuitos de iluminación. Se comporta como una carga resistiva.",
+        queHace: "Convierte la energía eléctrica en luz y calor. A más potencia, más corriente: una de 60 W a 220 V consume unos 0,27 A.",
+        comoSeUsa: "Un borne va a la fase pasando por una llave y el otro va al neutro. Así, con la llave abierta, la lámpara queda sin tensión y se puede cambiar sin riesgo.",
+      },
+      llave1: {
+        queEs: "Interruptor de un punto: la tecla común de pared.",
+        queHace: "Abre o cierra un único contacto entre sus bornes A y B.",
+        comoSeUsa: "Se intercala en la fase, nunca en el neutro, entre la protección y la lámpara. Hacé clic en la tecla para accionarla.",
+      },
+      llaveCombinacion: {
+        queEs: "Llave de combinación (también llamada conmutadora), de tres bornes.",
+        queHace: "Conecta el borne común C con el borne 1 o con el 2, según la posición de la tecla.",
+        comoSeUsa: "Se usan de a dos para prender y apagar una lámpara desde dos lugares, como los extremos de un pasillo o una escalera. La fase entra al C de una llave, sus bornes 1 y 2 se unen con los 1 y 2 de la otra, y el C de la segunda va a la lámpara.",
+      },
+      toma: {
+        queEs: "Tomacorriente con un artefacto enchufado.",
+        queHace: "Alimenta al artefacto con la potencia que le indiques. La fuga a tierra simula un artefacto con la aislación dañada, que deriva corriente al conductor de protección.",
+        comoSeUsa: "Conectá L a la fase, N al neutro y PE al cable verde-amarillo de tierra. Hacé clic en el enchufe para conectar o desconectar el artefacto. Subí la fuga para ver actuar al diferencial.",
+      },
+      bornera: {
+        queEs: "Regleta de bornes para empalmar cables.",
+        queHace: "Une eléctricamente sus cuatro bornes: todo lo que conectes en ella queda en el mismo punto del circuito.",
+        comoSeUsa: "Sirve para repartir un conductor hacia varios lugares (por ejemplo, el neutro o la tierra de varios circuitos) o para hacer empalmes ordenados dentro de una caja.",
+      },
+      empalme: {
+        queEs: "Un empalme: la unión de dos o más cables en un punto, como cuando se retuercen los conductores y se aíslan con un capuchón o cinta.",
+        queHace: "Une eléctricamente todos los cables que llegan a él. No tiene resistencia ni corta nada.",
+        comoSeUsa: "Arrastrá todos los cables que quieras sobre su borne. Sirve para derivar una fase o un neutro hacia varios artefactos. En una instalación real, los empalmes se hacen dentro de cajas, nunca dentro de los caños.",
+      },
+    } as Record<string, { queEs: string; queHace: string; comoSeUsa: string }>,
   },
 };

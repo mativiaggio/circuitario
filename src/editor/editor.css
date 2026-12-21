@@ -16,11 +16,14 @@
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
+/* La página no se desplaza en vertical: solo la paleta, el lienzo y el panel. */
+body { overflow-y: hidden; }
 
 .app { display: flex; flex-direction: column; height: 100%; min-width: 1000px; }
 
 /* Barra superior */
 .barra {
+  position: sticky; top: 0; z-index: 20; flex: none;
   display: flex; align-items: center; gap: 18px; padding: 8px 14px;
   background: var(--superficie); border-bottom: 1px solid var(--borde);
 }
@@ -46,7 +49,7 @@ html, body, #root { margin: 0; height: 100%; }
 }
 
 /* Cuerpo: paleta, lienzo, panel */
-.cuerpo { flex: 1; display: grid; grid-template-columns: 190px 1fr 260px; min-height: 0; }
+.cuerpo { flex: 1; display: grid; grid-template-columns: 190px 1fr 260px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .paleta, .panel { background: var(--superficie); overflow-y: auto; padding: 12px; }
 .paleta { border-right: 1px solid var(--borde); }
 .panel { border-left: 1px solid var(--borde); }
@@ -105,8 +108,14 @@ html, body, #root { margin: 0; height: 100%; }
 .react-flow__handle.borne {
   width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; border: 2px solid #475569;
 }
-.react-flow__handle.borne:hover { transform: translate(-50%, -50%) scale(1.3); }
-.react-flow__handle-left.borne:hover, .react-flow__handle-right.borne:hover { transform: translate(0, -50%) scale(1.3); }
+/* `scale` se compone con el `transform` que React Flow pone según el lado, sin moverlo. */
+.react-flow__handle.borne { transition: scale .1s; }
+.react-flow__handle.borne:hover { scale: 1.3; }
+/* El origen del escalado tiene que ser el centro visible del borne, que React Flow
+   corre medio ancho según el lado: así el borne crece sin salirse de debajo del cursor. */
+.react-flow__handle-top.borne, .react-flow__handle-left.borne { transform-origin: 0 0; }
+.react-flow__handle-bottom.borne { transform-origin: 0 100%; }
+.react-flow__handle-right.borne { transform-origin: 100% 0; }
 .react-flow__handle.borne.borne-fase { border-color: var(--fase); }
 .react-flow__handle.borne.borne-neutro { border-color: var(--neutro); }
 .react-flow__handle.borne.borne-tierra { border-color: var(--tierra); background: #fde047; }
@@ -125,3 +134,47 @@ html, body, #root { margin: 0; height: 100%; }
 }
 @keyframes corriente { to { stroke-dashoffset: -12; } }
 @media (prefers-reduced-motion: reduce) { .cable-corriente { animation: none; stroke: rgba(250, 204, 21, .9); } }
+
+/* Selector de color de cable (paleta y panel) */
+.paleta-cable { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde); }
+.selector-color { border: 0; margin: 0 0 10px; padding: 0; min-width: 0; }
+.selector-color legend { font-size: 13px; padding: 0; margin-bottom: 6px; }
+.muestras { display: flex; flex-direction: column; gap: 2px; }
+.muestra {
+  position: relative;
+  display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;
+  padding: 4px 6px; border-radius: 6px; border: 1px solid transparent;
+}
+.muestra:hover { background: #f1f5f9; }
+.muestra.elegida { border-color: var(--acento); background: #eff6ff; }
+/* El radio queda dentro de la muestra: si se ubicara respecto de la página, al enfocarlo
+   el navegador desplazaría la página entera para mostrarlo. */
+.muestra input { position: absolute; inset: 0; margin: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.muestra:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 1px; }
+.muestra-color { width: 26px; height: 8px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+.muestra-color.color-verdeAmarillo {
+  background: repeating-linear-gradient(90deg, #16a34a 0 6px, #facc15 6px 12px) !important;
+}
+
+/* Descripción del componente */
+.descripcion { margin: 16px 0; font-size: 13px; line-height: 1.5; }
+.descripcion summary {
+  cursor: pointer; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-suave);
+}
+.descripcion dl { margin: 8px 0 0; }
+.descripcion dt { font-weight: 600; margin-top: 8px; }
+.descripcion dd { margin: 2px 0 0; color: var(--texto); }
+
+/* Empalme: un punto con un solo borne en el centro */
+.icono-empalme { background: #334155; border-radius: 50%; transform: scale(.6); }
+.nodo.nodo-empalme {
+  width: 26px; height: 26px; min-width: 0; padding: 0; border-radius: 50%;
+  background: #334155; border: 2px solid #334155;
+}
+.nodo.nodo-empalme.seleccionado { border-color: var(--acento); }
+.nodo-empalme .nodo-titulo, .nodo-empalme .nodo-cuerpo { display: none; }
+.nodo-empalme .react-flow__handle.borne {
+  top: 50%; left: 50% !important; transform: translate(-50%, -50%);
+  width: 12px; height: 12px; background: #e2e8f0; border-color: #e2e8f0;
+}
+.nodo-empalme .borne-etiqueta { display: none; }

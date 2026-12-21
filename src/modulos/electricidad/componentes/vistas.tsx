@@ -173,6 +173,11 @@ function Bornera() {
   );
 }
 
+/** El empalme se dibuja con CSS en el propio nodo: un punto. */
+function Empalme() {
+  return null;
+}
+
 export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   red: Red,
   termomagnetico: Termomagnetico,
@@ -182,4 +187,5 @@ export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   llaveCombinacion: LlaveCombinacion,
   toma: Toma,
   bornera: Bornera,
+  empalme: Empalme,
 };

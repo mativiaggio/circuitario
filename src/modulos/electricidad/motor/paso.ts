@@ -263,7 +263,8 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
         ];
         break;
       }
-      case "bornera": {
+      case "bornera":
+      case "empalme": {
         const n = r.construido.nodoDe(c.id, "1");
         res.tension = n === undefined ? 0 : V[n];
         res.medidas = [medida(`${M.tension} a tierra de referencia`, fmtTension(res.tension))];

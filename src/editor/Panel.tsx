@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { COLORES_CABLE, SECCIONES_CABLE, type Cable, type Componente, type Escena, type ValorParametro } from "../escena/tipos";
-import type { CampoParametro, DefinicionComponente, Medida, ResultadoBase } from "../modulos/tipos";
+import { type Cable, type Componente, type Escena, type ValorParametro } from "../escena/tipos";
+import type { CampoParametro, DefinicionComponente, DescripcionComponente, Medida, ResultadoBase } from "../modulos/tipos";
 import { T } from "../textos";
+import { SelectorColor, SelectorSeccion } from "./SelectorCable";
 
 interface Props {
   escena: Escena;
@@ -26,6 +27,22 @@ function Medidas({ medidas }: { medidas: Medida[] | undefined }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+function Descripcion({ descripcion }: { descripcion: DescripcionComponente }) {
+  return (
+    <details className="descripcion" open>
+      <summary>{T.panel.acerca}</summary>
+      <dl>
+        <dt>{T.panel.queEs}</dt>
+        <dd>{descripcion.queEs}</dd>
+        <dt>{T.panel.queHace}</dt>
+        <dd>{descripcion.queHace}</dd>
+        <dt>{T.panel.comoSeUsa}</dt>
+        <dd>{descripcion.comoSeUsa}</dd>
+      </dl>
+    </details>
   );
 }
 
@@ -111,6 +128,7 @@ export function Panel(p: Props) {
           <Medidas medidas={p.resultado.componentes[p.componente.id]?.medidas} />
         </section>
         {def && <EditorParametros componente={p.componente} def={def} cambiar={p.cambiarParametros} />}
+        {def && <Descripcion descripcion={def.descripcion} />}
         <button type="button" className="boton peligro" onClick={p.borrar}>
           {T.panel.borrar}
         </button>
@@ -129,29 +147,8 @@ export function Panel(p: Props) {
         </section>
         <section>
           <h3>{T.panel.parametros}</h3>
-          <label className="campo">
-            <span>{T.panel.color}</span>
-            <select value={cable.color} onChange={(e) => p.cambiarCable(cable.id, { color: e.target.value as Cable["color"] })}>
-              {COLORES_CABLE.map((c) => (
-                <option key={c} value={c}>
-                  {T.colores[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="campo">
-            <span>{T.panel.seccion}</span>
-            <select
-              value={String(cable.seccionMm2)}
-              onChange={(e) => p.cambiarCable(cable.id, { seccionMm2: Number(e.target.value) as Cable["seccionMm2"] })}
-            >
-              {SECCIONES_CABLE.map((s) => (
-                <option key={s} value={String(s)}>
-                  {String(s).replace(".", ",")} mm²
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectorColor nombre="color-cable-seleccionado" valor={cable.color} alCambiar={(color) => p.cambiarCable(cable.id, { color })} />
+          <SelectorSeccion valor={cable.seccionMm2} alCambiar={(seccionMm2) => p.cambiarCable(cable.id, { seccionMm2 })} />
         </section>
         <button type="button" className="boton peligro" onClick={p.borrar}>
           {T.panel.borrar}

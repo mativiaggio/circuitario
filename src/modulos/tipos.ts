@@ -36,9 +36,17 @@ export interface VistaProps<RC = unknown> {
   accion(nombre: string): void;
 }
 
+/** Texto de ayuda que se muestra en la paleta y en el panel. */
+export interface DescripcionComponente {
+  queEs: string;
+  queHace: string;
+  comoSeUsa: string;
+}
+
 export interface DefinicionComponente<RC = unknown> {
   tipo: string;
   nombre: string;
+  descripcion: DescripcionComponente;
   bornes: DefinicionBorne[];
   parametrosPorDefecto: Record<string, ValorParametro>;
   editorParametros: CampoParametro[];

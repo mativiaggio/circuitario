@@ -273,3 +273,38 @@ describe("otros elementos", () => {
     expect(r.componentes[l1].encendida).toBe(false);
   });
 });
+
+describe("Puentes y empalmes", () => {
+  it("un puente entre los bornes de una llave abierta prende la lámpara", () => {
+    const a = new Armador();
+    const { tm } = redConTM(a);
+    const llave = a.agregar("llave1", { cerrada: false }, "llave");
+    const lampara = a.agregar("lampara", { potencia: 60 }, "lampara");
+    a.cable(`${tm}.L_out`, `${llave}.A`).cable(`${llave}.B`, `${lampara}.A`).cable(`${lampara}.B`, `${tm}.N_out`);
+    expect(new Simulacion(a.escena).correr(0.1).componentes[lampara].encendida).toBe(false);
+    a.cable(`${llave}.A`, `${llave}.B`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.error).toBeNull();
+    expect(r.componentes[lampara].encendida).toBe(true);
+  });
+
+  it("un empalme reparte la fase a dos lámparas", () => {
+    const a = new Armador();
+    const { tm } = redConTM(a);
+    const fase = a.agregar("empalme", {}, "fase");
+    const neutro = a.agregar("empalme", {}, "neutro");
+    const l1 = a.agregar("lampara", { potencia: 60 }, "l1");
+    const l2 = a.agregar("lampara", { potencia: 100 }, "l2");
+    a.cable(`${tm}.L_out`, `${fase}.1`)
+      .cable(`${fase}.1`, `${l1}.A`)
+      .cable(`${fase}.1`, `${l2}.A`)
+      .cable(`${tm}.N_out`, `${neutro}.1`)
+      .cable(`${neutro}.1`, `${l1}.B`)
+      .cable(`${neutro}.1`, `${l2}.B`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.error).toBeNull();
+    expect(r.componentes[l1].encendida).toBe(true);
+    expect(r.componentes[l2].encendida).toBe(true);
+    expect(r.componentes[fase].tension).toBeGreaterThan(200);
+  });
+});

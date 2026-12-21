@@ -18,11 +18,11 @@ import { crearEscenaVacia, nuevoId } from "../escena/tipos";
 import type { DefinicionComponente, Modulo } from "../modulos/tipos";
 import { T } from "../textos";
 import { CableEdge } from "./CableEdge";
-import { Contexto, type CableRF, type ContextoEditor, type NodoRF } from "./contexto";
-import { cargarGuardada, exportarArchivo, guardar, leerArchivo } from "./guardado";
+import { COLOR_CABLE_HEX, Contexto, GROSOR_CABLE, type CableRF, type ContextoEditor, type NodoRF } from "./contexto";
+import { cargarCableNuevo, cargarGuardada, exportarArchivo, guardar, guardarCableNuevo, leerArchivo } from "./guardado";
 import { useHistorial } from "./historial";
 import { NodoComponente } from "./NodoComponente";
-import { Paleta, TIPO_ARRASTRE } from "./Paleta";
+import { Paleta, TIPO_ARRASTRE, type CableNuevo } from "./Paleta";
 import { Panel } from "./Panel";
 import { useSimulacion } from "./simulacion";
 import "./editor.css";
@@ -48,6 +48,11 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   const [pausado, setPausado] = useState(false);
   const [velocidad, setVelocidad] = useState(1);
   const [mostrarCorriente, setMostrarCorriente] = useState(true);
+  const [cableNuevo, setCableNuevo] = useState<CableNuevo>(cargarCableNuevo);
+  const cambiarCableNuevo = useCallback((c: CableNuevo) => {
+    setCableNuevo(c);
+    guardarCableNuevo(c);
+  }, []);
   const sim = useSimulacion(modulo, escena, { pausado, velocidad });
 
   const definiciones = useMemo(
@@ -155,12 +160,12 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         id: nuevoId("cable"),
         desde: { componenteId: conn.source, borne: conn.sourceHandle },
         hasta: { componenteId: conn.target, borne: conn.targetHandle },
-        color: "marron",
-        seccionMm2: 2.5,
+        color: cableNuevo.color,
+        seccionMm2: cableNuevo.seccionMm2,
       };
       aplicar((e) => ({ ...e, cables: [...e.cables, cable] }));
     },
-    [aplicar, isValidConnection],
+    [aplicar, isValidConnection, cableNuevo],
   );
 
   // ---------- Agregar componentes ----------
@@ -353,7 +358,12 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         )}
 
         <div className="cuerpo">
-          <Paleta componentes={modulo.componentes as DefinicionComponente[]} agregar={agregarAlCentro} />
+          <Paleta
+            componentes={modulo.componentes as DefinicionComponente[]}
+            agregar={agregarAlCentro}
+            cableNuevo={cableNuevo}
+            cambiarCableNuevo={cambiarCableNuevo}
+          />
           <main className="lienzo" ref={lienzoRef} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
             <ReactFlow<NodoRF, CableRF>
               nodes={nodes}
@@ -369,6 +379,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               connectionMode={ConnectionMode.Loose}
               deleteKeyCode={["Delete"]}
               connectionRadius={24}
+              connectionLineStyle={{ stroke: COLOR_CABLE_HEX[cableNuevo.color], strokeWidth: GROSOR_CABLE[cableNuevo.seccionMm2] }}
               fitView
               fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
               minZoom={0.2}
