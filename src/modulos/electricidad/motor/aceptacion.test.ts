@@ -339,6 +339,7 @@ describe("Conexión detallada", () => {
     const r = sim.correr(60);
     expect(r.componentes[toma].avisos).toContain(T.electricidad.avisos.conexionQuemada);
     expect(Math.abs(r.componentes[toma].tension)).toBeLessThan(1);
+    expect(r.componentes[toma].bornesQuemados).toEqual(["L"]);
   });
 
   it("punta firme: sin avisos después de un minuto", () => {

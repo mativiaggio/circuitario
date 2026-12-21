@@ -1,0 +1,68 @@
+/* Interior del tomacorriente */
+.interior-toma {
+  display: grid; grid-template-columns: 220px 1fr; grid-template-rows: auto auto; gap: 14px 20px;
+  font-size: 13px;
+}
+.interior-toma h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-suave); margin: 0 0 8px; }
+.i-columna { border: 1px dashed var(--borde); border-radius: 8px; padding: 10px; min-height: 220px; }
+.i-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.i-punta {
+  width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; cursor: grab;
+  font: inherit; padding: 6px 8px; border: 1px solid var(--borde); border-radius: 6px; background: #fff; color: var(--texto);
+}
+.i-punta:hover { border-color: #94a3b8; }
+.i-punta.elegida { border-color: var(--acento); background: #eff6ff; box-shadow: 0 0 0 2px rgba(37, 99, 235, .2); }
+.i-punta:focus-visible, .i-cabeza:focus-visible, .i-sacar:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.i-cable { width: 34px; height: 8px; border-radius: 0 4px 4px 0; flex: none; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+/* Punta pelada: el cobre a la vista. */
+.i-cable::after { content: ""; position: absolute; right: -9px; top: 2px; width: 9px; height: 4px; background: #c2773a; border-radius: 0 2px 2px 0; }
+.i-cable.color-marron { background: #7c4a1e; }
+.i-cable.color-rojo { background: #dc2626; }
+.i-cable.color-negro { background: #111827; }
+.i-cable.color-celeste { background: #38bdf8; }
+.i-cable.color-verdeAmarillo { background: repeating-linear-gradient(90deg, #16a34a 0 6px, #facc15 6px 12px); }
+.i-origen { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
+
+/* Parte trasera: un bloque de baquelita con tres tornillos. */
+.i-mecanismo {
+  position: relative; min-height: 300px; border-radius: 14px;
+  background: linear-gradient(160deg, #f5f5f4, #d6d3d1); border: 2px solid #a8a29e;
+  box-shadow: inset 0 2px 8px rgba(0,0,0,.08);
+}
+.i-tornillo {
+  position: absolute; width: 190px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px; border-radius: 10px; border: 2px dashed transparent;
+}
+.i-tornillo.destino { border-color: #93c5fd; background: rgba(239, 246, 255, .7); }
+.t-izquierda { left: 14px; top: 18px; }
+.t-derecha { right: 14px; top: 18px; }
+.t-abajo { left: 50%; bottom: 14px; transform: translateX(-50%); }
+.i-cabeza {
+  width: 40px; height: 40px; border-radius: 50%; cursor: pointer; padding: 0;
+  display: grid; place-items: center; border: 2px solid #78716c;
+  background: radial-gradient(circle at 35% 35%, #fafaf9, #a8a29e);
+  transition: transform .15s;
+}
+.i-ranura { width: 24px; height: 4px; border-radius: 2px; background: #57534e; transition: transform .15s; }
+.i-cabeza.flojo { transform: scale(1.08); box-shadow: 0 0 0 3px #fcd34d; }
+.i-cabeza.flojo .i-ranura { transform: rotate(35deg); }
+.i-cabeza.ajustado .i-ranura { transform: rotate(0deg); }
+.i-marca { font-weight: 700; font-size: 15px; color: #44403c; }
+.i-estado { font-size: 11px; color: var(--texto-suave); }
+.i-conectados { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; width: 100%; }
+.i-conectados li { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.8); border-radius: 5px; padding: 3px 5px; }
+.i-conectados .i-origen { flex: 1; font-size: 11px; }
+.i-sacar {
+  font: inherit; font-size: 11px; padding: 1px 6px; border-radius: 4px; cursor: pointer;
+  border: 1px solid var(--borde); background: #fff; color: var(--texto);
+}
+.i-estado-toma { grid-column: 1 / -1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .i-cabeza, .i-ranura { transition: none; }
+}
+.i-cabeza.quemado { background: radial-gradient(circle at 40% 40%, #57534e, #1c1917); border-color: #1c1917; box-shadow: 0 0 0 3px #f87171; }
+.i-cabeza.quemado .i-ranura { background: #a8a29e; }
+.i-estado.i-quemado { color: #b91c1c; font-weight: 600; text-align: center; }
+/* En la lista de la izquierda el origen se lee entero (incluido el borne de donde viene). */
+.i-lista .i-origen { white-space: normal; }

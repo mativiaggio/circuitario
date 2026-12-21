@@ -48,6 +48,8 @@ export interface ResultadoComponente {
   corrienteDiferencial?: number;
   /** Problemas a la vista: conexión quemada, carcasa con tensión, etc. */
   avisos?: string[];
+  /** Bornes con una punta de cable quemada. */
+  bornesQuemados?: string[];
   /** Toma: si una persona toca la carcasa y la corriente que la atraviesa, en A. */
   tocando?: boolean;
   corrientePersona?: number;

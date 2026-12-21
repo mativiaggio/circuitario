@@ -349,7 +349,11 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
   };
   for (const cable of escena.cables) {
     const quemados = (["desde", "hasta"] as const).filter((x) => estaQuemado(estado.contactos, cable.id, x, cable[x]));
-    for (const x of quemados) avisar(cable[x].componenteId, T.electricidad.avisos.conexionQuemada);
+    for (const x of quemados) {
+      avisar(cable[x].componenteId, T.electricidad.avisos.conexionQuemada);
+      const c = resultado.componentes[cable[x].componenteId];
+      if (c && !(c.bornesQuemados ??= []).includes(cable[x].borne)) c.bornesQuemados.push(cable[x].borne);
+    }
     if (r.construido.largos.has(cable.id)) continue;
     const suelto = cable.desde.borne === BORNE_ENTRADA || cable.hasta.borne === BORNE_ENTRADA;
     const texto = quemados.length > 0 ? T.electricidad.avisos.conexionQuemada : suelto ? T.electricidad.sinConectar : null;

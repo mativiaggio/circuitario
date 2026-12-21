@@ -1,5 +1,5 @@
-import { memo } from "react";
-import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { memo, useEffect } from "react";
+import { Handle, Position, useUpdateNodeInternals, type NodeProps } from "@xyflow/react";
 import { BORNE_ENTRADA } from "../escena/tipos";
 import type { DefinicionBorne } from "../modulos/tipos";
 import { T } from "../textos";
@@ -25,14 +25,23 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
   const ctx = useEditor();
   const { componente } = data;
   const def = ctx.definiciones[componente.tipo];
+  const interior = usaInterior(def, ctx.escena);
+  const conEntrada = interior || necesitaBorneEntrada(ctx.escena, id);
+  // Al pasar de un modo a otro cambian los bornes: React Flow tiene que volver a medirlos o
+  // los cables que llegan a los bornes nuevos no se dibujan.
+  const actualizar = useUpdateNodeInternals();
+  useEffect(() => {
+    actualizar(id);
+    // Y otra vez en el cuadro siguiente, cuando el navegador ya ubicó los bornes nuevos.
+    const cuadro = requestAnimationFrame(() => actualizar(id));
+    return () => cancelAnimationFrame(cuadro);
+  }, [actualizar, id, interior, conEntrada]);
   if (!def) return <div className="nodo nodo-desconocido">?</div>;
   const resultado = ctx.resultado.componentes[id];
   const Vista = def.Vista;
 
-  const interior = usaInterior(def, ctx.escena);
   // Con interior, los bornes reales están adentro: afuera hay un solo punto de entrada.
   const bornes = interior ? [] : def.bornes;
-  const conEntrada = interior || necesitaBorneEntrada(ctx.escena, id);
   const sueltas = contarSueltas(ctx.escena, id);
   const avisos = resultado?.avisos ?? [];
   const porLado = (lado: DefinicionBorne["lado"]) => bornes.filter((b) => b.lado === lado);

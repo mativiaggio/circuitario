@@ -83,3 +83,9 @@
 /* Bornera */
 .v-bornera { display: flex; gap: 6px; padding: 4px 6px; background: #e5e7eb; border-radius: 4px; }
 .v-bornera span { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(#9ca3af, #4b5563); }
+.v-tocar {
+  margin-top: 6px; font: inherit; font-size: 10px; padding: 2px 6px; border-radius: 5px; cursor: pointer;
+  border: 1px solid #cbd5e1; background: #fff; color: #334155;
+}
+.v-tocar.activo { background: #fee2e2; border-color: #f87171; color: #991b1b; }
+.v-tocar:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }

@@ -161,6 +161,14 @@ function Toma(p: Props) {
         {enchufado ? `${potencia} W` : E.desenchufado}
         {enchufado && fuga > 0 && <span className="v-fuga"> · fuga {fuga} mA</span>}
       </div>
+      <button
+        type="button"
+        className={`nodrag v-tocar ${p.resultado?.tocando ? "activo" : ""}`}
+        onClick={() => p.accion(p.resultado?.tocando ? "soltar" : "tocar")}
+        aria-pressed={!!p.resultado?.tocando}
+      >
+        ✋ {p.resultado?.tocando ? E.soltarCarcasa : E.tocarCarcasa}
+      </button>
     </div>
   );
 }
