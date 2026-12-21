@@ -59,7 +59,7 @@
 
 ---
 
-### Tarea 1: Escena: puntas sueltas, flojas y conexión detallada
+### Task 1: Escena: puntas sueltas, flojas y conexión detallada
 
 **Archivos:**
 - Modificar: `src/escena/tipos.ts`, `src/escena/serializacion.ts`
@@ -85,7 +85,7 @@
 - [ ] **Paso 4:** correr `npx vitest run`. Se espera que pase todo, incluido CA-11.
 - [ ] **Paso 5:** commit "Escena: puntas sueltas y flojas, conexión detallada".
 
-### Tarea 2: Motor: cables sueltos y contactos flojos que se queman
+### Task 2: Motor: cables sueltos y contactos flojos que se queman
 
 **Archivos:**
 - Crear: `src/modulos/electricidad/motor/contactos.ts` y `contactos.test.ts`
@@ -142,7 +142,7 @@
 - [ ] **Paso 4:** correr `npx vitest run`. Se espera que pase todo y que la cobertura del motor siga ≥ 90 % (`npm run coverage`).
 - [ ] **Paso 5:** commit "Motor: cables sueltos y contactos flojos que se queman".
 
-### Tarea 3: Motor: persona que toca, carcasa con tensión y polaridad invertida
+### Task 3: Motor: persona que toca, carcasa con tensión y polaridad invertida
 
 **Archivos:**
 - Modificar: `motor/config.ts`, `motor/tipos.ts`, `motor/circuito.ts`, `motor/paso.ts`, `src/textos.ts`
@@ -179,7 +179,7 @@
 - [ ] **Paso 4:** correr `npx vitest run`. Se espera que pase todo, incluida `independencia.test.ts`.
 - [ ] **Paso 5:** commit "Motor: persona, carcasa con tensión y polaridad invertida".
 
-### Tarea 4: Contrato y funciones puras de la conexión detallada
+### Task 4: Contrato y funciones puras de la conexión detallada
 
 **Archivos:**
 - Modificar: `src/modulos/tipos.ts`
@@ -212,7 +212,7 @@
 - [ ] **Paso 4:** correr `npx vitest run`. Se espera PASS, y `npx tsc -b` sin errores.
 - [ ] **Paso 5:** commit "Editor: contrato de interior y funciones de conexión detallada".
 
-### Tarea 5: Editor: borne de entrada, ventana del interior e interruptor de modo
+### Task 5: Editor: borne de entrada, ventana del interior e interruptor de modo
 
 **Archivos:**
 - Crear: `src/editor/VentanaInterior.tsx`
@@ -243,7 +243,7 @@
 - [ ] **Paso 6:** correr `npx tsc -b && npx vitest run`. Se espera PASS.
 - [ ] **Paso 7:** commit "Editor: ventana de interior y conexión detallada".
 
-### Tarea 6: Interior de la toma y botón para tocar la carcasa
+### Task 6: Interior de la toma y botón para tocar la carcasa
 
 **Archivos:**
 - Crear: `src/modulos/electricidad/componentes/InteriorToma.tsx` e `interior.css`
@@ -271,7 +271,7 @@
   7. Importar una escena exportada antes de este cambio: anda igual.
 - [ ] **Paso 5:** commit "Interior del tomacorriente".
 
-### Tarea 7: Cierre
+### Task 7: Cierre
 
 - [ ] **Paso 1:** correr `npm run build && npx vitest run && npm run coverage`. Se espera que el build termine sin errores, que pase todo y que el motor tenga ≥ 90 % de cobertura.
 - [ ] **Paso 2:** actualizar `README.md` con un párrafo sobre la conexión detallada y el modo rápido.
