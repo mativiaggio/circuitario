@@ -81,7 +81,8 @@ export function resistenciaDimmer(nivel: number, cargaOhm: number | undefined): 
   const k = Math.min(1, Math.max(0, nivel / 100));
   if (k <= 0) return null;
   if (cargaOhm === undefined || k >= 1) return K.resistenciaLlave;
-  return Math.max(K.resistenciaLlave, cargaOhm * (1 / k - 1));
+  // Tope: con una carga casi nula, no hace falta una resistencia astronómica (y empeora el sistema).
+  return Math.min(1e7, Math.max(K.resistenciaLlave, cargaOhm * (1 / k - 1)));
 }
 
 export function construirCircuito(

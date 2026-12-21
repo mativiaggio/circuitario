@@ -89,6 +89,15 @@ describe("dimmer", () => {
     expect(medio.r.componentes[medio.tm].corriente).toBeLessThan(lleno.r.componentes[lleno.tm].corriente * 0.6);
   });
 
+  it("en el neutro también regula (lámpara entre la fase y el dimmer)", () => {
+    const { a, tm, caja } = base({ m1: "dimmer", m1_nivel: 50 });
+    const lampara = a.agregar("lampara", { potencia: 60 }, "lampara");
+    a.cable(`${tm}.L_out`, `${lampara}.A`).cable(`${lampara}.B`, `${caja}.m1_L`).cable(`${caja}.m1_S`, `${tm}.N_out`);
+    const p = new Simulacion(a.escena).correr(0.1).componentes[lampara].potencia!;
+    expect(p).toBeGreaterThan(13);
+    expect(p).toBeLessThan(17);
+  });
+
   it("en cero la lámpara queda apagada", () => {
     const { r, lampara, caja } = conDimmer(0);
     expect(r.componentes[lampara].encendida).toBe(false);

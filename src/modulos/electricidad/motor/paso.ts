@@ -43,21 +43,31 @@ interface Resuelto {
   porParte: Map<string, number>;
 }
 
-/** Con dimmers: una primera resolución con el dimmer cerrado mide la carga que alimenta cada uno. */
+/**
+ * Con dimmers: la carga que ve cada uno sale de sus propios bornes (Thévenin entre L y S), así regula
+ * igual en la fase o en el neutro. Una resolución con el dimmer abierto da la tensión en vacío y otra
+ * con el dimmer cerrado, la corriente: Rcarga ≈ Vvacío / Icerrado.
+ */
 function cargasDeDimmers(escena: Escena, estado: EstadoElectrico): Map<string, number> | undefined {
   const dimmers = escena.componentes.filter((c) => c.tipo === "dimmer");
   if (dimmers.length === 0) return undefined;
-  const lleno = { ...escena, componentes: escena.componentes.map((c) => (c.tipo === "dimmer" ? { ...c, parametros: { ...c.parametros, nivel: 100 } } : c)) };
-  const construido = construirCircuito(lleno, estado);
-  const { tensiones: V } = resolverCircuito(construido.circuito);
-  const cargas = new Map<string, number>();
-  construido.circuito.resistencias.forEach(({ a, b, r }, i) => {
-    const e = construido.etiquetas[i];
-    if (e.tipo !== "componente" || e.parte !== "contacto" || !dimmers.some((d) => d.id === e.id)) return;
-    const corriente = Math.abs((V[a] - V[b]) / r);
-    const salida = construido.nodoDe(e.id, "S");
-    if (corriente > 1e-6 && salida !== undefined) cargas.set(e.id, Math.abs(V[salida]) / corriente);
+  const conNivel = (nivel: number) => ({
+    ...escena,
+    componentes: escena.componentes.map((c) => (c.tipo === "dimmer" ? { ...c, parametros: { ...c.parametros, nivel } } : c)),
   });
+  const abierto = construirCircuito(conNivel(0), estado);
+  const Vabierto = resolverCircuito(abierto.circuito).tensiones;
+  const cerrado = construirCircuito(conNivel(100), estado);
+  const Vcerrado = resolverCircuito(cerrado.circuito).tensiones;
+  const cargas = new Map<string, number>();
+  for (const d of dimmers) {
+    const l = abierto.nodoDe(d.id, "L");
+    const s = abierto.nodoDe(d.id, "S");
+    if (l === undefined || s === undefined) continue;
+    const vacio = Math.abs(Vabierto[l] - Vabierto[s]);
+    const corriente = Math.abs((Vcerrado[l] - Vcerrado[s]) / K.resistenciaLlave);
+    if (corriente > 1e-6 && vacio > 1e-3) cargas.set(d.id, Math.max(0, vacio / corriente - K.resistenciaLlave));
+  }
   return cargas;
 }
 

@@ -16,6 +16,8 @@ function useZumbido(activo: boolean) {
     if (!activo || typeof AudioContext === "undefined") return;
     audio ??= new AudioContext();
     const ctx = audio;
+    // Creado fuera de un clic, el navegador lo deja suspendido: se reanuda cada vez que suena.
+    if (ctx.state === "suspended") void ctx.resume();
     const oscilador = ctx.createOscillator();
     const volumen = ctx.createGain();
     // Una chicharra: onda cuadrada grave (dos veces la frecuencia de la red), a bajo volumen.

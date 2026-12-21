@@ -275,7 +275,7 @@
   background: radial-gradient(circle at 35% 30%, #fff, #9ca0a6 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 .v-cj-menu-texto { flex: 1; display: grid; gap: 1px; }
 .v-cj-menu-detalle { color: #7c8594; font: 400 11px/1.3 system-ui, sans-serif; }
-.v-cj-menu:has(.v-cj-menu-detalle) { min-width: 236px; }
+.v-cj-menu:has(.v-cj-menu-detalle) { min-width: 236px; max-height: 60vh; overflow-y: auto; }
 .v-tb-mini-termomagnetico { background: linear-gradient(90deg, #f4f5f3 0 35%, #2a56a8 35% 45%, #f4f5f3 45%); }
 .v-tb-mini-diferencial { background: linear-gradient(90deg, #f4f5f3 0 55%, #e5e7e5 55%); box-shadow: inset 3px 0 0 #fbbf24; }
 .v-tb-mini-protectorTension { background: radial-gradient(circle at 50% 40%, #ff3b2f 0 2px, #1a0d0d 2.5px 5px, #f4f5f3 5.5px); }

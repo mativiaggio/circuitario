@@ -136,7 +136,7 @@ export function Pulsador({ p, n }: { p: Props; n: number }) {
     <div className="v-cj-pulsador-placa">
       <button
         type="button"
-        className={`nodrag v-cj-boton-timbre ${apretado ? "apretado" : ""}`}
+        className={`nodrag nokey v-cj-boton-timbre ${apretado ? "apretado" : ""}`}
         onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           pulsar();
@@ -179,7 +179,7 @@ export function Dimmer({ p, n }: { p: Props; n: number }) {
       <button
         type="button"
         role="slider"
-        className={`nodrag nowheel v-cj-perilla ${arrastre ? "girando" : ""}`}
+        className={`nodrag nowheel nokey v-cj-perilla ${arrastre ? "girando" : ""}`}
         style={{ ["--giro" as string]: `${giro}deg` }}
         aria-label={`${nombre(n, "dimmer")}`}
         aria-valuemin={0}
