@@ -482,7 +482,8 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               zoomOnDoubleClick={false}
               isValidConnection={isValidConnection}
               connectionMode={ConnectionMode.Loose}
-              deleteKeyCode={["Delete"]}
+              // Con el interior abierto, Supr es de la ventana (quita puentes), nunca del lienzo de atrás.
+              deleteKeyCode={interiorId ? null : ["Delete"]}
               connectionRadius={24}
               connectionLineStyle={{ stroke: COLOR_CABLE_HEX[cableNuevo.color], strokeWidth: GROSOR_CABLE[cableNuevo.seccionMm2] }}
               fitView

@@ -296,11 +296,14 @@
   box-shadow: 0 0 0 1px #000, 0 1px 3px rgba(0, 0, 0, .4);
 }
 .v-pelado-acciones {
-  position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
-  display: flex; gap: 3px; opacity: 0; transition: opacity .12s; pointer-events: none;
+  /* Arranca pegado al punto (el relleno cubre el hueco) para que el mouse no pierda el hover en camino. */
+  position: absolute; left: 100%; padding: 6px 6px 6px 8px; top: 50%; transform: translateY(-50%);
+  display: flex; gap: 3px; opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .25s;
 }
 .nodo-puntoPelado:hover .v-pelado-acciones, .nodo-puntoPelado.seleccionado .v-pelado-acciones,
-.v-pelado-acciones:focus-within, .v-pelado-acciones:has(.activo) { opacity: 1; pointer-events: auto; }
+.v-pelado-acciones:focus-within, .v-pelado-acciones:has(.activo), .v-pelado-acciones:hover {
+  opacity: 1; visibility: visible; transition: opacity .12s, visibility 0s;
+}
 .v-pelado-acciones .v-cj-tocar { position: static; width: 22px; height: 22px; font-size: 11px; }
 .v-pelado-cinta {
   width: 22px; height: 22px; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center;

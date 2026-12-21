@@ -53,3 +53,25 @@ describe("punto pelado", () => {
     expect(sim.correr(0.1).componentes[p].corrientePersona ?? 0).toBe(0);
   });
 });
+
+describe("pelar un cable con un borne quemado", () => {
+  it("el borne quemado del otro tramo sigue quemado (el contacto es el mismo)", async () => {
+    const { pelarCable } = await import("../../../editor/pelar");
+    const a = new Armador();
+    const red = a.agregar("red", {}, "red");
+    const tm = a.agregar("termomagnetico", { corriente: 32 }, "tm");
+    const toma = a.agregar("toma", { enchufado: true, potencia: 2000 }, "toma");
+    a.cable(`${red}.L`, `${tm}.L_in`).cable(`${red}.N`, `${tm}.N_in`);
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${toma}.N`, `${tm}.N_out`);
+    const fase = a.escena.cables[2];
+    fase.hasta.flojo = true;
+    const sim = new Simulacion(a.escena);
+    expect(sim.correr(60).componentes[toma].bornesQuemados).toEqual(["L"]);
+    const pelada = pelarCable(a.escena, fase.id, { x: 0, y: 0 }, { tipo: "puntoPelado", borne: "1", ancho: 24, alto: 24 }, { punto: "p", cable: "c-nuevo" });
+    a.escena.componentes = pelada.componentes;
+    a.escena.cables = pelada.cables;
+    const r = sim.correr(0.1);
+    expect(r.componentes[toma].bornesQuemados).toEqual(["L"]);
+    expect(r.componentes[toma].potencia ?? 0).toBeLessThan(1);
+  });
+});

@@ -2,7 +2,7 @@
 import { BORNE_ENTRADA, type Componente, type Escena } from "../../../escena/tipos";
 import { accionDeModulo, expandirContenedores, juntarContenedores } from "./contenedores";
 import { gravedadDescarga } from "./descarga";
-import { actualizarContacto, claveContacto, estaQuemado, firmaContacto } from "./contactos";
+import { actualizarContacto, claveContacto, estaQuemado, firmaContacto, heredarContactos } from "./contactos";
 import { T } from "../../../textos";
 import type { Medida } from "../../tipos";
 import { bool, construirCircuito, num, proteccionCerrada, type CircuitoConstruido } from "./circuito";
@@ -102,7 +102,7 @@ function pasoPlano(
   let estado: EstadoElectrico = {
     tiempo: estadoPrevio.tiempo + dt,
     protecciones: { ...estadoPrevio.protecciones },
-    contactos: estadoPrevio.contactos ?? {},
+    contactos: heredarContactos(estadoPrevio.contactos ?? {}, escena.cables),
     tocando: { ...estadoPrevio.tocando },
     protectores: { ...estadoPrevio.protectores },
     tipos: {},

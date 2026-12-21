@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType, type DragEvent } from "react";
+import { useEffect, useRef, useState, type ComponentType, type DragEvent } from "react";
 import { BORNE_ENTRADA } from "../../../escena/tipos";
 import { T } from "../../../textos";
 import type { InteriorProps, PuntaCable } from "../../tipos";
@@ -129,19 +129,26 @@ function InteriorConDibujo({
   // Si el puente elegido se quitó o se deshizo, no queda nada elegido.
   const puenteSel = puentes.some((x) => x.cableId === puenteElegido) ? puenteElegido : null;
   const quitarPuente = p.quitarPuente;
-  const quitar = () => {
-    if (!puenteSel || !quitarPuente) return;
-    quitarPuente(puenteSel);
+  const listaPuentes = useRef<HTMLUListElement>(null);
+  // Al quitar un puente, el foco queda en la lista (o en la ventana), no se pierde en la página.
+  const quitarElegido = (cableId: string) => {
+    quitarPuente?.(cableId);
     setPuenteElegido(null);
+    requestAnimationFrame(() => {
+      const siguiente = listaPuentes.current?.querySelector("button");
+      (siguiente ?? (document.querySelector(".ventana") as HTMLElement | null))?.focus();
+    });
   };
+  const quitar = () => puenteSel && quitarElegido(puenteSel);
   // Supr saca el puente elegido (la ventana es "nokey": no llega al lienzo de atrás).
   useEffect(() => {
     if (!puenteSel || !quitarPuente) return;
     const alTeclear = (e: KeyboardEvent) => {
       if (e.key !== "Delete") return;
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return;
       e.preventDefault();
-      quitarPuente(puenteSel);
-      setPuenteElegido(null);
+      quitarElegido(puenteSel);
     };
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
@@ -204,7 +211,7 @@ function InteriorConDibujo({
             {puentes.length > 0 && (
               <>
                 <h3>{I.puentesHechos}</h3>
-                <ul className="i-lista i-lista-puentes" aria-label={I.puentesHechos}>
+                <ul ref={listaPuentes} className="i-lista i-lista-puentes" aria-label={I.puentesHechos}>
                   {puentes.map((x) => {
                     const [a, b] = x.bornes.map(nombreBorne);
                     const elegido = puenteSel === x.cableId;
