@@ -4,6 +4,7 @@ import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../
 import { T } from "../../textos";
 import type { Componente, ValorParametro } from "../../escena/tipos";
 import { bornesCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo } from "./motor/cajas";
+import { bornesContenedor, modulosTablero } from "./motor/contenedores";
 
 export type TipoElectrico =
   | "red"
@@ -16,7 +17,8 @@ export type TipoElectrico =
   | "bornera"
   | "empalme"
   | "caja"
-  | "protectorTension";
+  | "protectorTension"
+  | "tablero";
 
 export interface DefinicionCatalogo {
   tipo: TipoElectrico;
@@ -216,7 +218,36 @@ CATALOGO.push({
   ],
 });
 
-for (const viejo of ["llave1", "llaveCombinacion", "toma"]) CATALOGO.find((d) => d.tipo === viejo)!.oculto = true;
+CATALOGO.push({
+  tipo: "tablero",
+  nombre: T.electricidad.tablero.nombre,
+  descripcion: T.electricidad.descripciones.tablero,
+  bornes: [],
+  bornesDe: bornesContenedor,
+  parametrosPorDefecto: { filas: 1 },
+  editorParametros: [],
+  camposDe(c) {
+    const campos: CampoParametro[] = [
+      { id: "filas", etiqueta: T.electricidad.tablero.filas, tipo: "opciones", porDefecto: 1, opciones: [1, 2, 3].map((n) => ({
+        valor: n, etiqueta: T.electricidad.tablero.tamanoFilas(n),
+      })) },
+    ];
+    // Los ajustes de cada aparato (calibre, curva, umbrales), con el prefijo de su lugar.
+    for (const m of modulosTablero(c)) {
+      for (const campo of definicion(m.tipo)?.editorParametros ?? []) {
+        campos.push({ ...campo, id: `${m.lugar}_${campo.id}`, etiqueta: `${m.prefijo}: ${campo.etiqueta}`, porDefecto: m.parametros[campo.id] });
+      }
+    }
+    return campos;
+  },
+  // El tablero se coloca vacío y en cada lugar libre del riel se elige qué aparato va.
+  presets: [1, 2, 3].map((filas) => ({ nombre: T.electricidad.tablero.presets(filas), parametros: { filas } })),
+});
+
+// Lo que ahora va dentro de una caja o de un tablero: sigue andando en escenas viejas.
+for (const viejo of ["llave1", "llaveCombinacion", "toma", "termomagnetico", "diferencial", "protectorTension"]) {
+  CATALOGO.find((d) => d.tipo === viejo)!.oculto = true;
+}
 
 export function definicion(tipo: string): DefinicionCatalogo | undefined {
   return CATALOGO.find((d) => d.tipo === tipo);

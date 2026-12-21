@@ -59,3 +59,56 @@ describe("protector de tensión", () => {
     expect(r.componentes[pt].corte ?? null).toBeNull();
   });
 });
+
+import { bornesContenedor, modulosTablero } from "./contenedores";
+
+describe("tablero a medida", () => {
+  const tablero = (parametros: Record<string, string | number | boolean>) => ({
+    id: "tab", tipo: "tablero", x: 0, y: 0, parametros: { filas: 1, ...parametros },
+  });
+
+  it("ubica los aparatos por fila y columna; ignora los que se superponen o no entran", () => {
+    const t = tablero({ f1c1: "termomagnetico", f1c2: "diferencial", f1c3: "diferencial", f1c12: "protectorTension", f2c1: "termomagnetico" });
+    expect(modulosTablero(t).map((m) => m.lugar)).toEqual(["f1c1", "f1c3"]);
+    const ids = bornesContenedor(t).map((b) => b.id);
+    expect(ids).toContain("f1c1_L_in");
+    expect(ids).toContain("f1c3_N_out");
+    expect(ids).toHaveLength(8);
+  });
+
+  it("protector, termomagnético y lámpara cableados dentro del tablero", () => {
+    const a = new Armador();
+    const red = a.agregar("red", { tension: 220 }, "red");
+    const tab = a.agregar("tablero", { filas: 1, f1c1: "protectorTension", f1c3: "termomagnetico", f1c5: "barraNeutro" }, "tab");
+    const lampara = a.agregar("lampara", { potencia: 60 }, "lampara");
+    a.cable(`${red}.L`, `${tab}.f1c1_L_in`).cable(`${red}.N`, `${tab}.f1c1_N_in`);
+    a.cable(`${tab}.f1c1_L_out`, `${tab}.f1c3_L_in`).cable(`${tab}.f1c1_N_out`, `${tab}.f1c3_N_in`);
+    a.cable(`${tab}.f1c3_N_out`, `${tab}.f1c5_1`);
+    a.cable(`${tab}.f1c3_L_out`, `${lampara}.A`).cable(`${lampara}.B`, `${tab}.f1c5_4`);
+    const sim = new Simulacion(a.escena);
+    let r = sim.correr(0.5);
+    expect(r.componentes[lampara].encendida).toBe(true);
+    expect(r.componentes[tab].modulos?.f1c1?.tension).toBeGreaterThan(215);
+
+    a.parametro(tab, "f1c3_cerrado", false);
+    r = sim.correr(0.5);
+    expect(r.componentes[lampara].encendida).toBe(false);
+
+    a.parametro(tab, "f1c3_cerrado", true);
+    a.parametro(red, "tension", 255);
+    r = sim.correr(0.5);
+    expect(r.componentes[tab].modulos?.f1c1?.corte).toBe("alta");
+    expect(r.componentes[lampara].encendida).toBe(false);
+  });
+
+  it("el botón de prueba de un diferencial del tablero lo dispara", () => {
+    const a = new Armador();
+    const red = a.agregar("red", {}, "red");
+    const tab = a.agregar("tablero", { filas: 2, f2c7: "diferencial" }, "tab");
+    a.cable(`${red}.L`, `${tab}.f2c7_L_in`).cable(`${red}.N`, `${tab}.f2c7_N_in`);
+    const sim = new Simulacion(a.escena);
+    sim.correr(0.1);
+    sim.accion(tab, "test@f2c7");
+    expect(sim.correr(0.1).componentes[tab].modulos?.f2c7?.disparado).toBe(true);
+  });
+});

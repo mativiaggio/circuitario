@@ -220,3 +220,61 @@
 .v-pt-led.rojo::after { background: #4a1a1a; }
 .v-pt-led.verde.on::after { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
 .v-pt-led.rojo.on::after { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+
+/* Tablero: gabinete con rieles DIN. Un módulo DIN mide 48 px (las vistas de 2 módulos miden 96 px). */
+.v-tb {
+  --modulo: 48px;
+  position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px 16px;
+  border-radius: 12px; background: linear-gradient(160deg, #fbfbfa, #eeefec 70%, #e3e4e0);
+  border: 1px solid #cfd1cc; box-shadow: inset 0 0 0 6px #f5f5f2, inset 0 0 0 7px #dcded9, 0 3px 8px rgba(15, 23, 42, .12);
+}
+.v-tb-tornillo { position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #b8bbb6 70%); box-shadow: 0 0 0 1px #c4c6c1; }
+.v-tb-tornillo.arriba { top: 7px; } .v-tb-tornillo.abajo { bottom: 7px; }
+.v-tb-fila {
+  position: relative; display: grid; grid-template-columns: repeat(var(--columnas), var(--modulo));
+  min-height: 150px; padding: 6px 0; border-radius: 6px; background: #e6e7e3; box-shadow: inset 0 1px 3px rgba(0,0,0,.08);
+}
+.v-tb-riel {
+  position: absolute; left: -6px; right: -6px; top: 50%; height: 26px; margin-top: -13px; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(0,0,0,.12) 22px 30px),
+    linear-gradient(#e9ebee, #b9bec5 45%, #d7dbe0 55%, #a8adb4);
+  box-shadow: 0 1px 0 rgba(255,255,255,.8), inset 0 0 0 1px rgba(0,0,0,.1);
+}
+.v-tb-lugar { position: relative; grid-row: 1; display: grid; place-items: center; z-index: 1; }
+.v-tb-elegir {
+  width: calc(var(--modulo) - 8px); height: 70px; border-radius: 4px; border: 1.5px dashed #a9b2bf;
+  background: rgba(255,255,255,.55); color: #64748b; font: 600 18px/1 system-ui, sans-serif; cursor: pointer;
+  opacity: .55; transition: opacity .12s, background .12s;
+}
+.v-tb-fila:hover .v-tb-elegir:not(:disabled), .v-tb-elegir[aria-expanded="true"], .v-tb-elegir:focus-visible { opacity: 1; }
+.v-tb-elegir:hover:not(:disabled) { background: #eff4ff; border-color: #2563eb; color: #1d4ed8; }
+.v-tb-elegir:disabled { opacity: .2; cursor: not-allowed; }
+.v-tb-elegir:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+.v-tb-aparato { position: relative; grid-row: 1; display: flex; justify-content: center; align-items: center; z-index: 2; }
+.v-tb-vista > .v-din { width: calc(var(--modulo) * 2 - 2px); }
+.v-tb-numero {
+  position: absolute; left: 3px; bottom: -4px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px;
+  background: #334155; color: #fff; font: 700 9px/14px system-ui, sans-serif; text-align: center;
+}
+.v-tb-cambiar { left: auto; right: -2px; top: -4px; }
+.v-tb-aparato:hover .v-tb-cambiar, .nodo.seleccionado .v-tb-cambiar { opacity: 1; }
+.v-tb-aparato .v-cj-menu { left: calc(100% + 6px); }
+.v-tb-barra {
+  width: calc(var(--modulo) * 2 - 6px); height: 52px; border-radius: 4px; display: flex; align-items: center; gap: 4px; padding: 0 5px;
+  box-shadow: 0 2px 3px rgba(15, 23, 42, .18);
+}
+.v-tb-barra.neutro { background: linear-gradient(#3b82f6, #1d4ed8); }
+.v-tb-barra.tierra { background: linear-gradient(#22c55e, #15803d); }
+.v-tb-barra-rotulo { color: #fff; font: 800 12px/1 system-ui, sans-serif; }
+.v-tb-barra-tornillos { flex: 1; display: flex; justify-content: space-between; padding: 6px 4px; border-radius: 3px;
+  background: linear-gradient(#e3c26b, #b9902d); }
+.v-tb-barra-tornillos span { width: 11px; height: 11px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #9ca0a6 70%); box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+.v-cj-menu-texto { flex: 1; }
+.v-cj-menu-detalle { color: #94a3b8; font-size: 11px; }
+.v-tb-mini-termomagnetico { background: linear-gradient(90deg, #f4f5f3 0 35%, #2a56a8 35% 45%, #f4f5f3 45%); }
+.v-tb-mini-diferencial { background: linear-gradient(90deg, #f4f5f3 0 55%, #e5e7e5 55%); box-shadow: inset 3px 0 0 #fbbf24; }
+.v-tb-mini-protectorTension { background: radial-gradient(circle at 50% 40%, #ff3b2f 0 2px, #1a0d0d 2.5px 5px, #f4f5f3 5.5px); }
+.v-tb-mini-barraNeutro { background: #2563eb; }
+.v-tb-mini-barraTierra { background: #16a34a; }

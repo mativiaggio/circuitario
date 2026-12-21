@@ -1,10 +1,11 @@
 // Frente de la caja con bastidor: placa blanca con sus módulos. Las teclas se accionan con un clic.
 // La caja se coloca con tapas ciegas; un clic en cada lugar elige qué módulo poner.
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { T } from "../../../textos";
 import type { VistaProps } from "../../tipos";
 import { lugaresDe, moduloEn, parametrosModulo, type ModuloCaja } from "../motor/cajas";
 import type { ResultadoComponente } from "../motor/tipos";
+import { Selector, type OpcionSelector } from "./Selector";
 
 type Props = VistaProps<ResultadoComponente>;
 const E = T.electricidad;
@@ -76,35 +77,9 @@ function Toma({ p, n }: { p: Props; n: number }) {
 
 const OPCIONES: ModuloCaja[] = ["punto", "combinacion", "toma"];
 
-/** Menú para elegir el módulo de un lugar. Se cierra con Esc o con un clic afuera. */
-function Selector({ actual, elegir, cerrar }: { actual: ModuloCaja; elegir(m: ModuloCaja): void; cerrar(): void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const afuera = (e: PointerEvent) => {
-      const t = e.target as HTMLElement;
-      // El botón que lo abrió ya lo cierra con su propio clic.
-      if (!ref.current?.contains(t) && !t.closest?.('[aria-expanded="true"]')) cerrar();
-    };
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
-    document.addEventListener("pointerdown", afuera, true);
-    document.addEventListener("keydown", tecla);
-    ref.current?.querySelector("button")?.focus();
-    return () => {
-      document.removeEventListener("pointerdown", afuera, true);
-      document.removeEventListener("keydown", tecla);
-    };
-  }, [cerrar]);
-  const opciones = actual === "vacio" ? OPCIONES : [...OPCIONES.filter((m) => m !== actual), "vacio" as const];
-  return (
-    <div ref={ref} className="nodrag nowheel v-cj-menu" role="menu">
-      {opciones.map((m) => (
-        <button key={m} type="button" role="menuitem" onClick={() => elegir(m)}>
-          <span className={`v-cj-mini v-cj-mini-${m}`} aria-hidden />
-          {m === "vacio" ? E.caja.sacar : E.modulosCaja[m]}
-        </button>
-      ))}
-    </div>
-  );
+function opcionesPara(actual: ModuloCaja): OpcionSelector<ModuloCaja>[] {
+  const lista = actual === "vacio" ? OPCIONES : [...OPCIONES.filter((m) => m !== actual), "vacio" as const];
+  return lista.map((m) => ({ valor: m, etiqueta: m === "vacio" ? E.caja.sacar : E.modulosCaja[m], mini: `v-cj-mini-${m}` }));
 }
 
 export function VistaCaja(p: Props) {
@@ -149,7 +124,7 @@ export function VistaCaja(p: Props) {
             )}
             {abierto === n && (
               <Selector
-                actual={m}
+                opciones={opcionesPara(m)}
                 cerrar={cerrar}
                 elegir={(nuevo) => {
                   p.cambiarParametros({ [`m${n}`]: nuevo });

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { T } from "../../../textos";
 import { Armador, Simulacion } from "./constructor.test-utils";
 import { accion } from "./paso";
-import { bornesCaja, expandirCajas } from "./cajas";
+import { bornesCaja } from "./cajas";
+import { expandirContenedores as expandirCajas } from "./contenedores";
 
 /** Red → TM, con la salida del TM lista para colgar la caja. */
 function base(parametrosCaja: Record<string, string | number | boolean>) {

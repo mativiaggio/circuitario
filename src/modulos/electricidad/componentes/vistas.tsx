@@ -4,6 +4,7 @@ import { T } from "../../../textos";
 import type { VistaProps } from "../../tipos";
 import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
+import { VistaTablero } from "./VistaTablero";
 import { VistaCaja } from "./VistaCaja";
 import "./vistas.css";
 
@@ -280,4 +281,5 @@ export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   empalme: Empalme,
   caja: VistaCaja,
   protectorTension: ProtectorTension,
+  tablero: VistaTablero,
 };

@@ -1,6 +1,6 @@
 // Ciclo de un paso de simulación (ERS 6.5).
 import { BORNE_ENTRADA, type Componente, type Escena } from "../../../escena/tipos";
-import { accionDeModulo, expandirCajas, juntarCajas } from "./cajas";
+import { accionDeModulo, expandirContenedores, juntarContenedores } from "./contenedores";
 import { gravedadDescarga } from "./descarga";
 import { actualizarContacto, claveContacto, estaQuemado, firmaContacto } from "./contactos";
 import { T } from "../../../textos";
@@ -89,9 +89,9 @@ export function paso(
   dt: number,
 ): { estado: EstadoElectrico; resultado: ResultadoElectrico } {
   // Las cajas se simulan como sus módulos; después se junta todo en la caja.
-  const expansion = expandirCajas(escena);
+  const expansion = expandirContenedores(escena);
   const r = pasoPlano(expansion.escena, estadoPrevio, dt);
-  return { estado: r.estado, resultado: juntarCajas(r.resultado, expansion) };
+  return { estado: r.estado, resultado: juntarContenedores(r.resultado, expansion) };
 }
 
 function pasoPlano(

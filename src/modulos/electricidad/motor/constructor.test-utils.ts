@@ -1,7 +1,7 @@
 // Ayudas para armar escenas en código dentro de las pruebas.
 import { crearEscenaVacia, type Escena, type ValorParametro } from "../../../escena/tipos";
 import { definicion } from "../catalogo";
-import { paso, estadoInicial } from "./paso";
+import { accion, paso, estadoInicial } from "./paso";
 import type { EstadoElectrico, ResultadoElectrico } from "./tipos";
 
 export class Armador {
@@ -57,6 +57,9 @@ export class Simulacion {
       this.resultado = r.resultado;
     }
     return this.resultado;
+  }
+  accion(id: string, nombre: string): void {
+    this.estado = accion(this.estado, id, nombre);
   }
   /** Corre hasta que el componente dispare o se cumpla el tiempo; devuelve el tiempo del disparo. */
   tiempoHastaDisparo(id: string, maximo: number, dt = 0.1): number | null {

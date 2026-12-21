@@ -131,6 +131,21 @@ export const T = {
     },
     probarMensual: "Probar cada mes",
     lugar: "Lugar",
+    tablero: {
+      nombre: "Tablero",
+      filas: "Tamaño",
+      tamanoFilas: (n: number) => `${n * 12} módulos (${n} ${n === 1 ? "fila" : "filas"})`,
+      presets: (n: number) => `Tablero ${n * 12} módulos (${n} ${n === 1 ? "fila" : "filas"})`,
+      aparato: "Aparato",
+      barraNeutro: "Barra de neutro",
+      barraTierra: "Barra de tierra",
+      fila: "Fila",
+      elegir: (fila: number, columna: number) => `Fila ${fila}, lugar ${columna}: elegir qué aparato poner`,
+      cambiar: "Cambiar o sacar este aparato",
+      sacar: "Sacar del riel",
+      noEntra: "No hay lugar suficiente en esta fila",
+      modulos: (n: number) => (n === 1 ? "1 módulo" : `${n} módulos`),
+    },
     protector: {
       nombre: "Protector de tensión",
       alta: "Corta por encima de (V)",
@@ -232,6 +247,11 @@ export const T = {
         queEs: "Un empalme: la unión de dos o más cables en un punto, como cuando se retuercen los conductores y se aíslan con un capuchón o cinta.",
         queHace: "Une eléctricamente todos los cables que llegan a él. No tiene resistencia ni corta nada.",
         comoSeUsa: "Arrastrá todos los cables que quieras sobre su borne. Sirve para derivar una fase o un neutro hacia varios artefactos. En una instalación real, los empalmes se hacen dentro de cajas, nunca dentro de los caños.",
+      },
+      tablero: {
+        queEs: "Un gabinete con rieles DIN donde van las protecciones de la instalación.",
+        queHace: "No hace nada por sí solo: adentro ponés los aparatos que quieras (protector de tensión, termomagnéticos, diferenciales, barras de neutro y de tierra) y los cableás entre sí, como en un tablero real.",
+        comoSeUsa: "Colocalo vacío y hacé clic en el + de un lugar libre para poner un aparato. Con doble clic lo abrís para cablear por dentro; la acometida y los circuitos entran y salen del tablero.",
       },
       protectorTension: {
         queEs: "Un protector de tensión para riel DIN: mide la tensión de la red y la muestra en su display.",
