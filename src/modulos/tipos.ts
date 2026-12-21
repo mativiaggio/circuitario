@@ -1,5 +1,5 @@
 // Contrato de módulo (ERS sección 5). El editor solo conoce esta interfaz.
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { ColorCable, Componente, Escena, ValorParametro } from "../escena/tipos";
 
 export interface DefinicionBorne {
@@ -62,6 +62,8 @@ export interface InteriorProps<RC = unknown> {
   accion(nombre: string): void;
   /** Agrega un cable corto con las dos puntas sueltas en el componente (puente entre bornes). */
   puente?(): void;
+  /** Selector de color y sección del cable con que se hacen los puentes (lo pone el editor). */
+  selectorCablePuente?: ReactNode;
 }
 
 /** Texto de ayuda que se muestra en la paleta y en el panel. */

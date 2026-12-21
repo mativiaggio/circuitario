@@ -1,3 +1,4 @@
+import type { CableNuevo } from "./Paleta";
 import type { Reparto } from "./carriles";
 import { createContext, useContext } from "react";
 import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
@@ -19,6 +20,9 @@ export interface ContextoEditor {
   ajustarPunta(cableId: string, extremo: "desde" | "hasta", flojo: boolean): void;
   /** Cable corto con las dos puntas sueltas dentro del componente. */
   agregarPuente(componenteId: string): void;
+  /** Color y sección con que se tienden los cables nuevos y los puentes. */
+  cableNuevo: CableNuevo;
+  cambiarCableNuevo(c: CableNuevo): void;
 }
 
 export const Contexto = createContext<ContextoEditor | null>(null);

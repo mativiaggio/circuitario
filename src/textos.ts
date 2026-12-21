@@ -117,6 +117,7 @@ export const T = {
       tornillo: "Tornillo",
       tierra: "Tierra",
       puente: "Agregar puente",
+      cablePuente: "Cable para puentes",
       puenteAyuda: "Un cable corto para unir dos bornes de adentro, por ejemplo para pasar la fase de una tecla a otra.",
       arriba: "arriba",
       abajo: "abajo",

@@ -335,6 +335,8 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   };
 
   const contexto: ContextoEditor = {
+    cableNuevo,
+    cambiarCableNuevo,
     escena,
     definiciones,
     abrirInterior: setInteriorId,

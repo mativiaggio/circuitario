@@ -171,9 +171,13 @@ function InteriorConDibujo({
         </ul>
         <p className="ayuda">{I.ayuda}</p>
         {p.puente && (
-          <button type="button" className="i-puente" onClick={p.puente} title={I.puenteAyuda}>
-            ＋ {I.puente}
-          </button>
+          <section className="i-puentes" aria-label={I.cablePuente}>
+            <h3>{I.cablePuente}</h3>
+            {p.selectorCablePuente}
+            <button type="button" className="i-puente" onClick={p.puente} title={I.puenteAyuda}>
+              ＋ {I.puente}
+            </button>
+          </section>
         )}
       </section>
 

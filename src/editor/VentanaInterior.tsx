@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { T } from "../textos";
 import { puntasDe } from "./conexionDetallada";
 import { useEditor } from "./contexto";
+import { SelectorColor, SelectorSeccion } from "./SelectorCable";
 
 /**
  * Ventana con el interior de un componente. Todo sale de la escena y del resultado en vivo,
@@ -57,6 +58,19 @@ export function VentanaInterior({ componenteId, alCerrar }: { componenteId: stri
           conectar={ctx.conectarPunta}
           ajustar={ctx.ajustarPunta}
           puente={() => ctx.agregarPuente(componenteId)}
+          selectorCablePuente={
+            <div className="selector-puente">
+              <SelectorColor
+                nombre="color-puente"
+                valor={ctx.cableNuevo.color}
+                alCambiar={(color) => ctx.cambiarCableNuevo({ ...ctx.cableNuevo, color })}
+              />
+              <SelectorSeccion
+                valor={ctx.cableNuevo.seccionMm2}
+                alCambiar={(seccionMm2) => ctx.cambiarCableNuevo({ ...ctx.cableNuevo, seccionMm2 })}
+              />
+            </div>
+          }
           accion={(a) => ctx.accion(componenteId, a)}
         />
       </div>

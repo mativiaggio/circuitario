@@ -95,3 +95,7 @@
 
 /* El tablero necesita más lugar que una toma. */
 .ventana:has(.dibujo-tablero) { width: min(1240px, calc(100vw - 40px)); }
+
+.i-puentes { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+.i-puentes h3 { margin: 0; font: 700 11px system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+.i-puentes .i-puente { margin-top: 0; }
