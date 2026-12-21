@@ -278,3 +278,5 @@
 .v-tb-mini-protectorTension { background: radial-gradient(circle at 50% 40%, #ff3b2f 0 2px, #1a0d0d 2.5px 5px, #f4f5f3 5.5px); }
 .v-tb-mini-barraNeutro { background: #2563eb; }
 .v-tb-mini-barraTierra { background: #16a34a; }
+/* Cada lugar del riel forma su propia capa: el que tiene el menú abierto va arriba de los demás. */
+.v-tb-lugar:has(.v-cj-menu), .v-tb-aparato:has(.v-cj-menu) { z-index: 40; }
