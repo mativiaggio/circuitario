@@ -5,7 +5,14 @@
 /* Red */
 .v-red { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 10px; }
 .v-red-onda { font-size: 26px; line-height: 1; color: #b45309; }
-.v-red-texto { font-size: 11px; color: var(--texto-suave); }
+.v-red-texto { font-size: 11px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.v-red-rapidas { display: flex; gap: 2px; margin-top: 3px; }
+.v-red-rapidas button {
+  padding: 1px 5px; border: 1px solid #d6d9de; border-radius: 4px; background: #fff; cursor: pointer;
+  font: 500 9.5px system-ui, sans-serif; color: #475569;
+}
+.v-red-rapidas button.activa { background: #fef3c7; border-color: #d97706; color: #92400e; }
+.v-red-rapidas button:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
 
 /* Módulos de riel DIN (TM e ID): cuerpo blanco, bornes en aros azules y palanca azul. */
 .v-din {
@@ -197,3 +204,19 @@
 .v-cj-mini-combinacion { background: linear-gradient(90deg, #fff 0 50%, #e7e5df 50%); box-shadow: inset -4px 0 0 #d4d1c7; }
 .v-cj-mini-toma { background: radial-gradient(circle, #3a3833 0 1.5px, #fbfbf9 2px); }
 .v-cj-mini-vacio { background: #eeede8; }
+
+/* Protector de tensión */
+.v-pt-frente { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 6px 4px; }
+.v-pt-display {
+  min-width: 46px; padding: 2px 5px; border-radius: 3px; background: #1a0d0d; box-shadow: inset 0 1px 3px rgba(0,0,0,.7);
+  font: 700 17px/1.1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 1px; white-space: pre;
+  color: #ff3b2f; text-shadow: 0 0 4px rgba(255, 59, 47, .75); text-align: right;
+}
+.v-pt-display.cuenta { color: #ffb020; text-shadow: 0 0 4px rgba(255, 176, 32, .7); }
+.v-pt-leds { display: flex; gap: 6px; }
+.v-pt-led { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 7px system-ui, sans-serif; color: #4b5563; }
+.v-pt-led::after { content: ""; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 1px 1px rgba(0,0,0,.4); }
+.v-pt-led.verde::after { background: #1f3d25; }
+.v-pt-led.rojo::after { background: #4a1a1a; }
+.v-pt-led.verde.on::after { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.v-pt-led.rojo.on::after { background: #ef4444; box-shadow: 0 0 6px #ef4444; }

@@ -15,7 +15,8 @@ export type TipoElectrico =
   | "toma"
   | "bornera"
   | "empalme"
-  | "caja";
+  | "caja"
+  | "protectorTension";
 
 export interface DefinicionCatalogo {
   tipo: TipoElectrico;
@@ -44,8 +45,10 @@ export const CATALOGO: DefinicionCatalogo[] = [
       { id: "N", etiqueta: "N", lado: "abajo" },
       { id: "PE", etiqueta: "PE", lado: "abajo" },
     ],
-    parametrosPorDefecto: {},
-    editorParametros: [],
+    parametrosPorDefecto: { tension: 220 },
+    editorParametros: [
+      { id: "tension", etiqueta: T.electricidad.red.tension, tipo: "numero", min: 150, max: 260, paso: 1 },
+    ],
   },
   {
     tipo: "termomagnetico",
@@ -155,6 +158,25 @@ CATALOGO.push({
   bornes: [{ id: "1", etiqueta: "", lado: "arriba" }],
   parametrosPorDefecto: {},
   editorParametros: [],
+});
+
+CATALOGO.push({
+  tipo: "protectorTension",
+  nombre: T.electricidad.protector.nombre,
+  descripcion: T.electricidad.descripciones.protectorTension,
+  bornes: [
+    { id: "N_in", etiqueta: "N", lado: "arriba" },
+    { id: "L_in", etiqueta: "L", lado: "arriba" },
+    { id: "N_out", etiqueta: "N", lado: "abajo" },
+    { id: "L_out", etiqueta: "L", lado: "abajo" },
+  ],
+  // Valores típicos de un protector comercial; se pueden cambiar.
+  parametrosPorDefecto: { alta: 245, baja: 180, espera: 10 },
+  editorParametros: [
+    { id: "alta", etiqueta: T.electricidad.protector.alta, tipo: "numero", min: 225, max: 270, paso: 1 },
+    { id: "baja", etiqueta: T.electricidad.protector.baja, tipo: "numero", min: 150, max: 210, paso: 1 },
+    { id: "espera", etiqueta: T.electricidad.protector.espera, tipo: "numero", min: 0, max: 300, paso: 1 },
+  ],
 });
 
 const OPCIONES_MODULO = MODULOS_CAJA.map((m) => ({ valor: m, etiqueta: T.electricidad.modulosCaja[m] }));

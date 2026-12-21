@@ -9,7 +9,7 @@ Armar el tablero eléctrico como en la vida real: colocar el gabinete vacío con
 - **Red:** tensión variable de 150 a 260 V desde el panel, con botones rápidos "baja" (170 V), "normal" (220 V) y "alta" (255 V).
 - **Protector de tensión:** módulo DIN con display de tensión y luces ON, BAJA y ALTA, y bornes N/L de entrada y de salida.
   - Corta por encima de 245 V o por debajo de 180 V.
-  - Reconecta solo cuando la tensión vuelve al rango, después de una espera de 30 s.
+  - Reconecta solo cuando la tensión vuelve al rango, después de una espera de 10 s.
   - Los dos umbrales y la espera son parámetros; los valores por defecto son los de un aparato comercial típico, no de la AEA.
 - **Tablero:** 1, 2 o 3 filas de 12 módulos.
   - Anchos: termomagnético bipolar, diferencial y protector de tensión ocupan 2 módulos cada uno; la barra de neutro y la de tierra ocupan 2 módulos (4 bornes).

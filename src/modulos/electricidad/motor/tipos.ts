@@ -25,6 +25,17 @@ export interface EstadoElectrico {
   contactos: Record<string, EstadoContacto>;
   /** Componentes cuya carcasa está tocando una persona. No se guarda en la escena. */
   tocando: Record<string, boolean>;
+  /** Protectores de tensión por id. */
+  protectores?: Record<string, EstadoProtectorTension>;
+}
+
+export type CorteTension = "alta" | "baja" | "sinTension" | "reconectando";
+
+export interface EstadoProtectorTension {
+  cortado: boolean;
+  causa: CorteTension | null;
+  /** Segundos que faltan para reconectar, cuando la tensión ya volvió al rango. */
+  espera: number;
 }
 
 /** Resultado de simulación de un componente. */
@@ -53,6 +64,9 @@ export interface ResultadoComponente {
   /** Toma: si una persona toca la carcasa y la corriente que la atraviesa, en A. */
   tocando?: boolean;
   corrientePersona?: number;
+  /** Protector de tensión: por qué corta (o null si deja pasar) y cuánto falta para reconectar. */
+  corte?: CorteTension | null;
+  reconexion?: number;
   /** Caja: resultado de cada módulo por lugar ("m1"…"m6"). */
   modulos?: Record<string, ResultadoComponente>;
 }

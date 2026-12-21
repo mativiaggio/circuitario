@@ -10,11 +10,31 @@ import "./vistas.css";
 type Props = VistaProps<ResultadoComponente>;
 const E = T.electricidad;
 
-function Red() {
+const TENSIONES_RAPIDAS = [
+  { v: 170, nombre: E.red.baja },
+  { v: 220, nombre: E.red.normal },
+  { v: 255, nombre: E.red.alta },
+];
+
+function Red(p: Props) {
+  const tension = Number(p.componente.parametros.tension ?? 220);
   return (
     <div className="v-red">
       <div className="v-red-onda" aria-hidden>∿</div>
-      <div className="v-red-texto">220 V · 50 Hz</div>
+      <div className="v-red-texto">{tension} V · 50 Hz</div>
+      <div className="v-red-rapidas" role="group" aria-label={E.red.ayudaTension} title={E.red.ayudaTension}>
+        {TENSIONES_RAPIDAS.map((t) => (
+          <button
+            key={t.v}
+            type="button"
+            className={`nodrag ${tension === t.v ? "activa" : ""}`}
+            aria-pressed={tension === t.v}
+            onClick={() => p.cambiarParametros({ tension: t.v })}
+          >
+            {t.nombre}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -114,6 +134,34 @@ function Diferencial(p: Props) {
       </div>
       <Bornes marcas={["2", "N"]} />
       <Disparo p={p} />
+    </div>
+  );
+}
+
+/** Protector de tensión: display de 3 dígitos y luces ON, BAJA y ALTA. */
+export function ProtectorTension(p: Props) {
+  const P = E.protector;
+  const r = p.resultado;
+  const v = Math.round(Math.abs(r?.tension ?? 0));
+  const corte = r?.corte ?? null;
+  const encendido = v >= 50;
+  // Mientras espera para reconectar, el display alterna la tensión con la cuenta regresiva.
+  const texto = !encendido ? "" : corte === "reconectando" ? String(r?.reconexion ?? 0).padStart(3, " ") : String(Math.min(999, v)).padStart(3, " ");
+  const estado = corte ? P.cortes[corte] : P.normal;
+  return (
+    <div className="v-din v-pt" title={estado}>
+      <Bornes marcas={["N", "L"]} />
+      <div className="v-din-frente v-pt-frente">
+        <div className={`v-pt-display ${corte === "reconectando" ? "cuenta" : ""}`} aria-label={`${v} V · ${estado}`} role="img">
+          {texto || "\u00a0"}
+        </div>
+        <div className="v-pt-leds" aria-hidden>
+          <span className={`v-pt-led verde ${encendido && !corte ? "on" : ""}`}>{P.on}</span>
+          <span className={`v-pt-led rojo ${corte === "baja" ? "on" : ""}`}>{P.ledBaja}</span>
+          <span className={`v-pt-led rojo ${corte === "alta" ? "on" : ""}`}>{P.ledAlta}</span>
+        </div>
+      </div>
+      <Bornes marcas={["N", "L"]} />
     </div>
   );
 }
@@ -231,4 +279,5 @@ export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   bornera: Bornera,
   empalme: Empalme,
   caja: VistaCaja,
+  protectorTension: ProtectorTension,
 };

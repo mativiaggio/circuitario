@@ -97,6 +97,8 @@ export const T = {
       resistencia: "Resistencia",
       fuga: "Corriente a tierra",
       persona: "Corriente por la persona",
+      tensionEntrada: "Tensión de entrada",
+      tensionSalida: "Tensión de salida",
     },
     sinConectar: "Sin conectar",
     gravedades: {
@@ -129,6 +131,30 @@ export const T = {
     },
     probarMensual: "Probar cada mes",
     lugar: "Lugar",
+    protector: {
+      nombre: "Protector de tensión",
+      alta: "Corta por encima de (V)",
+      baja: "Corta por debajo de (V)",
+      espera: "Espera para reconectar (s)",
+      on: "ON",
+      ledBaja: "BAJA",
+      ledAlta: "ALTA",
+      normal: "Normal",
+      cortes: {
+        alta: "Cortado por alta tensión",
+        baja: "Cortado por baja tensión",
+        sinTension: "Sin tensión",
+        reconectando: "Reconectando",
+      } as Record<string, string>,
+      reconectaEn: (s: number) => `reconecta en ${s} s`,
+    },
+    red: {
+      tension: "Tensión de la red (V)",
+      baja: "Baja",
+      normal: "Normal",
+      alta: "Alta",
+      ayudaTension: "Simulá una baja o una subida de tensión de la red",
+    },
     caja: {
       nombre: "Caja con bastidor",
       tamano: "Tamaño de la caja",
@@ -206,6 +232,11 @@ export const T = {
         queEs: "Un empalme: la unión de dos o más cables en un punto, como cuando se retuercen los conductores y se aíslan con un capuchón o cinta.",
         queHace: "Une eléctricamente todos los cables que llegan a él. No tiene resistencia ni corta nada.",
         comoSeUsa: "Arrastrá todos los cables que quieras sobre su borne. Sirve para derivar una fase o un neutro hacia varios artefactos. En una instalación real, los empalmes se hacen dentro de cajas, nunca dentro de los caños.",
+      },
+      protectorTension: {
+        queEs: "Un protector de tensión para riel DIN: mide la tensión de la red y la muestra en su display.",
+        queHace: "Si la tensión sube o baja demasiado, abre su relé y deja sin tensión a la instalación para cuidar los artefactos. Cuando la tensión vuelve a lo normal, espera un rato y reconecta solo.",
+        comoSeUsa: "Va en el tablero, antes de las protecciones de los circuitos: la red entra por arriba (IN) y la instalación sale por abajo (OUT). Probalo cambiando la tensión de la red.",
       },
       caja: {
         queEs: "Una caja de embutir en la pared con su bastidor: el marco donde se encastran los módulos (teclas de luz, tomas o tapas ciegas) y la tapa que los cubre.",

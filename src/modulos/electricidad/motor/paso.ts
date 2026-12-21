@@ -1,5 +1,5 @@
 // Ciclo de un paso de simulación (ERS 6.5).
-import { BORNE_ENTRADA, type Escena } from "../../../escena/tipos";
+import { BORNE_ENTRADA, type Componente, type Escena } from "../../../escena/tipos";
 import { accionDeModulo, expandirCajas, juntarCajas } from "./cajas";
 import { gravedadDescarga } from "./descarga";
 import { actualizarContacto, claveContacto, estaQuemado, firmaContacto } from "./contactos";
@@ -18,6 +18,7 @@ import { resolverCircuito, type Solucion } from "./solver";
 import type {
   EstadoElectrico,
   EstadoProteccion,
+  EstadoProtectorTension,
   ResultadoCable,
   ResultadoComponente,
   ResultadoElectrico,
@@ -30,7 +31,7 @@ export function estadoInicial(escena: Escena): EstadoElectrico {
   for (const c of escena.componentes) {
     if (c.tipo === "termomagnetico" || c.tipo === "diferencial") protecciones[c.id] = estadoProteccionInicial();
   }
-  return { tiempo: 0, protecciones, contactos: {}, tocando: {} };
+  return { tiempo: 0, protecciones, contactos: {}, tocando: {}, protectores: {} };
 }
 
 interface Resuelto {
@@ -52,6 +53,30 @@ function resolver(escena: Escena, estado: EstadoElectrico): Resuelto {
     if (e.tipo === "componente") porParte.set(`${e.id}:${e.parte}`, corrientes[i]);
   });
   return { construido, solucion, corrientes, porParte };
+}
+
+function tensionEntre(r: Resuelto, id: string, a: string, b: string): number {
+  const V = r.solucion.tensiones;
+  const na = r.construido.nodoDe(id, a);
+  const nb = r.construido.nodoDe(id, b);
+  return (na === undefined ? 0 : V[na]) - (nb === undefined ? 0 : V[nb]);
+}
+
+/** Protector de tensión: corta fuera de rango y reconecta después de la espera, ya en rango. */
+export function evaluarProtector(
+  c: Componente,
+  previo: EstadoProtectorTension,
+  tension: number,
+  dt: number,
+): EstadoProtectorTension {
+  const v = Math.abs(tension);
+  const espera = num(c, "espera", 10);
+  if (v < K.tensionMinimaProtector) return { cortado: true, causa: "sinTension", espera };
+  if (v > num(c, "alta", 245)) return { cortado: true, causa: "alta", espera };
+  if (v < num(c, "baja", 180)) return { cortado: true, causa: "baja", espera };
+  if (!previo.cortado) return { cortado: false, causa: null, espera: 0 };
+  const resta = previo.espera - dt;
+  return resta <= 0 ? { cortado: false, causa: null, espera: 0 } : { cortado: true, causa: "reconectando", espera: resta };
 }
 
 function polos(r: Resuelto, id: string): CorrientesPolos {
@@ -79,6 +104,7 @@ function pasoPlano(
     protecciones: { ...estadoPrevio.protecciones },
     contactos: estadoPrevio.contactos ?? {},
     tocando: estadoPrevio.tocando ?? {},
+    protectores: estadoPrevio.protectores ?? {},
   };
 
   let resuelto: Resuelto;
@@ -106,7 +132,16 @@ function pasoPlano(
         if (nuevo.disparado && !previo.disparado) hayDisparos = true;
         protecciones[c.id] = nuevo;
       }
-      estado = { ...estado, protecciones };
+      // Protectores de tensión: miden la entrada y abren o cierran su relé.
+      const protectores = { ...estado.protectores };
+      for (const c of escena.componentes) {
+        if (c.tipo !== "protectorTension") continue;
+        const previo = protectores[c.id] ?? { cortado: false, causa: null, espera: 0 };
+        const nuevo = evaluarProtector(c, previo, tensionEntre(resuelto, c.id, "L_in", "N_in"), dtTermico);
+        if (nuevo.cortado !== previo.cortado) hayDisparos = true;
+        protectores[c.id] = nuevo;
+      }
+      estado = { ...estado, protecciones, protectores };
       if (!hayDisparos) break;
       resuelto = resolver(escena, estado);
     }
@@ -227,6 +262,24 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
           medida(`${M.tension} N–PE`, fmtTension(tension(c.id, "N", "PE"))),
           medida(M.corriente, fmtCorriente(res.corriente)),
           medida(M.potencia, fmtPotencia(res.tension * res.corriente)),
+        ];
+        break;
+      }
+      case "protectorTension": {
+        const p = estado.protectores?.[c.id];
+        const P = T.electricidad.protector;
+        res.tension = tension(c.id, "L_in", "N_in");
+        res.corriente = Math.abs(parte(c.id, "L"));
+        res.corte = p?.cortado ? p.causa : null;
+        res.reconexion = p?.causa === "reconectando" ? Math.ceil(p.espera) : 0;
+        const estadoTexto = res.corte
+          ? `${P.cortes[res.corte]}${res.corte === "reconectando" ? ` (${P.reconectaEn(res.reconexion)})` : ""}`
+          : P.normal;
+        res.medidas = [
+          medida(M.estado, estadoTexto),
+          medida(M.tensionEntrada, fmtTension(res.tension)),
+          medida(M.tensionSalida, fmtTension(tension(c.id, "L_out", "N_out"))),
+          medida(M.corriente, fmtCorriente(res.corriente)),
         ];
         break;
       }

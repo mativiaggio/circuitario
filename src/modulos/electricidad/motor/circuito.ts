@@ -111,7 +111,7 @@ export function construirCircuito(escena: Escena, estado: EstadoElectrico): Circ
     switch (c.tipo) {
       case "red": {
         const interno = siguiente++;
-        fuentesCircuito.push({ a: interno, b: 0, v: K.tensionRed });
+        fuentesCircuito.push({ a: interno, b: 0, v: num(c, "tension", K.tensionRed) });
         fuentes.push(c.id);
         agregar(interno, n(c, "L"), K.resistenciaFuente, parte("L"));
         agregar(0, n(c, "N"), K.resistenciaFuente, parte("N"));
@@ -121,6 +121,14 @@ export function construirCircuito(escena: Escena, estado: EstadoElectrico): Circ
       case "termomagnetico":
       case "diferencial": {
         if (proteccionCerrada(c, estado)) {
+          agregar(n(c, "L_in"), n(c, "L_out"), K.resistenciaPoloProteccion, parte("L"));
+          agregar(n(c, "N_in"), n(c, "N_out"), K.resistenciaPoloProteccion, parte("N"));
+        }
+        break;
+      }
+      case "protectorTension": {
+        // El relé une entrada y salida mientras no esté cortado.
+        if (!estado.protectores?.[c.id]?.cortado) {
           agregar(n(c, "L_in"), n(c, "L_out"), K.resistenciaPoloProteccion, parte("L"));
           agregar(n(c, "N_in"), n(c, "N_out"), K.resistenciaPoloProteccion, parte("N"));
         }

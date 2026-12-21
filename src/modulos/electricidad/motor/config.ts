@@ -2,6 +2,8 @@
 
 export const CONFIG_MOTOR = {
   tensionRed: 220, // V eficaces
+  /** Por debajo de esto, el protector de tensión se considera sin alimentación. */
+  tensionMinimaProtector: 50,
   resistenciaFuente: 0.2, // Ω en L y en N
   resistenciaPuestaATierra: 10, // Ω entre PE y la referencia
   resistividadCobre: 0.0175, // Ω·mm²/m
