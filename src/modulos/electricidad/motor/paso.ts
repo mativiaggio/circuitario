@@ -1,0 +1,294 @@
+// Ciclo de un paso de simulación (ERS 6.5).
+import type { Escena } from "../../../escena/tipos";
+import { T } from "../../../textos";
+import type { Medida } from "../../tipos";
+import { bool, construirCircuito, num, proteccionCerrada, type CircuitoConstruido } from "./circuito";
+import { CONFIG_MOTOR as K } from "./config";
+import {
+  corrienteDiferencial,
+  estadoProteccionInicial,
+  evaluarDiferencial,
+  evaluarTermomagnetico,
+  type CorrientesPolos,
+} from "./protecciones";
+import { resolverCircuito, type Solucion } from "./solver";
+import type {
+  EstadoElectrico,
+  EstadoProteccion,
+  ResultadoCable,
+  ResultadoComponente,
+  ResultadoElectrico,
+} from "./tipos";
+
+const M = T.electricidad.medidas;
+
+export function estadoInicial(escena: Escena): EstadoElectrico {
+  const protecciones: Record<string, EstadoProteccion> = {};
+  for (const c of escena.componentes) {
+    if (c.tipo === "termomagnetico" || c.tipo === "diferencial") protecciones[c.id] = estadoProteccionInicial();
+  }
+  return { tiempo: 0, protecciones };
+}
+
+interface Resuelto {
+  construido: CircuitoConstruido;
+  solucion: Solucion;
+  /** Corriente de cada resistencia, de a hacia b. */
+  corrientes: number[];
+  /** Corriente por "componente:parte". */
+  porParte: Map<string, number>;
+}
+
+function resolver(escena: Escena, estado: EstadoElectrico): Resuelto {
+  const construido = construirCircuito(escena, estado);
+  const solucion = resolverCircuito(construido.circuito);
+  const V = solucion.tensiones;
+  const corrientes = construido.circuito.resistencias.map(({ a, b, r }) => (V[a] - V[b]) / r);
+  const porParte = new Map<string, number>();
+  construido.etiquetas.forEach((e, i) => {
+    if (e.tipo === "componente") porParte.set(`${e.id}:${e.parte}`, corrientes[i]);
+  });
+  return { construido, solucion, corrientes, porParte };
+}
+
+function polos(r: Resuelto, id: string): CorrientesPolos {
+  return { L: r.porParte.get(`${id}:L`) ?? 0, N: r.porParte.get(`${id}:N`) ?? 0 };
+}
+
+export function paso(
+  escena: Escena,
+  estadoPrevio: EstadoElectrico,
+  dt: number,
+): { estado: EstadoElectrico; resultado: ResultadoElectrico } {
+  let estado: EstadoElectrico = {
+    tiempo: estadoPrevio.tiempo + dt,
+    protecciones: { ...estadoPrevio.protecciones },
+  };
+
+  let resuelto: Resuelto;
+  try {
+    resuelto = resolver(escena, estado);
+    for (let iter = 0; iter < K.maxIteracionesDisparo; iter++) {
+      // La integración térmica se hace una sola vez por paso.
+      const dtTermico = iter === 0 ? dt : 0;
+      let hayDisparos = false;
+      const protecciones = { ...estado.protecciones };
+      for (const c of escena.componentes) {
+        if (c.tipo !== "termomagnetico" && c.tipo !== "diferencial") continue;
+        const previo = protecciones[c.id] ?? estadoProteccionInicial();
+        let nuevo: EstadoProteccion;
+        if (c.tipo === "termomagnetico") {
+          nuevo = evaluarTermomagnetico(c, previo, polos(resuelto, c.id), proteccionCerrada(c, estado) ? dtTermico : 0);
+          if (!proteccionCerrada(c, estado) && !previo.disparado) {
+            // Abierto a mano: se enfría.
+            nuevo = { ...previo, energia: Math.max(0, previo.energia - dtTermico / K.termomagnetico.tiempoEnfriamiento) };
+          }
+        } else {
+          nuevo = evaluarDiferencial(previo, polos(resuelto, c.id));
+        }
+        if (nuevo.disparado && !previo.disparado) hayDisparos = true;
+        protecciones[c.id] = nuevo;
+      }
+      estado = { ...estado, protecciones };
+      if (!hayDisparos) break;
+      resuelto = resolver(escena, estado);
+    }
+  } catch {
+    return { estado, resultado: resultadoVacio(escena, estado, T.errores.motor) };
+  }
+
+  return { estado, resultado: armarResultado(escena, estado, resuelto) };
+}
+
+export function accion(estado: EstadoElectrico, componenteId: string, nombre: string): EstadoElectrico {
+  if (nombre === "rearmar") {
+    return { ...estado, protecciones: { ...estado.protecciones, [componenteId]: estadoProteccionInicial() } };
+  }
+  if (nombre === "test") {
+    return {
+      ...estado,
+      protecciones: { ...estado.protecciones, [componenteId]: { disparado: true, causa: "prueba", energia: 0 } },
+    };
+  }
+  return estado;
+}
+
+// ---------- Formato ----------
+
+export function fmtTension(v: number): string {
+  return `${Math.abs(v) < 0.05 ? "0" : v.toFixed(1).replace(".", ",")} V`;
+}
+
+export function fmtCorriente(i: number): string {
+  const a = Math.abs(i);
+  if (a < 1e-4) return "0 A";
+  if (a < 1) return `${(a * 1000).toFixed(1).replace(".", ",")} mA`;
+  return `${a.toFixed(2).replace(".", ",")} A`;
+}
+
+export function fmtPotencia(p: number): string {
+  return `${Math.abs(p) < 0.05 ? "0" : p.toFixed(1).replace(".", ",")} W`;
+}
+
+function medida(etiqueta: string, valor: string): Medida {
+  return { etiqueta, valor };
+}
+
+// ---------- Resultado ----------
+
+function resultadoVacio(escena: Escena, estado: EstadoElectrico, error: string | null): ResultadoElectrico {
+  const componentes: Record<string, ResultadoComponente> = {};
+  for (const c of escena.componentes) {
+    const p = estado.protecciones[c.id];
+    componentes[c.id] = {
+      medidas: [],
+      tension: 0,
+      corriente: 0,
+      potencia: 0,
+      brillo: 0,
+      encendida: false,
+      disparado: p?.disparado ?? false,
+      causa: p?.causa ?? null,
+      progresoTermico: p?.energia ?? 0,
+    };
+  }
+  const cables: Record<string, ResultadoCable> = {};
+  for (const cable of escena.cables) {
+    cables[cable.id] = { medidas: [], activo: false, corriente: 0, largo: 0, resistencia: 0 };
+  }
+  return { error, tiempo: estado.tiempo, componentes, cables };
+}
+
+function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): ResultadoElectrico {
+  const resultado = resultadoVacio(escena, estado, null);
+  const V = r.solucion.tensiones;
+  const tension = (id: string, a: string, b: string) => {
+    const na = r.construido.nodoDe(id, a);
+    const nb = r.construido.nodoDe(id, b);
+    return (na === undefined ? 0 : V[na]) - (nb === undefined ? 0 : V[nb]);
+  };
+  const parte = (id: string, p: string) => r.porParte.get(`${id}:${p}`) ?? 0;
+
+  for (const c of escena.componentes) {
+    const res = resultado.componentes[c.id];
+    switch (c.tipo) {
+      case "red": {
+        const k = r.construido.fuentes.indexOf(c.id);
+        res.tension = tension(c.id, "L", "N");
+        res.corriente = k >= 0 ? r.solucion.corrientesFuentes[k] : 0;
+        res.medidas = [
+          medida(`${M.tension} L–N`, fmtTension(res.tension)),
+          medida(`${M.tension} N–PE`, fmtTension(tension(c.id, "N", "PE"))),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+          medida(M.potencia, fmtPotencia(res.tension * res.corriente)),
+        ];
+        break;
+      }
+      case "termomagnetico":
+      case "diferencial": {
+        const p = polos(r, c.id);
+        res.tension = tension(c.id, "L_in", "N_in");
+        res.corriente = Math.abs(p.L);
+        const est = estado.protecciones[c.id];
+        const estadoTexto = est?.disparado
+          ? `${T.electricidad.disparado} (${T.electricidad.causas[est.causa ?? ""] ?? ""})`
+          : bool(c, "cerrado", true)
+            ? T.electricidad.cerrado
+            : T.electricidad.abierto;
+        res.medidas = [
+          medida(M.estado, estadoTexto),
+          medida(`${M.tension} entrada`, fmtTension(res.tension)),
+          medida(`${M.tension} salida`, fmtTension(tension(c.id, "L_out", "N_out"))),
+          medida(`${M.corriente} L`, fmtCorriente(p.L)),
+          medida(`${M.corriente} N`, fmtCorriente(p.N)),
+        ];
+        if (c.tipo === "termomagnetico") {
+          res.medidas.push(medida(M.termico, `${Math.round((est?.energia ?? 0) * 100)} %`));
+        } else {
+          res.corrienteDiferencial = corrienteDiferencial(p);
+          res.medidas.push(medida(M.diferencial, fmtCorriente(res.corrienteDiferencial)));
+        }
+        break;
+      }
+      case "lampara": {
+        const nominal = Math.max(1e-3, num(c, "potencia", 60));
+        res.tension = tension(c.id, "A", "B");
+        res.corriente = Math.abs(parte(c.id, "carga"));
+        res.potencia = (res.tension * res.tension) / ((K.tensionRed * K.tensionRed) / nominal);
+        res.brillo = Math.min(1, res.potencia / nominal);
+        res.encendida = res.potencia >= K.umbralEncendido * nominal;
+        res.medidas = [
+          medida(M.estado, res.encendida ? T.electricidad.encendida : T.electricidad.apagada),
+          medida(M.tension, fmtTension(res.tension)),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+          medida(M.potencia, fmtPotencia(res.potencia)),
+        ];
+        break;
+      }
+      case "llave1": {
+        res.tension = tension(c.id, "A", "B");
+        res.corriente = Math.abs(parte(c.id, "contacto"));
+        res.medidas = [
+          medida(M.estado, bool(c, "cerrada", false) ? T.electricidad.cerrada : T.electricidad.abierta),
+          medida(M.tension, fmtTension(res.tension)),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+        ];
+        break;
+      }
+      case "llaveCombinacion": {
+        const via = num(c, "posicion", 1) === 2 ? "2" : "1";
+        res.tension = tension(c.id, "C", via);
+        res.corriente = Math.abs(parte(c.id, "contacto"));
+        res.medidas = [
+          medida(M.estado, `C–${via}`),
+          medida(`${M.tension} C–1`, fmtTension(tension(c.id, "C", "1"))),
+          medida(`${M.tension} C–2`, fmtTension(tension(c.id, "C", "2"))),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+        ];
+        break;
+      }
+      case "toma": {
+        res.tension = tension(c.id, "L", "N");
+        const carga = parte(c.id, "carga");
+        const fuga = parte(c.id, "fuga");
+        res.corriente = Math.abs(carga + fuga);
+        res.potencia = Math.abs(res.tension * carga);
+        res.medidas = [
+          medida(M.estado, bool(c, "enchufado", true) ? T.electricidad.enchufado : T.electricidad.desenchufado),
+          medida(`${M.tension} L–N`, fmtTension(res.tension)),
+          medida(`${M.tension} L–PE`, fmtTension(tension(c.id, "L", "PE"))),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+          medida(M.potencia, fmtPotencia(res.potencia)),
+          medida(M.fuga, fmtCorriente(fuga)),
+        ];
+        break;
+      }
+      case "bornera": {
+        const n = r.construido.nodoDe(c.id, "1");
+        res.tension = n === undefined ? 0 : V[n];
+        res.medidas = [medida(`${M.tension} a tierra de referencia`, fmtTension(res.tension))];
+        break;
+      }
+    }
+  }
+
+  r.construido.etiquetas.forEach((e, i) => {
+    if (e.tipo !== "cable") return;
+    const corriente = Math.abs(r.corrientes[i]);
+    const largo = r.construido.largos.get(e.id) ?? 0;
+    const resistencia = r.construido.circuito.resistencias[i].r;
+    resultado.cables[e.id] = {
+      corriente,
+      largo,
+      resistencia,
+      activo: corriente > K.umbralCorrienteVisible,
+      medidas: [
+        medida(M.corriente, fmtCorriente(corriente)),
+        medida(M.largo, `${largo.toFixed(2).replace(".", ",")} m`),
+        medida(M.resistencia, `${(resistencia * 1000).toFixed(2).replace(".", ",")} mΩ`),
+      ],
+    };
+  });
+
+  return resultado;
+}

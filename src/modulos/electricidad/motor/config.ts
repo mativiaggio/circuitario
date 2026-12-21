@@ -1,0 +1,27 @@
+// Constantes físicas y de protecciones (ERS sección 6). Ajustables sin tocar la lógica.
+
+export const CONFIG_MOTOR = {
+  tensionRed: 220, // V eficaces
+  resistenciaFuente: 0.2, // Ω en L y en N
+  resistenciaPuestaATierra: 10, // Ω entre PE y la referencia
+  resistividadCobre: 0.0175, // Ω·mm²/m
+  largoMinimoCable: 0.1, // m
+  resistenciaPoloProteccion: 0.005, // Ω por polo de TM e ID cerrados
+  resistenciaLlave: 0.001, // Ω de una llave cerrada
+  gmin: 1e-9, // S de cada nodo a la referencia
+  umbralEncendido: 0.5, // fracción de la potencia nominal para considerar una lámpara encendida
+  umbralCorrienteVisible: 0.001, // A, para "Mostrar corriente"
+
+  termomagnetico: {
+    kMagnetico: { B: 5, C: 10 } as Record<string, number>,
+    umbralTermico: 1.13, // × In
+    constanteDisparo: 40, // s, en t_disp = C / ((I/In)² − 1)
+    tiempoEnfriamiento: 30, // s para enfriar de 1 a 0
+  },
+
+  diferencial: {
+    sensibilidad: 0.03, // A
+  },
+
+  maxIteracionesDisparo: 10,
+} as const;

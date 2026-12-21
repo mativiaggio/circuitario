@@ -1,0 +1,33 @@
+import { createContext, useContext } from "react";
+import type { Cable, Componente, ValorParametro } from "../escena/tipos";
+import type { DefinicionComponente, ResultadoBase } from "../modulos/tipos";
+import type { Edge, Node } from "@xyflow/react";
+
+export type NodoRF = Node<{ componente: Componente }, "componente">;
+export type CableRF = Edge<{ cable: Cable }, "cable">;
+
+export interface ContextoEditor {
+  definiciones: Record<string, DefinicionComponente>;
+  resultado: ResultadoBase;
+  mostrarCorriente: boolean;
+  cambiarParametros(componenteId: string, cambios: Record<string, ValorParametro>): void;
+  accion(componenteId: string, nombre: string): void;
+}
+
+export const Contexto = createContext<ContextoEditor | null>(null);
+
+export function useEditor(): ContextoEditor {
+  const c = useContext(Contexto);
+  if (!c) throw new Error("Falta el proveedor del editor");
+  return c;
+}
+
+export const COLOR_CABLE_HEX: Record<string, string> = {
+  marron: "#7c4a1e",
+  rojo: "#dc2626",
+  negro: "#111827",
+  celeste: "#38bdf8",
+  verdeAmarillo: "#16a34a",
+};
+
+export const GROSOR_CABLE: Record<number, number> = { 1: 2, 1.5: 2.5, 2.5: 3, 4: 3.75, 6: 4.5 };

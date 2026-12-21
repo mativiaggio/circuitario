@@ -1,0 +1,275 @@
+// Criterios de aceptación del motor (ERS sección 8).
+import { describe, expect, it } from "vitest";
+import { crearEscenaVacia } from "../../../escena/tipos";
+import { accion, estadoInicial, paso } from "./paso";
+import { Armador, Simulacion } from "./constructor.test-utils";
+
+/** Red → TM → ... dejando listo L_out/N_out del TM para colgar cargas. */
+function redConTM(a: Armador, parametrosTM = {}) {
+  const red = a.agregar("red", {}, "red");
+  const tm = a.agregar("termomagnetico", parametrosTM, "tm");
+  a.cable(`${red}.L`, `${tm}.L_in`).cable(`${red}.N`, `${tm}.N_in`);
+  return { red, tm };
+}
+
+describe("CA-01 lámpara con llave de un punto", () => {
+  const a = new Armador();
+  const { tm } = redConTM(a);
+  const llave = a.agregar("llave1", {}, "llave");
+  const lampara = a.agregar("lampara", { potencia: 60 }, "lampara");
+  a.cable(`${tm}.L_out`, `${llave}.A`).cable(`${llave}.B`, `${lampara}.A`).cable(`${lampara}.B`, `${tm}.N_out`);
+
+  it("llave cerrada: lámpara encendida, ≈ 0,27 A", () => {
+    a.parametro(llave, "cerrada", true);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.error).toBeNull();
+    expect(r.componentes[lampara].encendida).toBe(true);
+    expect(r.componentes[lampara].corriente).toBeCloseTo(60 / 220, 2);
+  });
+
+  it("llave abierta: apagada, 0 A", () => {
+    a.parametro(llave, "cerrada", false);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[lampara].encendida).toBe(false);
+    expect(r.componentes[lampara].corriente).toBeLessThan(1e-6);
+  });
+});
+
+describe("CA-02 circuito de combinación", () => {
+  const a = new Armador();
+  const red = a.agregar("red", {}, "red");
+  const l1 = a.agregar("llaveCombinacion", {}, "l1");
+  const l2 = a.agregar("llaveCombinacion", {}, "l2");
+  const lampara = a.agregar("lampara", {}, "lampara");
+  a.cable(`${red}.L`, `${l1}.C`)
+    .cable(`${l1}.1`, `${l2}.1`)
+    .cable(`${l1}.2`, `${l2}.2`)
+    .cable(`${l2}.C`, `${lampara}.A`)
+    .cable(`${lampara}.B`, `${red}.N`);
+
+  const casos: [number, number, boolean][] = [
+    [1, 1, true],
+    [1, 2, false],
+    [2, 1, false],
+    [2, 2, true],
+  ];
+  it.each(casos)("llave 1 en %i, llave 2 en %i → encendida = %s", (p1, p2, esperado) => {
+    a.parametro(l1, "posicion", p1).parametro(l2, "posicion", p2);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[lampara].encendida).toBe(esperado);
+  });
+});
+
+describe("CA-03 / CA-04 sobrecarga", () => {
+  it("CA-03: TM 16 A curva C con 4500 W dispara entre 20 s y 120 s por sobrecarga", () => {
+    const a = new Armador();
+    const { tm } = redConTM(a, { in: 16, curva: "C" });
+    const toma = a.agregar("toma", { potencia: 4500 });
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.N`);
+    const sim = new Simulacion(a.escena);
+    const t = sim.tiempoHastaDisparo(tm, 200);
+    expect(t).not.toBeNull();
+    expect(t!).toBeGreaterThan(20);
+    expect(t!).toBeLessThan(120);
+    expect(sim.estado.protecciones[tm].causa).toBe("sobrecarga");
+    expect(sim.resultado.componentes[tm].disparado).toBe(true);
+  });
+
+  it("CA-04: TM 16 A con 3000 W no dispara en 3600 s", () => {
+    const a = new Armador();
+    const { tm } = redConTM(a, { in: 16 });
+    const toma = a.agregar("toma", { potencia: 3000 });
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.N`);
+    const sim = new Simulacion(a.escena);
+    expect(sim.tiempoHastaDisparo(tm, 3600, 1)).toBeNull();
+  });
+
+  it("el TM acumula carga térmica y se enfría al bajar la corriente", () => {
+    const a = new Armador();
+    const { tm } = redConTM(a, { in: 16 });
+    const toma = a.agregar("toma", { potencia: 4500 }, "toma");
+    a.cable(`${tm}.L_out`, `${toma}.L`).cable(`${tm}.N_out`, `${toma}.N`);
+    const sim = new Simulacion(a.escena);
+    sim.correr(10);
+    const cargada = sim.estado.protecciones[tm].energia;
+    expect(cargada).toBeGreaterThan(0.05);
+    expect(sim.resultado.componentes[tm].progresoTermico).toBeCloseTo(cargada);
+    a.parametro(toma, "potencia", 1000);
+    sim.correr(10);
+    expect(sim.estado.protecciones[tm].energia).toBeLessThan(cargada);
+  });
+});
+
+describe("CA-05 / CA-10 cortocircuito", () => {
+  const a = new Armador();
+  const { tm } = redConTM(a);
+  a.cable(`${tm}.L_out`, `${tm}.N_out`);
+
+  it("CA-05: dispara en el primer paso por cortocircuito", () => {
+    const sim = new Simulacion(a.escena);
+    sim.correr(0.1);
+    expect(sim.estado.protecciones[tm].disparado).toBe(true);
+    expect(sim.estado.protecciones[tm].causa).toBe("cortocircuito");
+    // Tras el disparo se re-resuelve: ya no circula corriente.
+    expect(sim.resultado.componentes[tm].corriente).toBeLessThan(1e-6);
+  });
+
+  it("CA-10: rearmar sin quitar el cortocircuito vuelve a disparar", () => {
+    const sim = new Simulacion(a.escena);
+    sim.correr(0.1);
+    sim.estado = accion(sim.estado, tm, "rearmar");
+    expect(sim.estado.protecciones[tm].disparado).toBe(false);
+    sim.correr(0.1);
+    expect(sim.estado.protecciones[tm].disparado).toBe(true);
+  });
+
+  it("curva B dispara con menos corriente que la C", () => {
+    const b = new Armador();
+    const { tm: tmB } = redConTM(b, { in: 16, curva: "B" });
+    // 100 A aprox: ≥ 5·16 (B) pero < 10·16 (C)
+    const toma = b.agregar("toma", { potencia: 22000 });
+    b.cable(`${tmB}.L_out`, `${toma}.L`).cable(`${tmB}.N_out`, `${toma}.N`);
+    const simB = new Simulacion(b.escena);
+    simB.correr(0.1);
+    expect(simB.estado.protecciones[tmB].causa).toBe("cortocircuito");
+
+    b.parametro(tmB, "curva", "C");
+    const simC = new Simulacion(b.escena);
+    simC.correr(0.1);
+    expect(simC.estado.protecciones[tmB].causa).not.toBe("cortocircuito");
+  });
+});
+
+describe("CA-06 / CA-07 fuga a tierra", () => {
+  function escenaFuga(fugaMa: number) {
+    const a = new Armador();
+    const red = a.agregar("red", {}, "red");
+    const id = a.agregar("diferencial", {}, "id");
+    const tm = a.agregar("termomagnetico", {}, "tm");
+    const toma = a.agregar("toma", { potencia: 1000, fugaMa }, "toma");
+    a.cable(`${red}.L`, `${id}.L_in`)
+      .cable(`${red}.N`, `${id}.N_in`)
+      .cable(`${id}.L_out`, `${tm}.L_in`)
+      .cable(`${id}.N_out`, `${tm}.N_in`)
+      .cable(`${tm}.L_out`, `${toma}.L`)
+      .cable(`${tm}.N_out`, `${toma}.N`)
+      .cable(`${toma}.PE`, `${red}.PE`);
+    return { a, id, tm };
+  }
+
+  it("CA-06: fuga de 50 mA dispara el ID en el primer paso; el TM no", () => {
+    const { a, id, tm } = escenaFuga(50);
+    const sim = new Simulacion(a.escena);
+    sim.correr(0.1);
+    expect(sim.estado.protecciones[id].disparado).toBe(true);
+    expect(sim.estado.protecciones[id].causa).toBe("fugaATierra");
+    expect(sim.estado.protecciones[tm].disparado).toBe(false);
+  });
+
+  it("CA-07: fuga de 10 mA no dispara el ID", () => {
+    const { a, id } = escenaFuga(10);
+    const sim = new Simulacion(a.escena);
+    sim.correr(5);
+    expect(sim.estado.protecciones[id].disparado).toBe(false);
+    expect(sim.resultado.componentes[id].corrienteDiferencial).toBeGreaterThan(0.005);
+  });
+
+  it("botón Test dispara el ID con causa prueba y rearmar lo vuelve a cerrar", () => {
+    const { a, id } = escenaFuga(0);
+    const sim = new Simulacion(a.escena);
+    sim.estado = accion(sim.estado, id, "test");
+    sim.correr(0.1);
+    expect(sim.estado.protecciones[id]).toMatchObject({ disparado: true, causa: "prueba" });
+    sim.estado = accion(sim.estado, id, "rearmar");
+    sim.correr(0.1);
+    expect(sim.estado.protecciones[id].disparado).toBe(false);
+  });
+});
+
+describe("CA-08 / CA-09 escenas incompletas", () => {
+  it("CA-08: lámpara con un solo borne conectado a L queda apagada sin error", () => {
+    const a = new Armador();
+    const red = a.agregar("red");
+    const lampara = a.agregar("lampara");
+    a.cable(`${red}.L`, `${lampara}.A`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.error).toBeNull();
+    expect(r.componentes[lampara].encendida).toBe(false);
+    expect(r.componentes[lampara].corriente).toBeLessThan(1e-6);
+  });
+
+  it("CA-09: escena vacía", () => {
+    const escena = crearEscenaVacia();
+    const r = paso(escena, estadoInicial(escena), 0.1).resultado;
+    expect(r.error).toBeNull();
+    expect(r.componentes).toEqual({});
+    expect(r.cables).toEqual({});
+  });
+
+  it("CA-09: componentes sin cables, todo en 0", () => {
+    const a = new Armador();
+    for (const t of ["red", "termomagnetico", "diferencial", "lampara", "llave1", "llaveCombinacion", "toma", "bornera"]) {
+      a.agregar(t);
+    }
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.error).toBeNull();
+    for (const c of a.escena.componentes) {
+      if (c.tipo === "red") continue; // la red tiene 220 V en vacío
+      expect(Math.abs(r.componentes[c.id].corriente)).toBeLessThan(1e-6);
+      expect(Math.abs(r.componentes[c.id].tension)).toBeLessThan(1e-3);
+    }
+  });
+});
+
+describe("otros elementos", () => {
+  it("la bornera une sus cuatro bornes", () => {
+    const a = new Armador();
+    const red = a.agregar("red");
+    const b = a.agregar("bornera");
+    const lampara = a.agregar("lampara");
+    a.cable(`${red}.L`, `${b}.1`).cable(`${b}.4`, `${lampara}.A`).cable(`${lampara}.B`, `${red}.N`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[lampara].encendida).toBe(true);
+    expect(r.componentes[b].tension).toBeGreaterThan(200);
+  });
+
+  it("toma desenchufada no consume", () => {
+    const a = new Armador();
+    const red = a.agregar("red");
+    const toma = a.agregar("toma", { enchufado: false, potencia: 2000 });
+    a.cable(`${red}.L`, `${toma}.L`).cable(`${red}.N`, `${toma}.N`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[toma].corriente).toBeLessThan(1e-6);
+  });
+
+  it("TM abierto a mano no deja pasar corriente", () => {
+    const a = new Armador();
+    const { tm } = redConTM(a, { cerrado: false });
+    const lampara = a.agregar("lampara");
+    a.cable(`${tm}.L_out`, `${lampara}.A`).cable(`${lampara}.B`, `${tm}.N_out`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[lampara].encendida).toBe(false);
+  });
+
+  it("los cables muestran su corriente y marcan activo sobre 1 mA", () => {
+    const a = new Armador();
+    const red = a.agregar("red");
+    const lampara = a.agregar("lampara", { potencia: 100 });
+    a.cable(`${red}.L`, `${lampara}.A`).cable(`${lampara}.B`, `${red}.N`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.cables.cable1.corriente).toBeCloseTo(100 / 220, 2);
+    expect(r.cables.cable1.activo).toBe(true);
+    expect(r.cables.cable1.medidas.length).toBeGreaterThan(0);
+  });
+
+  it("una lámpara con media tensión recibe 1/4 de potencia y queda apagada", () => {
+    const a = new Armador();
+    const red = a.agregar("red");
+    const l1 = a.agregar("lampara", { potencia: 60 });
+    const l2 = a.agregar("lampara", { potencia: 60 });
+    a.cable(`${red}.L`, `${l1}.A`).cable(`${l1}.B`, `${l2}.A`).cable(`${l2}.B`, `${red}.N`);
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes[l1].brillo).toBeCloseTo(0.25, 1);
+    expect(r.componentes[l1].encendida).toBe(false);
+  });
+});

@@ -1,0 +1,127 @@
+:root {
+  --fondo: #f1f5f9;
+  --superficie: #ffffff;
+  --borde: #d6dde6;
+  --texto: #0f172a;
+  --texto-suave: #64748b;
+  --acento: #2563eb;
+  --fase: #7c4a1e;
+  --neutro: #38bdf8;
+  --tierra: #16a34a;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+
+.app { display: flex; flex-direction: column; height: 100%; min-width: 1000px; }
+
+/* Barra superior */
+.barra {
+  display: flex; align-items: center; gap: 18px; padding: 8px 14px;
+  background: var(--superficie); border-bottom: 1px solid var(--borde);
+}
+.marca { display: flex; flex-direction: column; margin-right: 8px; }
+.marca strong { font-size: 16px; letter-spacing: .2px; }
+.marca span { font-size: 11px; color: var(--texto-suave); }
+.grupo { display: flex; align-items: center; gap: 6px; padding-left: 14px; border-left: 1px solid var(--borde); }
+.selector { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.tiempo { font: 13px ui-monospace, monospace; color: var(--texto-suave); min-width: 90px; }
+
+.boton {
+  font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--borde); background: var(--superficie); color: var(--texto);
+}
+.boton:hover:not(:disabled) { border-color: #94a3b8; background: #f8fafc; }
+.boton:disabled { opacity: .45; cursor: default; }
+.boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.boton.peligro { color: #b91c1c; margin-top: 12px; }
+
+.aviso {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 14px; background: #fef3c7; border-bottom: 1px solid #fcd34d; font-size: 13px;
+}
+
+/* Cuerpo: paleta, lienzo, panel */
+.cuerpo { flex: 1; display: grid; grid-template-columns: 190px 1fr 260px; min-height: 0; }
+.paleta, .panel { background: var(--superficie); overflow-y: auto; padding: 12px; }
+.paleta { border-right: 1px solid var(--borde); }
+.panel { border-left: 1px solid var(--borde); }
+.paleta h2, .panel h2 { font-size: 14px; margin: 0 0 10px; }
+.panel h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-suave); margin: 16px 0 6px; }
+.paleta ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.paleta-item {
+  width: 100%; display: flex; align-items: center; gap: 8px; text-align: left;
+  font: inherit; font-size: 13px; padding: 7px 8px; border-radius: 6px; cursor: grab;
+  border: 1px solid transparent; background: transparent; color: var(--texto);
+}
+.paleta-item:hover { background: #f1f5f9; border-color: var(--borde); }
+.paleta-item:focus-visible { outline: 2px solid var(--acento); }
+.paleta-icono { width: 14px; height: 14px; border-radius: 3px; background: #cbd5e1; flex: none; }
+.icono-red { background: #b45309; }
+.icono-termomagnetico, .icono-diferencial { background: #15803d; }
+.icono-diferencial { background: #facc15; }
+.icono-lampara { background: #fbbf24; border-radius: 50%; }
+.icono-llave1, .icono-llaveCombinacion { background: #e2e8f0; border: 1px solid #94a3b8; }
+.icono-toma { background: #f8fafc; border: 1px solid #64748b; }
+.icono-bornera { background: #6b7280; }
+.ayuda, .suave { font-size: 12px; color: var(--texto-suave); line-height: 1.45; }
+.ayuda { margin-top: 14px; }
+
+.lienzo { position: relative; min-width: 0; background: #f8fafc; }
+.lienzo .react-flow { color-scheme: light; }
+
+/* Panel */
+.medidas { margin: 0; display: flex; flex-direction: column; gap: 2px; }
+.medidas > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed #e2e8f0; }
+.medidas dt { color: var(--texto-suave); }
+.medidas dd { margin: 0; font-family: ui-monospace, monospace; text-align: right; }
+.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 10px; }
+.campo select, .campo input[type="number"] { font: inherit; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 5px; }
+.campo-numero { display: flex; gap: 8px; align-items: center; }
+.campo-numero input[type="range"] { flex: 1; }
+.campo-numero input[type="number"] { width: 74px; }
+
+/* Nodos */
+.nodo {
+  position: relative; background: var(--superficie); border: 1px solid #94a3b8; border-radius: 8px;
+  padding: 8px 14px; min-width: 90px; box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+}
+.nodo.con-arriba { padding-top: 24px; }
+.nodo.con-abajo { padding-bottom: 24px; }
+.nodo.seleccionado { border-color: var(--acento); box-shadow: 0 0 0 3px rgba(37, 99, 235, .25); }
+.nodo-titulo {
+  font-size: 10px; color: var(--texto-suave); text-align: center; margin-bottom: 6px;
+  max-width: 120px; margin-inline: auto; line-height: 1.2; pointer-events: none;
+}
+.nodo-cuerpo { display: flex; justify-content: center; }
+.nodo-lampara, .nodo-llave1, .nodo-llaveCombinacion { padding-inline: 20px; }
+.nodo-bornera { padding-inline: 8px; min-width: 70px; }
+
+/* Bornes */
+.react-flow__handle.borne {
+  width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; border: 2px solid #475569;
+}
+.react-flow__handle.borne:hover { transform: translate(-50%, -50%) scale(1.3); }
+.react-flow__handle-left.borne:hover, .react-flow__handle-right.borne:hover { transform: translate(0, -50%) scale(1.3); }
+.react-flow__handle.borne.borne-fase { border-color: var(--fase); }
+.react-flow__handle.borne.borne-neutro { border-color: var(--neutro); }
+.react-flow__handle.borne.borne-tierra { border-color: var(--tierra); background: #fde047; }
+.react-flow__handle.connectingto, .react-flow__handle.valid { background: var(--acento); }
+.borne-etiqueta {
+  position: absolute; font: 600 9px/1 ui-monospace, monospace; color: #334155; pointer-events: none; white-space: nowrap;
+}
+.borne-etiqueta-arriba { top: 12px; left: 50%; transform: translateX(-50%); }
+.borne-etiqueta-abajo { bottom: 12px; left: 50%; transform: translateX(-50%); }
+.borne-etiqueta-izquierda { left: 12px; top: 50%; transform: translateY(-50%); }
+.borne-etiqueta-derecha { right: 12px; top: 50%; transform: translateY(-50%); }
+
+/* Cables */
+.cable-corriente {
+  stroke: rgba(255, 255, 255, .85); stroke-dasharray: 3 9; animation: corriente .6s linear infinite;
+}
+@keyframes corriente { to { stroke-dashoffset: -12; } }
+@media (prefers-reduced-motion: reduce) { .cable-corriente { animation: none; stroke: rgba(250, 204, 21, .9); } }

@@ -1,0 +1,397 @@
+// Editor genérico: lienzo, paleta, panel, deshacer y guardado. No sabe nada de electricidad.
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import {
+  Background,
+  ConnectionMode,
+  Controls,
+  ReactFlow,
+  useReactFlow,
+  type Connection,
+  type OnDelete,
+  type OnEdgesChange,
+  type OnNodeDrag,
+  type OnNodesChange,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
+import { crearEscenaVacia, nuevoId } from "../escena/tipos";
+import type { DefinicionComponente, Modulo } from "../modulos/tipos";
+import { T } from "../textos";
+import { CableEdge } from "./CableEdge";
+import { Contexto, type CableRF, type ContextoEditor, type NodoRF } from "./contexto";
+import { cargarGuardada, exportarArchivo, guardar, leerArchivo } from "./guardado";
+import { useHistorial } from "./historial";
+import { NodoComponente } from "./NodoComponente";
+import { Paleta, TIPO_ARRASTRE } from "./Paleta";
+import { Panel } from "./Panel";
+import { useSimulacion } from "./simulacion";
+import "./editor.css";
+
+const tiposNodo = { componente: NodoComponente };
+const tiposCable = { cable: CableEdge };
+const VELOCIDADES = [1, 5, 20];
+
+function mismoCable(c: Cable, conn: Connection): boolean {
+  const a = { componenteId: conn.source, borne: conn.sourceHandle ?? "" };
+  const b = { componenteId: conn.target, borne: conn.targetHandle ?? "" };
+  const igual = (x: Cable["desde"], y: typeof a) => x.componenteId === y.componenteId && x.borne === y.borne;
+  return (igual(c.desde, a) && igual(c.hasta, b)) || (igual(c.desde, b) && igual(c.hasta, a));
+}
+
+export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
+  const flow = useReactFlow<NodoRF, CableRF>();
+  const [carga] = useState(cargarGuardada);
+  const [aviso, setAviso] = useState<string | null>(carga.aviso);
+  const historial = useHistorial(() => carga.escena);
+  const { escena, aplicar } = historial;
+
+  const [pausado, setPausado] = useState(false);
+  const [velocidad, setVelocidad] = useState(1);
+  const [mostrarCorriente, setMostrarCorriente] = useState(true);
+  const sim = useSimulacion(modulo, escena, { pausado, velocidad });
+
+  const definiciones = useMemo(
+    () => Object.fromEntries(modulo.componentes.map((d) => [d.tipo, d as DefinicionComponente])),
+    [modulo],
+  );
+
+  // ---------- Estado de React Flow sincronizado con la escena ----------
+  const [nodes, setNodes] = useState<NodoRF[]>([]);
+  const [edges, setEdges] = useState<CableRF[]>([]);
+
+  useEffect(() => {
+    setNodes((previos) => {
+      const porId = new Map(previos.map((n) => [n.id, n]));
+      return escena.componentes.map((c) => {
+        const previo = porId.get(c.id);
+        return {
+          ...previo,
+          id: c.id,
+          type: "componente" as const,
+          position: previo?.dragging ? previo.position : { x: c.x, y: c.y },
+          data: { componente: c },
+        };
+      });
+    });
+    setEdges((previos) => {
+      const seleccionados = new Set(previos.filter((e) => e.selected).map((e) => e.id));
+      return escena.cables.map((c) => ({
+        id: c.id,
+        type: "cable" as const,
+        source: c.desde.componenteId,
+        sourceHandle: c.desde.borne,
+        target: c.hasta.componenteId,
+        targetHandle: c.hasta.borne,
+        selected: seleccionados.has(c.id),
+        data: { cable: c },
+      }));
+    });
+  }, [escena]);
+
+  // Guardado automático (RF-50).
+  useEffect(() => guardar(escena), [escena]);
+
+  const onNodesChange: OnNodesChange<NodoRF> = useCallback((cambios) => setNodes((n) => cambios.applyTo(n)), []);
+  const onEdgesChange: OnEdgesChange<CableRF> = useCallback((cambios) => setEdges((e) => cambios.applyTo(e)), []);
+
+  const onNodeDragStop: OnNodeDrag<NodoRF> = useCallback(
+    (_e, _nodo, arrastrados) => {
+      const pos = new Map(arrastrados.map((n) => [n.id, n.position]));
+      aplicar((e) => {
+        const cambia = e.componentes.some((c) => {
+          const p = pos.get(c.id);
+          return p && (Math.round(p.x) !== c.x || Math.round(p.y) !== c.y);
+        });
+        if (!cambia) return e;
+        return {
+          ...e,
+          componentes: e.componentes.map((c) => {
+            const p = pos.get(c.id);
+            return p ? { ...c, x: Math.round(p.x), y: Math.round(p.y) } : c;
+          }),
+        };
+      });
+    },
+    [aplicar],
+  );
+
+  const borrarIds = useCallback(
+    (componentes: Set<string>, cables: Set<string>) => {
+      if (componentes.size === 0 && cables.size === 0) return;
+      aplicar((e) => ({
+        ...e,
+        componentes: e.componentes.filter((c) => !componentes.has(c.id)),
+        cables: e.cables.filter(
+          (c) => !cables.has(c.id) && !componentes.has(c.desde.componenteId) && !componentes.has(c.hasta.componenteId),
+        ),
+      }));
+    },
+    [aplicar],
+  );
+
+  const onDelete: OnDelete<NodoRF, CableRF> = useCallback(
+    ({ nodes: n, edges: c }) => borrarIds(new Set(n.map((x) => x.id)), new Set(c.map((x) => x.id))),
+    [borrarIds],
+  );
+
+  const isValidConnection = useCallback(
+    (conn: Connection | CableRF) => {
+      const c: Connection = {
+        source: conn.source,
+        target: conn.target,
+        sourceHandle: conn.sourceHandle ?? null,
+        targetHandle: conn.targetHandle ?? null,
+      };
+      if (c.source === c.target && c.sourceHandle === c.targetHandle) return false;
+      return !escena.cables.some((x) => mismoCable(x, c));
+    },
+    [escena.cables],
+  );
+
+  const onConnect = useCallback(
+    (conn: Connection) => {
+      if (!conn.sourceHandle || !conn.targetHandle || !isValidConnection(conn)) return;
+      const cable: Cable = {
+        id: nuevoId("cable"),
+        desde: { componenteId: conn.source, borne: conn.sourceHandle },
+        hasta: { componenteId: conn.target, borne: conn.targetHandle },
+        color: "marron",
+        seccionMm2: 2.5,
+      };
+      aplicar((e) => ({ ...e, cables: [...e.cables, cable] }));
+    },
+    [aplicar, isValidConnection],
+  );
+
+  // ---------- Agregar componentes ----------
+  const agregarEn = useCallback(
+    (tipo: string, x: number, y: number) => {
+      const def = definiciones[tipo];
+      if (!def) return;
+      const c: Componente = {
+        id: nuevoId(tipo),
+        tipo,
+        x: Math.round(x),
+        y: Math.round(y),
+        parametros: { ...def.parametrosPorDefecto },
+      };
+      aplicar((e) => ({ ...e, componentes: [...e.componentes, c] }));
+    },
+    [aplicar, definiciones],
+  );
+
+  const lienzoRef = useRef<HTMLDivElement>(null);
+  const onDrop = (e: DragEvent) => {
+    const tipo = e.dataTransfer.getData(TIPO_ARRASTRE);
+    if (!tipo) return;
+    e.preventDefault();
+    const p = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
+    agregarEn(tipo, p.x - 40, p.y - 30);
+  };
+  const agregarAlCentro = (tipo: string) => {
+    const r = lienzoRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const p = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    const desfase = (escena.componentes.length % 5) * 20;
+    agregarEn(tipo, p.x - 40 + desfase, p.y - 30 + desfase);
+  };
+
+  // ---------- Cambios desde vistas y panel ----------
+  const cambiarParametros = useCallback(
+    (id: string, cambios: Record<string, ValorParametro>, campo?: string) =>
+      aplicar(
+        (e) => ({
+          ...e,
+          componentes: e.componentes.map((c) => (c.id === id ? { ...c, parametros: { ...c.parametros, ...cambios } } : c)),
+        }),
+        campo ? `param:${id}:${campo}` : undefined,
+      ),
+    [aplicar],
+  );
+
+  const cambiarCable = useCallback(
+    (id: string, cambios: Partial<Pick<Cable, "color" | "seccionMm2">>) =>
+      aplicar((e) => ({ ...e, cables: e.cables.map((c) => (c.id === id ? { ...c, ...cambios } : c)) })),
+    [aplicar],
+  );
+
+  const cambiarEscala = useCallback(
+    (v: number) => aplicar((e) => ({ ...e, config: { ...e.config, escalaMetrosPorPx: v } }), "escala"),
+    [aplicar],
+  );
+
+  // ---------- Selección ----------
+  const nodoSel = nodes.find((n) => n.selected);
+  const cableSel = nodoSel ? undefined : edges.find((e) => e.selected);
+  const componenteSel = nodoSel ? (escena.componentes.find((c) => c.id === nodoSel.id) ?? null) : null;
+  const cableEscenaSel = cableSel ? (escena.cables.find((c) => c.id === cableSel.id) ?? null) : null;
+
+  const borrarSeleccion = () =>
+    borrarIds(
+      new Set(nodes.filter((n) => n.selected).map((n) => n.id)),
+      new Set(edges.filter((e) => e.selected).map((e) => e.id)),
+    );
+
+  // ---------- Atajos de teclado (RF-07) ----------
+  const { deshacer, rehacer } = historial;
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        deshacer();
+      } else if (k === "y" || (k === "z" && e.shiftKey)) {
+        e.preventDefault();
+        rehacer();
+      }
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [deshacer, rehacer]);
+
+  // ---------- Archivo ----------
+  const inputArchivo = useRef<HTMLInputElement>(null);
+  const reemplazarEscena = (nueva: Escena) => {
+    sim.reiniciar(nueva);
+    aplicar(() => nueva);
+    setTimeout(() => flow.fitView({ padding: 0.2, maxZoom: 1 }), 50);
+  };
+  const nuevaEscena = () => {
+    if (escena.componentes.length > 0 && !window.confirm(T.confirmarNueva)) return;
+    reemplazarEscena(crearEscenaVacia());
+  };
+  const importar = async (archivo: File | undefined) => {
+    if (!archivo) return;
+    const r = await leerArchivo(archivo);
+    if (r.ok) {
+      reemplazarEscena(r.escena);
+      setAviso(null);
+    } else {
+      setAviso(`${T.errores.importar}: ${r.error}`);
+    }
+    if (inputArchivo.current) inputArchivo.current.value = "";
+  };
+
+  const contexto: ContextoEditor = {
+    definiciones,
+    resultado: sim.resultado,
+    mostrarCorriente,
+    cambiarParametros,
+    accion: sim.accion,
+  };
+
+  return (
+    <Contexto.Provider value={contexto}>
+      <div className="app">
+        <header className="barra">
+          <div className="marca">
+            <strong>{T.app.titulo}</strong>
+            <span>{T.app.subtitulo}</span>
+          </div>
+          <div className="grupo">
+            <button type="button" className="boton" onClick={nuevaEscena}>
+              {T.barra.nueva}
+            </button>
+            <button type="button" className="boton" onClick={() => exportarArchivo(escena)}>
+              {T.barra.exportar}
+            </button>
+            <button type="button" className="boton" onClick={() => inputArchivo.current?.click()}>
+              {T.barra.importar}
+            </button>
+            <input
+              ref={inputArchivo}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              onChange={(e) => importar(e.target.files?.[0])}
+            />
+          </div>
+          <div className="grupo">
+            <button type="button" className="boton" onClick={deshacer} disabled={!historial.puedeDeshacer} title="Ctrl+Z">
+              {T.barra.deshacer}
+            </button>
+            <button type="button" className="boton" onClick={rehacer} disabled={!historial.puedeRehacer} title="Ctrl+Y">
+              {T.barra.rehacer}
+            </button>
+          </div>
+          <div className="grupo">
+            <button type="button" className="boton" onClick={() => setPausado((p) => !p)} aria-pressed={pausado}>
+              {pausado ? `▶ ${T.barra.reanudar}` : `❚❚ ${T.barra.pausa}`}
+            </button>
+            <label className="selector">
+              {T.barra.velocidad}
+              <select value={velocidad} onChange={(e) => setVelocidad(Number(e.target.value))}>
+                {VELOCIDADES.map((v) => (
+                  <option key={v} value={v}>
+                    ×{v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="tiempo" title={T.barra.tiempo}>
+              t = {sim.resultado.tiempo.toFixed(1).replace(".", ",")} s
+            </span>
+            <label className="selector">
+              <input type="checkbox" checked={mostrarCorriente} onChange={(e) => setMostrarCorriente(e.target.checked)} />
+              {T.barra.mostrarCorriente}
+            </label>
+          </div>
+        </header>
+
+        {(aviso || sim.resultado.error) && (
+          <div className="aviso" role="alert">
+            <span>{aviso ?? sim.resultado.error}</span>
+            {aviso && (
+              <button type="button" className="boton" onClick={() => setAviso(null)} aria-label="Cerrar aviso">
+                ✕
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="cuerpo">
+          <Paleta componentes={modulo.componentes as DefinicionComponente[]} agregar={agregarAlCentro} />
+          <main className="lienzo" ref={lienzoRef} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+            <ReactFlow<NodoRF, CableRF>
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={tiposNodo}
+              edgeTypes={tiposCable}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onNodeDragStop={onNodeDragStop}
+              onDelete={onDelete}
+              onConnect={onConnect}
+              isValidConnection={isValidConnection}
+              connectionMode={ConnectionMode.Loose}
+              deleteKeyCode={["Delete"]}
+              connectionRadius={24}
+              fitView
+              fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
+              minZoom={0.2}
+              maxZoom={3}
+              proOptions={{ hideAttribution: false }}
+            >
+              <Background gap={20} />
+              <Controls showInteractive={false} />
+            </ReactFlow>
+          </main>
+          <Panel
+            escena={escena}
+            definiciones={definiciones}
+            resultado={sim.resultado}
+            componente={componenteSel}
+            cable={cableEscenaSel}
+            cambiarParametros={cambiarParametros}
+            cambiarCable={cambiarCable}
+            cambiarEscala={cambiarEscala}
+            borrar={borrarSeleccion}
+          />
+        </div>
+      </div>
+    </Contexto.Provider>
+  );
+}

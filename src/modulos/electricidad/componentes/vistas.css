@@ -1,0 +1,85 @@
+/* Vistas de los componentes de electricidad. Solo HTML y CSS. */
+
+.v-sub { font-size: 11px; color: var(--texto-suave); text-align: center; margin-top: 4px; }
+
+/* Red */
+.v-red { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 10px; }
+.v-red-onda { font-size: 26px; line-height: 1; color: #b45309; }
+.v-red-texto { font-size: 11px; color: var(--texto-suave); }
+
+/* Módulos de riel DIN (TM e ID) */
+.v-modulo { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; }
+.v-modulo-id { min-width: 92px; }
+.v-modulo-rotulo { font: 600 12px/1 ui-monospace, monospace; color: #334155; letter-spacing: .5px; }
+.v-fila { display: flex; gap: 8px; align-items: center; }
+
+.v-palanca {
+  width: 26px; height: 40px; border-radius: 4px; border: 1px solid #94a3b8;
+  background: #e2e8f0; position: relative; cursor: pointer; padding: 0;
+}
+.v-palanca-mango {
+  position: absolute; left: 2px; right: 2px; height: 18px; border-radius: 3px;
+  background: #1e293b; color: #fff; font: 700 11px/18px ui-monospace, monospace; text-align: center;
+  transition: top .15s ease;
+}
+.v-palanca.arriba .v-palanca-mango { top: 2px; background: #15803d; }
+.v-palanca.abajo .v-palanca-mango { top: 18px; }
+.v-palanca.disparada { border-color: #dc2626; background: #fee2e2; }
+.v-palanca.disparada .v-palanca-mango { background: #dc2626; }
+.v-palanca:focus-visible, .v-test:focus-visible, .v-tecla:focus-visible, .v-toma-cara:focus-visible {
+  outline: 2px solid #2563eb; outline-offset: 2px;
+}
+
+.v-test {
+  width: 22px; height: 22px; border-radius: 50%; border: 1px solid #a16207;
+  background: #fde047; font: 700 11px/1 ui-monospace, monospace; cursor: pointer; padding: 0;
+}
+
+.v-progreso { width: 56px; height: 5px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+.v-progreso > div { height: 100%; background: linear-gradient(90deg, #f59e0b, #dc2626); }
+
+.v-disparo {
+  font-size: 10px; font-weight: 600; color: #b91c1c; background: #fee2e2;
+  border-radius: 3px; padding: 1px 4px; white-space: nowrap;
+}
+
+/* Lámpara */
+.v-lampara { display: flex; flex-direction: column; align-items: center; padding: 0 6px; }
+.v-bulbo {
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid #a8a29e;
+  transition: background .15s, box-shadow .15s;
+}
+.v-bulbo.encendida { border-color: #f59e0b; }
+
+/* Llaves */
+.v-placa {
+  width: 48px; height: 56px; border-radius: 6px; background: #f8fafc;
+  border: 1px solid #cbd5e1; display: flex; align-items: center; justify-content: center;
+}
+.v-placa-comb { width: 56px; }
+.v-tecla {
+  width: 30px; height: 40px; border-radius: 4px; border: 1px solid #94a3b8; cursor: pointer;
+  background: linear-gradient(#fff, #e2e8f0); font: 700 11px ui-monospace, monospace; color: #475569; padding: 0;
+}
+.v-placa-comb .v-tecla { width: 40px; }
+.v-tecla.on { background: linear-gradient(#e2e8f0, #fff); color: #15803d; box-shadow: inset 0 2px 4px rgba(0,0,0,.15); }
+
+/* Toma */
+.v-toma { display: flex; flex-direction: column; align-items: center; }
+.v-toma-cara {
+  width: 52px; height: 52px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc;
+  position: relative; cursor: pointer; padding: 0;
+}
+.v-agujero { position: absolute; width: 5px; height: 12px; border-radius: 2px; background: #334155; top: 12px; }
+.v-agujero.a1 { left: 13px; transform: rotate(30deg); }
+.v-agujero.a2 { right: 13px; transform: rotate(-30deg); }
+.v-agujero.tierra { left: 23px; top: 30px; height: 10px; }
+.v-ficha {
+  position: absolute; inset: 6px; border-radius: 6px; background: rgba(30, 41, 59, .85);
+  box-shadow: 0 2px 4px rgba(0,0,0,.3);
+}
+.v-fuga { color: #b91c1c; }
+
+/* Bornera */
+.v-bornera { display: flex; gap: 6px; padding: 4px 6px; background: #e5e7eb; border-radius: 4px; }
+.v-bornera span { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(#9ca3af, #4b5563); }
