@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { crearEscenaVacia, type Escena } from "../escena/tipos";
+import type { DefinicionComponente } from "../modulos/tipos";
+import {
+  ajustarPunta,
+  borneParaDibujar,
+  conectarPunta,
+  contarSueltas,
+  necesitaBorneEntrada,
+  puntasDe,
+  usaInterior,
+} from "./conexionDetallada";
+
+const base = {
+  parametrosPorDefecto: {},
+  editorParametros: [],
+  descripcion: { queEs: "", queHace: "", comoSeUsa: "" },
+  Vista: () => null,
+};
+const conInterior: DefinicionComponente = {
+  ...base,
+  tipo: "toma",
+  nombre: "Toma",
+  bornes: [
+    { id: "L", etiqueta: "L", lado: "arriba" },
+    { id: "N", etiqueta: "N", lado: "arriba" },
+  ],
+  Interior: () => null,
+};
+const sinInterior: DefinicionComponente = {
+  ...base,
+  tipo: "tm",
+  nombre: "TM",
+  bornes: [{ id: "L_out", etiqueta: "L", lado: "abajo" }],
+};
+const defs = { toma: conInterior, tm: sinInterior };
+
+function escena(): Escena {
+  const e = crearEscenaVacia();
+  e.componentes.push(
+    { id: "t", tipo: "toma", x: 0, y: 0, parametros: {} },
+    { id: "p", tipo: "tm", x: 0, y: 0, parametros: {} },
+  );
+  e.cables.push(
+    { id: "c1", desde: { componenteId: "p", borne: "L_out" }, hasta: { componenteId: "t", borne: "entrada" }, color: "marron", seccionMm2: 2.5 },
+    { id: "c2", desde: { componenteId: "t", borne: "L" }, hasta: { componenteId: "t", borne: "entrada" }, color: "rojo", seccionMm2: 2.5 },
+  );
+  return e;
+}
+
+describe("conexión detallada", () => {
+  it("usaInterior depende de la definición y del modo de la escena", () => {
+    const e = escena();
+    expect(usaInterior(conInterior, e)).toBe(true);
+    expect(usaInterior(sinInterior, e)).toBe(false);
+    expect(usaInterior(conInterior, { ...e, config: { ...e.config, conexionDetallada: false } })).toBe(false);
+  });
+
+  it("borneParaDibujar lleva los bornes internos a la entrada", () => {
+    const e = escena();
+    expect(borneParaDibujar(conInterior, e, "L")).toBe("entrada");
+    expect(borneParaDibujar(sinInterior, e, "L_out")).toBe("L_out");
+  });
+
+  it("conectarPunta deja el tornillo flojo sin mutar la escena", () => {
+    const e = escena();
+    const nueva = conectarPunta(e, "c1", "hasta", "N");
+    expect(nueva.cables[0].hasta).toEqual({ componenteId: "t", borne: "N", flojo: true });
+    expect(e.cables[0].hasta.borne).toBe("entrada");
+  });
+
+  it("conectarPunta a la entrada saca el ajuste", () => {
+    const e = conectarPunta(escena(), "c1", "hasta", "N");
+    expect(conectarPunta(e, "c1", "hasta", "entrada").cables[0].hasta).toEqual({ componenteId: "t", borne: "entrada" });
+  });
+
+  it("ajustarPunta aprieta y afloja", () => {
+    const e = conectarPunta(escena(), "c1", "hasta", "N");
+    expect(ajustarPunta(e, "c1", "hasta", false).cables[0].hasta.flojo).toBeUndefined();
+    expect(ajustarPunta(e, "c1", "hasta", true).cables[0].hasta.flojo).toBe(true);
+  });
+
+  it("puntasDe: un puente aporta dos puntas, y un cable borrado desaparece", () => {
+    const e = escena();
+    const puntas = puntasDe(e, "t", defs);
+    expect(puntas).toHaveLength(3);
+    expect(puntas[0]).toMatchObject({ cableId: "c1", extremo: "hasta", color: "marron", origen: "TM · L", borne: "entrada", flojo: false });
+    expect(puntas.filter((p) => p.cableId === "c2")).toHaveLength(2);
+    const sinC2 = { ...e, cables: e.cables.filter((c) => c.id !== "c2") };
+    expect(puntasDe(sinC2, "t", defs).map((p) => p.cableId)).toEqual(["c1"]);
+  });
+
+  it("necesitaBorneEntrada con puntas sueltas aunque la conexión detallada esté apagada", () => {
+    const e = { ...escena(), config: { escalaMetrosPorPx: 0.02, conexionDetallada: false } };
+    expect(necesitaBorneEntrada(e, "t")).toBe(true);
+    expect(necesitaBorneEntrada(e, "p")).toBe(false);
+  });
+
+  it("contarSueltas", () => {
+    expect(contarSueltas(escena(), "t")).toBe(2);
+    expect(contarSueltas(escena(), "p")).toBe(0);
+  });
+});

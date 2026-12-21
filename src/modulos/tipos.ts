@@ -1,6 +1,6 @@
 // Contrato de módulo (ERS sección 5). El editor solo conoce esta interfaz.
 import type { ComponentType } from "react";
-import type { Componente, Escena, ValorParametro } from "../escena/tipos";
+import type { ColorCable, Componente, Escena, ValorParametro } from "../escena/tipos";
 
 export interface DefinicionBorne {
   id: string;
@@ -36,6 +36,28 @@ export interface VistaProps<RC = unknown> {
   accion(nombre: string): void;
 }
 
+/** Punta de un cable que llega a un componente, vista desde su interior. */
+export interface PuntaCable {
+  cableId: string;
+  extremo: "desde" | "hasta";
+  color: ColorCable;
+  /** De dónde viene el cable, por ejemplo "Termomagnético · L". */
+  origen: string;
+  /** Borne donde está conectada, o "entrada" si está suelta. */
+  borne: string;
+  flojo: boolean;
+}
+
+export interface InteriorProps<RC = unknown> {
+  componente: Componente;
+  puntas: PuntaCable[];
+  resultado: (RC & { medidas: Medida[]; avisos?: string[] }) | undefined;
+  /** Lleva la punta a un borne (queda floja) o la saca, con "entrada". Pasa por deshacer. */
+  conectar(cableId: string, extremo: "desde" | "hasta", borne: string): void;
+  ajustar(cableId: string, extremo: "desde" | "hasta", flojo: boolean): void;
+  accion(nombre: string): void;
+}
+
 /** Texto de ayuda que se muestra en la paleta y en el panel. */
 export interface DescripcionComponente {
   queEs: string;
@@ -51,6 +73,8 @@ export interface DefinicionComponente<RC = unknown> {
   parametrosPorDefecto: Record<string, ValorParametro>;
   editorParametros: CampoParametro[];
   Vista: ComponentType<VistaProps<RC>>;
+  /** Si está, con la conexión detallada los cables se conectan por dentro del componente. */
+  Interior?: ComponentType<InteriorProps<RC>>;
 }
 
 export interface Modulo<EstadoSim, RC> {
