@@ -1,7 +1,10 @@
 import { memo } from "react";
 import { BaseEdge, getSmoothStepPath, Position, type EdgeProps } from "@xyflow/react";
 import { BORNE_ENTRADA } from "../escena/tipos";
+import { SEPARACION_CABLES, type Reparto } from "./carriles";
 import { COLOR_CABLE_HEX, GROSOR_CABLE, useEditor, type CableRF } from "./contexto";
+
+const SIN_REPARTO: Reparto = { abanicoDesde: 0, abanicoHasta: 0, carril: 0 };
 
 const DIRECCION: Record<Position, [number, number]> = {
   [Position.Top]: [0, -1],
@@ -31,22 +34,45 @@ function caminoPuente(sx: number, sy: number, sp: Position, tx: number, ty: numb
   return `M ${sx} ${sy} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${tx} ${ty}`;
 }
 
+/** Punto a `largo` px del asa, hacia afuera, corrido `lateral` px en el sentido del borde. */
+function salida(x: number, y: number, p: Position, largo: number, lateral: number): [number, number] {
+  const [dx, dy] = DIRECCION[p];
+  return dy === 0 ? [x + dx * largo, y + lateral] : [x + lateral, y + dy * largo];
+}
+
+/**
+ * Recorrido en ángulo con carriles: sale del asa, se corre a su lugar del abanico, hace el tramo
+ * del medio por su carril y vuelve al asa de destino. Así los cables paralelos no se pisan.
+ */
+function caminoConCarril(
+  sx: number, sy: number, sp: Position, tx: number, ty: number, tp: Position, r: Reparto,
+): string {
+  const LARGO = 16;
+  const [ax, ay] = salida(sx, sy, sp, LARGO, r.abanicoDesde);
+  const [bx, by] = salida(tx, ty, tp, LARGO, r.abanicoHasta);
+  const vertical = DIRECCION[sp][1] !== 0;
+  const corrimiento = r.carril * SEPARACION_CABLES;
+  const [medio] = getSmoothStepPath({
+    sourceX: ax,
+    sourceY: ay,
+    targetX: bx,
+    targetY: by,
+    sourcePosition: sp,
+    targetPosition: tp,
+    borderRadius: 8,
+    offset: 6,
+    ...(vertical ? { centerY: (ay + by) / 2 + corrimiento } : { centerX: (ax + bx) / 2 + corrimiento }),
+  });
+  return `M ${sx} ${sy} L ${ax} ${ay} ${medio.replace(/^M/, "L")} L ${tx} ${ty}`;
+}
+
 function CableEdgeBase(props: EdgeProps<CableRF>) {
   const { id, source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } = props;
   const ctx = useEditor();
   const path =
     source === target
       ? caminoPuente(sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition)
-      : getSmoothStepPath({
-          sourceX,
-          sourceY,
-          targetX,
-          targetY,
-          sourcePosition,
-          targetPosition,
-          borderRadius: 8,
-          offset: 14,
-        })[0];
+      : caminoConCarril(sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition, data?.reparto ?? SIN_REPARTO);
   const cable = data?.cable;
   const color = COLOR_CABLE_HEX[cable?.color ?? "marron"];
   const grosor = GROSOR_CABLE[cable?.seccionMm2 ?? 2.5] ?? 3;

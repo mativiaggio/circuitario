@@ -1,10 +1,11 @@
+import type { Reparto } from "./carriles";
 import { createContext, useContext } from "react";
 import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
 import type { DefinicionComponente, ResultadoBase } from "../modulos/tipos";
 import type { Edge, Node } from "@xyflow/react";
 
 export type NodoRF = Node<{ componente: Componente }, "componente">;
-export type CableRF = Edge<{ cable: Cable }, "cable">;
+export type CableRF = Edge<{ cable: Cable; reparto?: Reparto }, "cable">;
 
 export interface ContextoEditor {
   escena: Escena;

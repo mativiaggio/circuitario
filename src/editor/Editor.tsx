@@ -15,6 +15,8 @@ import {
 import "@xyflow/react/dist/style.css";
 import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
 import { conexionDetallada, crearEscenaVacia, nuevoId } from "../escena/tipos";
+import { distribuirCables } from "./carriles";
+import { bornesDe } from "../modulos/tipos";
 import { agregarPuente, ajustarPunta, borneDeConexion, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
 import { VentanaInterior } from "./VentanaInterior";
 import type { DefinicionComponente, Modulo } from "../modulos/tipos";
@@ -94,17 +96,36 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
       });
     });
     const compDe = (id: string) => escena.componentes.find((x) => x.id === id);
+    const asa = (e: Cable["desde"]) => borneParaDibujar(defDe(escena, e.componenteId), escena, e.borne, compDe(e.componenteId));
+    // Posición aproximada de cada punta: el componente más el lugar del borne en su lista.
+    const xDe = (e: Cable["desde"], h: string) => {
+      const c = compDe(e.componenteId);
+      const def = c && defDe(escena, c.id);
+      const i = def ? bornesDe(def, c).findIndex((b) => b.id === h) : -1;
+      return (c?.x ?? 0) + Math.max(0, i) * 24;
+    };
+    const dibujados = escena.cables.map((c) => {
+      const asaDesde = asa(c.desde);
+      const asaHasta = asa(c.hasta);
+      return {
+        cable: c,
+        asaDesde,
+        asaHasta,
+        d: { id: c.id, desde: c.desde.componenteId, asaDesde, hasta: c.hasta.componenteId, asaHasta, xDesde: xDe(c.desde, asaDesde), xHasta: xDe(c.hasta, asaHasta) },
+      };
+    });
+    const reparto = distribuirCables(dibujados.map((x) => x.d));
     setEdges((previos) => {
       const seleccionados = new Set(previos.filter((e) => e.selected).map((e) => e.id));
-      return escena.cables.map((c) => ({
+      return dibujados.map(({ cable: c, asaDesde, asaHasta }) => ({
         id: c.id,
         type: "cable" as const,
         source: c.desde.componenteId,
-        sourceHandle: borneParaDibujar(defDe(escena, c.desde.componenteId), escena, c.desde.borne, compDe(c.desde.componenteId)),
+        sourceHandle: asaDesde,
         target: c.hasta.componenteId,
-        targetHandle: borneParaDibujar(defDe(escena, c.hasta.componenteId), escena, c.hasta.borne, compDe(c.hasta.componenteId)),
+        targetHandle: asaHasta,
         selected: seleccionados.has(c.id),
-        data: { cable: c },
+        data: { cable: c, reparto: reparto.get(c.id) },
       }));
     });
   }, [escena, defDe]);
