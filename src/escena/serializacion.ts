@@ -39,7 +39,10 @@ function validarComponente(v: unknown, i: number): Componente | string {
 function validarExtremo(v: unknown): ExtremoCable | null {
   if (!esObjeto(v)) return null;
   if (typeof v.componenteId !== "string" || typeof v.borne !== "string") return null;
-  return { componenteId: v.componenteId, borne: v.borne };
+  if (v.flojo !== undefined && typeof v.flojo !== "boolean") return null;
+  const extremo: ExtremoCable = { componenteId: v.componenteId, borne: v.borne };
+  if (v.flojo === true) extremo.flojo = true;
+  return extremo;
 }
 
 function validarCable(v: unknown, i: number, ids: Set<string>): Cable | string {
@@ -66,6 +69,10 @@ export function validarEscena(datos: unknown): ResultadoCarga {
   if (!esObjeto(datos.config) || !esNumero(datos.config.escalaMetrosPorPx) || datos.config.escalaMetrosPorPx <= 0) {
     return { ok: false, error: "La configuración de la escena es inválida." };
   }
+  const detallada = datos.config.conexionDetallada;
+  if (detallada !== undefined && typeof detallada !== "boolean") {
+    return { ok: false, error: "La configuración de la escena es inválida." };
+  }
   if (!Array.isArray(datos.componentes) || !Array.isArray(datos.cables)) {
     return { ok: false, error: "La escena no tiene listas de componentes y cables." };
   }
@@ -89,7 +96,10 @@ export function validarEscena(datos: unknown): ResultadoCarga {
     escena: {
       version: 1,
       modulo: "electricidad",
-      config: { escalaMetrosPorPx: datos.config.escalaMetrosPorPx },
+      config: {
+        escalaMetrosPorPx: datos.config.escalaMetrosPorPx,
+        ...(typeof detallada === "boolean" ? { conexionDetallada: detallada } : {}),
+      },
       componentes,
       cables,
     },

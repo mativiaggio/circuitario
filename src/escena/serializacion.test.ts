@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOGO } from "../modulos/electricidad/catalogo";
 import { deserializar, serializar } from "./serializacion";
-import { crearEscenaVacia, type Escena } from "./tipos";
+import { conexionDetallada, crearEscenaVacia, type Escena } from "./tipos";
 
 function escenaCompleta(): Escena {
   const e = crearEscenaVacia();
@@ -47,6 +47,51 @@ describe("serialización", () => {
     ["ids repetidos", { version: 1, modulo: "electricidad", config: { escalaMetrosPorPx: 0.02 }, componentes: [{ id: "a", tipo: "red", x: 0, y: 0, parametros: {} }, { id: "a", tipo: "red", x: 0, y: 0, parametros: {} }], cables: [] }],
     ["no es objeto", [1, 2]],
   ])("rechaza %s", (_, datos) => {
+    expect(deserializar(JSON.stringify(datos)).ok).toBe(false);
+  });
+});
+
+describe("conexión detallada en la escena", () => {
+  function conPuntas(): Escena {
+    const e = escenaCompleta();
+    e.cables.push({
+      id: "k3",
+      desde: { componenteId: "c1", borne: "entrada" },
+      hasta: { componenteId: "c6", borne: "L", flojo: true },
+      color: "marron",
+      seccionMm2: 2.5,
+    });
+    return e;
+  }
+
+  it("conserva flojo y puntas en entrada", () => {
+    const original = conPuntas();
+    const r = deserializar(serializar(original));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.escena).toEqual(original);
+  });
+
+  it("rechaza flojo no booleano", () => {
+    const datos = JSON.parse(serializar(conPuntas()));
+    datos.cables[2].hasta.flojo = "si";
+    expect(deserializar(JSON.stringify(datos)).ok).toBe(false);
+  });
+
+  it("conexionDetallada: si falta vale true; false se conserva", () => {
+    const sinCampo = escenaCompleta();
+    expect(conexionDetallada(sinCampo)).toBe(true);
+    const apagada = { ...sinCampo, config: { ...sinCampo.config, conexionDetallada: false } };
+    const r = deserializar(serializar(apagada));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.escena.config.conexionDetallada).toBe(false);
+      expect(conexionDetallada(r.escena)).toBe(false);
+    }
+  });
+
+  it("rechaza conexionDetallada no booleana", () => {
+    const datos = JSON.parse(serializar(escenaCompleta()));
+    datos.config.conexionDetallada = "si";
     expect(deserializar(JSON.stringify(datos)).ok).toBe(false);
   });
 });

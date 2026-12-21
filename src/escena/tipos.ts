@@ -5,7 +5,11 @@ export type ValorParametro = number | string | boolean;
 export interface Escena {
   version: 1;
   modulo: "electricidad";
-  config: { escalaMetrosPorPx: number };
+  config: {
+    escalaMetrosPorPx: number;
+    /** Si falta, vale true: los componentes con interior se conectan por dentro. */
+    conexionDetallada?: boolean;
+  };
   componentes: Componente[];
   cables: Cable[];
 }
@@ -20,7 +24,17 @@ export interface Componente {
 
 export interface ExtremoCable {
   componenteId: string;
+  /** Borne real, o BORNE_ENTRADA si la punta llegó al componente pero no está conectada. */
   borne: string;
+  /** Tornillo sin ajustar. Si falta, está firme. */
+  flojo?: boolean;
+}
+
+/** Punta suelta: el cable llegó al componente pero no está conectada a ningún borne. */
+export const BORNE_ENTRADA = "entrada";
+
+export function conexionDetallada(escena: Escena): boolean {
+  return escena.config.conexionDetallada ?? true;
 }
 
 export const COLORES_CABLE = ["marron", "rojo", "negro", "celeste", "verdeAmarillo"] as const;
