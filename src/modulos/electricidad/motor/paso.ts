@@ -308,6 +308,10 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
         if (res.tocando) {
           const persona = parte(c.id, "persona");
           res.corrientePersona = Math.abs(persona);
+          const gravedad = gravedadDescarga(persona);
+          if (gravedad === "noPuedeSoltarse" || gravedad === "fibrilacion") {
+            (res.avisos ??= []).push(T.electricidad.avisos.descarga);
+          }
           res.medidas.push(
             medida(M.persona, `${fmtCorriente(persona)} · ${T.electricidad.gravedades[gravedadDescarga(persona)]}`),
           );

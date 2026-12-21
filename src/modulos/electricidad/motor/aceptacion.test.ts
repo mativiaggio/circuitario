@@ -383,6 +383,7 @@ describe("Persona, carcasa y polaridad", () => {
     expect(r.componentes[toma].avisos).toContain(T.electricidad.avisos.carcasaConTension);
     expect(r.componentes[toma].tocando).toBe(true);
     expect(gravedadDescarga(r.componentes[toma].corrientePersona!)).toBe("fibrilacion");
+    expect(r.componentes[toma].avisos).toContain(T.electricidad.avisos.descarga);
   });
 
   it("mismo caso con ID: el ID dispara por fuga a tierra", () => {

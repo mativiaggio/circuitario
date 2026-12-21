@@ -127,6 +127,7 @@ export const T = {
       conexionQuemada: "Conexión quemada: riesgo de incendio",
       carcasaConTension: "Carcasa con tensión: peligro de electrocución",
       polaridadInvertida: "Fase y neutro invertidos",
+      descarga: "Descarga peligrosa a través de la persona",
     },
     accionPalanca: "Accionar palanca",
     accionLlave: "Accionar llave",

@@ -4,6 +4,7 @@ import { T } from "../../../textos";
 import type { InteriorProps, PuntaCable } from "../../tipos";
 import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
+import { claveDePunta, eleccionValida } from "./eleccion";
 import "./interior.css";
 
 type Props = InteriorProps<ResultadoComponente>;
@@ -17,7 +18,7 @@ const TORNILLOS = [
   { borne: "PE", marca: "⏚", clase: "t-abajo" },
 ] as const;
 
-const clave = (p: PuntaCable) => `${p.cableId}|${p.extremo}`;
+const clave = claveDePunta;
 
 function Cable({ color }: { color: string }) {
   return <span className={`i-cable color-${color}`} aria-hidden />;
@@ -47,14 +48,15 @@ function Punta({ punta, elegida, elegir }: { punta: PuntaCable; elegida: boolean
 }
 
 function InteriorToma(p: Props) {
-  const [elegida, setElegida] = useState<string | null>(null);
+  const [eleccion, setElegida] = useState<string | null>(null);
+  // Si el cable elegido se deshizo, se borró o ya se conectó, no queda nada elegido.
+  const elegida = eleccionValida(eleccion, p.puntas);
   const porClave = new Map(p.puntas.map((x) => [clave(x), x]));
   const sueltas = p.puntas.filter((x) => x.borne === BORNE_ENTRADA);
 
   const llevar = (punta: PuntaCable | undefined, borne: string) => {
-    if (!punta) return;
-    p.conectar(punta.cableId, punta.extremo, borne);
     setElegida(null);
+    if (punta) p.conectar(punta.cableId, punta.extremo, borne);
   };
 
   const alSoltar = (e: DragEvent, borne: string) => {

@@ -34,7 +34,8 @@ export function VentanaInterior({ componenteId, alCerrar }: { componenteId: stri
   if (!componente || !def || !Interior) return null;
 
   return (
-    <div className="ventana-fondo" onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}>
+    // "nokey": React Flow no aplica sus atajos (Supr borraría lo seleccionado detrás de la ventana).
+    <div className="ventana-fondo nokey" onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}>
       <div
         ref={ref}
         className="ventana"
