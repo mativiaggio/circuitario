@@ -68,7 +68,7 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
         <Vista
           componente={componente}
           resultado={resultado}
-          cambiarParametros={(c) => ctx.cambiarParametros(id, c)}
+          cambiarParametros={(c, campo) => ctx.cambiarParametros(id, c, campo)}
           accion={(a) => ctx.accion(id, a)}
         />
       </div>

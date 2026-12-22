@@ -1,6 +1,6 @@
 // Frentes de los módulos de la caja con bastidor: teclas, pulsador, dimmer y tomas.
 // Cada uno ocupa un lugar del bastidor (40 px de alto) y se acciona como el aparato real.
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { T } from "../../../textos";
 import type { ValorParametro } from "../../../escena/tipos";
 import type { VistaProps } from "../../tipos";
@@ -168,9 +168,17 @@ export function Dimmer({ p, n }: { p: Props; n: number }) {
   const guardado = Number(parametrosModulo(p.componente, n).nivel ?? 100);
   const [arrastre, setArrastre] = useState<{ x: number; desde: number; nivel: number } | null>(null);
   const nivel = arrastre?.nivel ?? guardado;
+  // El último valor pedido: dos pasos de la ruedita en el mismo cuadro suman los dos.
+  const ultimo = useRef(guardado);
+  useEffect(() => {
+    ultimo.current = guardado;
+  }, [guardado]);
   const fijar = (v: number) => {
     const limpio = Math.round(Math.min(100, Math.max(0, v)) / 5) * 5;
-    if (limpio !== guardado) p.cambiarParametros({ [`m${n}_nivel`]: limpio });
+    if (limpio === ultimo.current) return;
+    ultimo.current = limpio;
+    // Mismo campo: girar varias veces se deshace de una vez.
+    p.cambiarParametros({ [`m${n}_nivel`]: limpio }, `m${n}_nivel`);
   };
   const giro = NIVEL_MIN_GIRO + ((NIVEL_MAX_GIRO - NIVEL_MIN_GIRO) * nivel) / 100;
   return (
@@ -201,12 +209,12 @@ export function Dimmer({ p, n }: { p: Props; n: number }) {
           setArrastre(null);
         }}
         onPointerCancel={() => setArrastre(null)}
-        onWheel={(e) => fijar(guardado + (e.deltaY < 0 ? 5 : -5))}
+        onWheel={(e) => fijar(ultimo.current + (e.deltaY < 0 ? 5 : -5))}
         onKeyDown={(e) => {
           const paso = { ArrowRight: 10, ArrowUp: 10, ArrowLeft: -10, ArrowDown: -10, Home: -100, End: 100 }[e.key];
           if (paso === undefined) return;
           e.preventDefault();
-          fijar(guardado + paso);
+          fijar(ultimo.current + paso);
         }}
       >
         <span className="v-cj-perilla-marca" aria-hidden />

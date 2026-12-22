@@ -3,7 +3,7 @@
 import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../tipos";
 import { T } from "../../textos";
 import type { Componente, ValorParametro } from "../../escena/tipos";
-import { bornesCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo, TOMAS_CAJA } from "./motor/cajas";
+import { bornesCaja, cambiosCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo, TOMAS_CAJA } from "./motor/cajas";
 import { bornesContenedor, modulosTablero } from "./motor/contenedores";
 
 export type TipoElectrico =
@@ -38,6 +38,8 @@ export interface DefinicionCatalogo {
   bornesDe?(c: Componente): DefinicionBorne[];
   /** Campos del panel que dependen de los parámetros. */
   camposDe?(c: Componente): CampoParametro[];
+  /** Completa un cambio de parámetros (borrar los ajustes de un módulo que se saca). */
+  ajustarCambios?(c: Componente, cambios: Record<string, ValorParametro>): Record<string, ValorParametro>;
   /** Variantes listas para agregar desde la paleta. */
   presets?: { nombre: string; parametros: Record<string, ValorParametro> }[];
   /** No se ofrece en la paleta (queda para escenas viejas). */
@@ -192,6 +194,7 @@ const OPCIONES_MODULO = MODULOS_CAJA.map((m) => ({ valor: m, etiqueta: T.electri
 
 CATALOGO.push({
   tipo: "caja",
+  ajustarCambios: cambiosCaja,
   nombre: T.electricidad.caja.nombre,
   descripcion: T.electricidad.descripciones.caja,
   bornes: [],

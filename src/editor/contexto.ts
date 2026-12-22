@@ -13,7 +13,7 @@ export interface ContextoEditor {
   definiciones: Record<string, DefinicionComponente>;
   resultado: ResultadoBase;
   mostrarCorriente: boolean;
-  cambiarParametros(componenteId: string, cambios: Record<string, ValorParametro>): void;
+  cambiarParametros(componenteId: string, cambios: Record<string, ValorParametro>, campo?: string): void;
   accion(componenteId: string, nombre: string): void;
   abrirInterior(componenteId: string): void;
   conectarPunta(cableId: string, extremo: "desde" | "hasta", borne: string): void;

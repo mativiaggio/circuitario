@@ -259,11 +259,15 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
       aplicar(
         (e) => ({
           ...e,
-          componentes: e.componentes.map((c) => (c.id === id ? { ...c, parametros: { ...c.parametros, ...cambios } } : c)),
+          componentes: e.componentes.map((c) => {
+            if (c.id !== id) return c;
+            const ajustar = definiciones[c.tipo]?.ajustarCambios;
+            return { ...c, parametros: { ...c.parametros, ...(ajustar ? ajustar(c, cambios) : cambios) } };
+          }),
         }),
         campo ? `param:${id}:${campo}` : undefined,
       ),
-    [aplicar],
+    [aplicar, definiciones],
   );
 
   const cambiarCable = useCallback(

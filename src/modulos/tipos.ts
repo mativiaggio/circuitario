@@ -35,7 +35,8 @@ export interface VistaProps<RC = unknown> {
   componente: Componente;
   resultado: (RC & { medidas: Medida[] }) | undefined;
   /** Cambia parámetros de la escena (pasa por deshacer/rehacer). */
-  cambiarParametros(cambios: Record<string, ValorParametro>): void;
+  /** `campo`: cambios seguidos del mismo campo se deshacen de una vez (una perilla que se gira). */
+  cambiarParametros(cambios: Record<string, ValorParametro>, campo?: string): void;
   /** Acción sobre el estado de simulación (rearmar, test). No pasa por deshacer. */
   accion(nombre: string): void;
 }
@@ -93,6 +94,8 @@ export interface DefinicionComponente<RC = unknown> {
   camposDe?(c: Componente): CampoParametro[];
   /** Variantes listas para agregar desde la paleta. */
   presets?: { nombre: string; parametros: Record<string, ValorParametro> }[];
+  /** Completa un cambio de parámetros (por ejemplo, borrar los ajustes de un módulo que se saca). */
+  ajustarCambios?(c: Componente, cambios: Record<string, ValorParametro>): Record<string, ValorParametro>;
   /** No se ofrece en la paleta (queda para escenas viejas). */
   oculto?: boolean;
 }

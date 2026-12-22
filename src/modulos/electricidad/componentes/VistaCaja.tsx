@@ -1,7 +1,6 @@
 // Frente de la caja con bastidor: placa blanca con sus módulos. Las teclas se accionan con un clic.
 // La caja se coloca con tapas ciegas; un clic en cada lugar elige qué módulo poner.
 import { useRef, useState } from "react";
-import type { ValorParametro } from "../../../escena/tipos";
 import { T } from "../../../textos";
 import type { VistaProps } from "../../tipos";
 import { lugaresDe, moduloEn, type ModuloCaja } from "../motor/cajas";
@@ -23,13 +22,6 @@ function opcionesPara(actual: ModuloCaja): OpcionSelector<ModuloCaja>[] {
     detalle: m === "vacio" ? undefined : E.detallesCaja[m],
     mini: `v-cj-mini-${m}`,
   }));
-}
-
-/** Poner otro módulo en el lugar n: el nuevo arranca con sus valores, sin los ajustes del anterior. */
-function cambiosAlPoner(p: Props, n: number, nuevo: ModuloCaja): Record<string, ValorParametro> {
-  const cambios: Record<string, ValorParametro> = { [`m${n}`]: nuevo };
-  for (const k of Object.keys(p.componente.parametros)) if (k.startsWith(`m${n}_`)) cambios[k] = "";
-  return cambios;
 }
 
 export function VistaCaja(p: Props) {
@@ -80,7 +72,8 @@ export function VistaCaja(p: Props) {
                 opciones={opcionesPara(m)}
                 cerrar={cerrar}
                 elegir={(nuevo) => {
-                  p.cambiarParametros(cambiosAlPoner(p, n, nuevo));
+                  // Los ajustes del módulo anterior los borra la caja (ajustarCambios).
+                  p.cambiarParametros({ [`m${n}`]: nuevo });
                   setAbierto(null);
                 }}
               />

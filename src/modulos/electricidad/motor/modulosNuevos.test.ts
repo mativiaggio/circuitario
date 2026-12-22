@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { T } from "../../../textos";
 import { Armador, Simulacion } from "./constructor.test-utils";
+import { accion } from "./paso";
+import { cambiosCaja } from "./cajas";
 
 /** Red → TM → caja; los cables de cada caso salen de la salida del TM. */
 function base(parametrosCaja: Record<string, string | number | boolean>) {
@@ -145,5 +147,35 @@ describe("nombres de los módulos nuevos", () => {
     for (const m of ["schuko", "toma20", "usb", "pulsador", "dimmer", "doble", "cruce"] as const) {
       expect(T.electricidad.modulosCaja[m]).toBeTruthy();
     }
+  });
+});
+
+describe("detalles de la revisión", () => {
+  it("la toma de 20 A también avisa si el neutro es fino", () => {
+    const { a, tm, caja } = base({ m1: "toma20", m1_enchufado: true, m1_potencia: 3000 });
+    a.cable(`${tm}.L_out`, `${caja}.m1_L`).cable(`${caja}.m1_N`, `${tm}.N_out`);
+    a.escena.cables.forEach((c) => (c.seccionMm2 = 4));
+    a.escena.cables[3].seccionMm2 = 1.5;
+    expect(avisos(new Simulacion(a.escena).correr(0.1).componentes[caja].modulos!.m1)).toMatch(/2,5 mm²/);
+  });
+
+  it("cambiar una toma por una schuko suelta a la persona que la tocaba", () => {
+    const { a, tm, caja } = base({ m1: "toma" });
+    a.cable(`${tm}.L_out`, `${caja}.m1_L`).cable(`${caja}.m1_N`, `${tm}.N_out`);
+    const sim = new Simulacion(a.escena);
+    sim.correr(0.1);
+    sim.estado = accion(sim.estado, caja, "tocar@m1");
+    sim.correr(0.05);
+    expect(Object.keys(sim.estado.tocando)).toContain(`${caja}/m1`);
+    a.escena.componentes.find((c) => c.id === caja)!.parametros.m1 = "schuko";
+    sim.correr(0.05);
+    expect(Object.keys(sim.estado.tocando)).not.toContain(`${caja}/m1`);
+  });
+
+  it("cambiar el módulo de un lugar (también desde el panel) borra los ajustes del anterior", () => {
+    const c = { id: "c", tipo: "caja", x: 0, y: 0, parametros: { m1: "toma", m1_potencia: 3500, m2: "punto", m2_cerrada: true } };
+    expect(cambiosCaja(c, { m1: "schuko" })).toEqual({ m1: "schuko", m1_potencia: "" });
+    expect(cambiosCaja(c, { m1: "toma" })).toEqual({ m1: "toma" });
+    expect(cambiosCaja(c, { m2_cerrada: false })).toEqual({ m2_cerrada: false });
   });
 });

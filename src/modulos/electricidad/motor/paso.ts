@@ -139,7 +139,9 @@ function pasoPlano(
   };
   // Un componente que ya no está, o que ahora es de otro tipo (otro aparato en el mismo lugar del
   // tablero o de la caja), arranca como nuevo: sin disparos, cortes ni persona tocándolo.
-  const tipoActual = new Map(escena.componentes.map((c) => [c.id, c.tipo]));
+  const tipoActual = new Map(
+    escena.componentes.map((c) => [c.id, c.parametros.variante ? `${c.tipo}:${String(c.parametros.variante)}` : c.tipo]),
+  );
   for (const mapa of [estado.protecciones, estado.protectores!, estado.tocando, estado.pulsados!, estado.cargas!]) {
     for (const id of Object.keys(mapa)) {
       const antes = estadoPrevio.tipos?.[id];
@@ -427,7 +429,7 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
         if (maxA > 0 && res.corriente > maxA) avisos.push(T.electricidad.avisos.tomaSobrecargada(maxA));
         const seccionMinima = num(c, "seccionMinima", 0);
         const llegaFino = escena.cables.some(
-          (x) => x.seccionMm2 < seccionMinima && [x.desde, x.hasta].some((e) => e.componenteId === c.id && e.borne === "L"),
+          (x) => x.seccionMm2 < seccionMinima && [x.desde, x.hasta].some((e) => e.componenteId === c.id && (e.borne === "L" || e.borne === "N")),
         );
         if (llegaFino) avisos.push(T.electricidad.avisos.cableFinoToma);
         if (Math.abs(nodo("PE")) > K.tensionCarcasaPeligrosa) avisos.push(T.electricidad.avisos.carcasaConTension);

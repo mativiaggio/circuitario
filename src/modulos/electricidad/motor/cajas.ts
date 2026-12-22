@@ -78,6 +78,17 @@ export function parametrosModulo(c: Componente, lugar: number): Record<string, V
   return p;
 }
 
+/** Al cambiar el módulo de un lugar, el nuevo arranca con sus valores: se borran los ajustes del anterior. */
+export function cambiosCaja(c: Componente, cambios: Record<string, ValorParametro>): Record<string, ValorParametro> {
+  const salida = { ...cambios };
+  for (const [k, v] of Object.entries(cambios)) {
+    const lugar = /^m(\d+)$/.exec(k);
+    if (!lugar || v === c.parametros[k]) continue;
+    for (const viejo of Object.keys(c.parametros)) if (viejo.startsWith(`${k}_`) && !(viejo in cambios)) salida[viejo] = "";
+  }
+  return salida;
+}
+
 /** Módulos puestos en la caja, para expandirlos al simular. */
 export function modulosCaja(c: Componente): ModuloPuesto[] {
   const lista: ModuloPuesto[] = [];
@@ -90,7 +101,8 @@ export function modulosCaja(c: Componente): ModuloPuesto[] {
       rotulo: String(n),
       prefijo: `${T.electricidad.lugar} ${n} · ${T.electricidad.modulosCaja[m]}`,
       bornes: MODULOS[m].bornes.map((b) => ({ ...b, lado: "abajo" as const })),
-      parametros: parametrosModulo(c, n),
+      // Las tres tomas son del mismo tipo: la variante distingue el cambio de una por otra.
+      parametros: TOMAS_CAJA.includes(m) ? { ...parametrosModulo(c, n), variante: m } : parametrosModulo(c, n),
     });
   }
   return lista;
