@@ -165,7 +165,8 @@ export const T = {
       clicAflojar: "Clic para aflojar",
       clicMedir: "Clic para apoyar la punta del instrumento",
       enganchar: "Enganchar la pinza",
-      enganchada: "Pinza enganchada",
+      medir: "Medir",
+      midiendo: "Midiendo",
       puntaApoyada: (color: string) => `punta ${color}`,
     },
     grupos: {

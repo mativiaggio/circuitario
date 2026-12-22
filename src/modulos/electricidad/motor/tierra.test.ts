@@ -25,6 +25,18 @@ function conFalla(o: { ohm: number; diferencial?: boolean; conectada?: boolean }
 }
 
 describe("jabalina y falla franca", () => {
+  it("una carcasa sana y sin conectar no marca tensión, aunque otra falla levante la tierra lejana", () => {
+    const a = new Armador();
+    for (const [tipo, p, id] of [
+      ["pilar", {}, "p"], ["jabalina", { resistencia: 40 }, "j"], ["heladera", { falla: true }, "mala"], ["ventilador", {}, "sana"],
+    ] as const) a.agregar(tipo, p, id);
+    a.cable("j.PE", "p.PE").cable("p.L", "mala.L").cable("p.N", "mala.N").cable("p.PE", "mala.PE");
+    a.cable("p.L", "sana.L").cable("p.N", "sana.N");
+    const r = new Simulacion(a.escena).correr(0.1);
+    expect(r.componentes.mala.tensionContacto).toBeGreaterThan(150);
+    expect(r.componentes.sana.tensionContacto).toBeLessThan(1);
+  });
+
   it.each([5, 10, 40])("con %i Ω, la tensión de contacto es 220·Rj/(Rj+2) y sigue siendo peligrosa", (ohm) => {
     const s = conFalla({ ohm });
     const r = s.correr(0.1);

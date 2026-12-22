@@ -74,6 +74,7 @@ export const CONFIG_MOTOR = {
   },
 
   tensionCarcasaPeligrosa: 50, // V entre la carcasa y tierra
+  resistenciaAislacion: 10e6, // Ω entre una carcasa y el piso
   resistenciaPersona: 1000, // Ω de una persona que toca la carcasa parada en el piso
 
   maxIteracionesDisparo: 10,

@@ -117,3 +117,4 @@
 .i-punta-roja { outline: 2px solid #dc2626; }
 .i-punta-roja .i-medicion { color: #b91c1c; }
 .i-punta-negra { outline: 2px solid #111827; }
+.i-sacar.i-enganchado { background: #dc2626; border-color: #dc2626; color: #fff; }

@@ -284,7 +284,11 @@ body { overflow-y: hidden; }
   position: fixed; left: 206px; bottom: 16px; z-index: 60; width: 250px; padding: 12px;
   background: #fffbeb; border: 1px solid #d6a516; border-radius: 10px; font-size: 13px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, .22);
+  /* Alto fijo: si creciera al apoyar las puntas, los botones se correrían debajo del mouse. */
+  display: flex; flex-direction: column; align-items: flex-start; height: 270px;
 }
+.instrumento > * { align-self: stretch; }
+.instrumento > .boton { align-self: flex-start; margin-top: auto; }
 /* Con un interior abierto se corre a la derecha, para no tapar los cables ni las mediciones. */
 .app:has(.ventana) .instrumento { left: auto; right: 16px; }
 .instrumento header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }

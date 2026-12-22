@@ -303,19 +303,27 @@ function InteriorConDibujo({
                       <span className="i-origen" title={x.origen}>
                         {x.origen}
                       </span>
-                      {medicion?.objetivo === "cable" && (
-                        <button type="button" className="i-sacar" aria-pressed={medicion.cableEnganchado(x.cableId)} onClick={() => medicion.tocarCable(x.cableId)}>
-                          {medicion.cableEnganchado(x.cableId) ? I.enganchada : I.enganchar}
+                      {/* Con la pinza en la mano el botón la engancha; si no, saca el cable. */}
+                      {medicion?.objetivo === "cable" ? (
+                        <button
+                          type="button"
+                          className={`i-sacar ${medicion.cableEnganchado(x.cableId) ? "i-enganchado" : ""}`}
+                          aria-pressed={medicion.cableEnganchado(x.cableId)}
+                          aria-label={`${I.enganchar}: ${T.colores[x.color]}, ${x.origen}`}
+                          onClick={() => medicion.tocarCable(x.cableId)}
+                        >
+                          {medicion.cableEnganchado(x.cableId) ? I.midiendo : I.medir}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className="i-sacar"
+                          onClick={() => llevar(x, BORNE_ENTRADA)}
+                          aria-label={`${I.sacar}: ${T.colores[x.color]}, ${x.origen}`}
+                        >
+                          {I.sacar}
                         </button>
                       )}
-                      <button
-                        type="button"
-                        className="i-sacar"
-                        onClick={() => llevar(x, BORNE_ENTRADA)}
-                        aria-label={`${I.sacar}: ${T.colores[x.color]}, ${x.origen}`}
-                      >
-                        {I.sacar}
-                      </button>
                     </li>
                   ))}
                 </ul>

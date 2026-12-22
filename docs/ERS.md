@@ -144,6 +144,23 @@ Representación del estado (actualizada en cada paso de simulación):
 | RF-52 | Un archivo inválido o de otra versión muestra un mensaje claro y no borra la escena actual. |
 | RF-53 | El estado de disparo de TM e ID y el tiempo simulado no se guardan: al cargar, todo arranca rearmado. Las posiciones de llaves sí se guardan. |
 
+### 3.6 Instalación completa
+
+| ID | Requerimiento |
+|---|---|
+| RF-60 | **Jabalina** con caja de inspección (la tapa se abre) y resistencia de puesta a tierra editable, con botones de 5, 10 y 40 Ω. |
+| RF-61 | Los aparatos con carcasa muestran la **tensión de contacto** y pueden tener una **falla** (la fase toca la carcasa). Más de 50 V marca peligro. |
+| RF-62 | **Multímetro**: tensión y continuidad entre dos bornes. La continuidad solo se mide sin tensión; con tensión avisa y no mide. |
+| RF-63 | **Pinza amperimétrica**: corriente del cable enganchado. **Buscapolo**: enciende si el borne tiene fase. |
+| RF-64 | Los instrumentos se toman de la barra superior, de a uno, y también miden dentro de cajas y tableros. Esc suelta el instrumento. |
+| RF-65 | **Pilar** con medidor de energía (kWh) y toma primaria con fusible de 25, 40 o 63 A, que se saca, se pone y se repone. No trae tierra propia: se conecta a la jabalina. Reemplaza a la Red en la paleta; las escenas viejas con Red siguen funcionando. |
+| RF-66 | **Artefactos** con potencia editable: bomba, ventilador, heladera, aire, termotanque y pava. Los que tienen motor piden una corriente de arranque de varias veces la normal. |
+| RF-67 | **Tubo LED con driver** (funciona con tensión baja y se apaga de golpe) y **luz de emergencia** (batería que se carga con tensión, enciende al cortarse y tiene botón de prueba). |
+| RF-68 | **Caños** entre componentes, con diámetro y largo en metros. Los cables van solos por el recorrido más corto; desde el panel se elige otro recorrido o ir por fuera. |
+| RF-69 | El largo de un cable en caño es el del recorrido, y de ahí sale su caída de tensión. |
+| RF-70 | Cada caño muestra su ocupación. Pasado el 40 % avisa, pero deja seguir. El límite es un criterio propio del simulador, no un valor reglamentario. |
+| RF-71 | **Caja de paso o de derivación**: de 0 a 5 conexiones, con empalmes o con borneras, que se cablean por dentro. |
+
 ---
 
 ## 4. Modelo de datos
@@ -156,6 +173,7 @@ interface Escena {
   config: { escalaMetrosPorPx: number };        // por defecto 0.02
   componentes: Componente[];
   cables: Cable[];
+  conductos?: Conducto[];                       // caños; las escenas viejas no lo traen
 }
 
 interface Componente {
@@ -171,6 +189,13 @@ interface Cable {
   hasta: { componenteId: string; borne: string };
   color: "marron" | "rojo" | "negro" | "celeste" | "verdeAmarillo";
   seccionMm2: 1 | 1.5 | 2.5 | 4 | 6;
+  ruta?: string[];                              // caños por donde va; ausente = automático, [] = por fuera
+}
+
+interface Conducto {
+  id: string;
+  desde: string; hasta: string;                 // ids de componentes
+  parametros: Record<string, number | string | boolean>;  // diametro, largo (m; 0 = según el dibujo)
 }
 ```
 
@@ -200,6 +225,9 @@ interface Modulo<EstadoSim, Resultado> {
   paso(escena: Escena, estado: EstadoSim, dt: number): { estado: EstadoSim; resultado: Resultado };
   // Acciones del usuario sobre el estado (rearmar, test del diferencial).
   accion(estado: EstadoSim, componenteId: string, accion: string): EstadoSim;
+  conducto?: DefinicionConducto;                // si el módulo tiene caños
+  instrumentos?: Instrumento[];                 // multímetro, pinza, buscapolo
+  medir?(escena: Escena, estado: EstadoSim, instrumento: string, modo: string | undefined, puntas: PuntaMedicion[]): Lectura;
 }
 ```
 
@@ -225,6 +253,13 @@ TypeScript puro en `src/modulos/electricidad/motor/`, sin dependencias de React 
 | Llave cerrada | 0,001 Ω. Abierta: sin conexión. |
 | Llave combinación | 0,001 Ω entre C y la vía activa; la otra vía sin conexión. |
 | Toma con artefacto enchufado | `R = 220² / P` entre L y N (si P > 0). Si la fuga es > 0: resistencia `220 / I_fuga` entre L y PE. Desenchufado: nada. |
+
+| Pilar | Como la Red, sin PE: la fase pasa por el fusible. |
+| Tierra del transformador | 2 Ω entre la referencia y la tierra lejana. |
+| Jabalina | Su resistencia, entre PE y la tierra lejana. |
+| Falla a carcasa | Resistencia baja entre L y PE del aparato. |
+| Carcasa | 10 MΩ a la tierra lejana (aislación); 1000 Ω más si una persona la toca. |
+| Motor al arrancar | `R / arranque` durante el arranque. |
 
 4. Para evitar sistemas sin solución por nodos flotantes, cada nodo tiene una conductancia de 1e-9 S a la referencia (gmin). Un nodo flotante queda en ≈ 0 V.
 
@@ -291,6 +326,10 @@ Cada uno se implementa como prueba automática del motor (construyendo la escena
 | CA-10 | Rearmar un TM disparado por cortocircuito sin quitar el cortocircuito | Vuelve a disparar en el siguiente paso. |
 | CA-11 | (prueba de serialización) Exportar e importar una escena con todos los tipos de componente | La escena importada es idéntica a la original. |
 | CA-12 | (prueba manual o e2e) Armar CA-01 en la interfaz con mouse | Se ve la lámpara prender y apagar al hacer clic en la llave. |
+| CA-13 | Falla a carcasa con jabalina de 5, 10 y 40 Ω, sin ID | La tensión de contacto es ≈ `220·R/(R+2)` y el TM no salta al instante. |
+| CA-14 | Igual que CA-13, con ID | El ID dispara en el primer paso y la carcasa queda sin tensión. |
+| CA-15 | Bomba de 1500 W que arranca con TM de 10 A | Con curva B dispara; con curva C no. |
+| CA-16 | Un cable tendido entre dos cajas unidas por caños | Va por el camino más corto y su resistencia usa el largo de los caños. |
 
 ---
 
@@ -336,6 +375,7 @@ docs/
 
 - Revisión contra la AEA 90364 (sección mínima por circuito, cantidad de bocas, etc.), escrita con palabras propias y citando la sección.
 - Ejercicios guiados: escena inicial + criterios de aprobación.
-- Trifásica, motores, contactores.
+- Trifásica, motores trifásicos, contactores.
+- Enchufar los artefactos (heladera, pava, etc.) en una toma: hoy se cablean por sus bornes.
 - Módulo de gas, usando el mismo editor.
 - Versión de escritorio envolviendo la web.

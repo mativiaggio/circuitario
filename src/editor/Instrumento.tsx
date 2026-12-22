@@ -82,11 +82,9 @@ export function PanelInstrumento({ lectura }: { lectura: Lectura | null }) {
           </li>
         ))}
       </ul>
-      {puntas.length > 0 && (
-        <button type="button" className="boton" onClick={() => ctx.tomar({ ...h, puntas: [] })}>
-          {H.apoyarOtra}
-        </button>
-      )}
+      <button type="button" className="boton" disabled={puntas.length === 0} onClick={() => ctx.tomar({ ...h, puntas: [] })}>
+        {H.apoyarOtra}
+      </button>
     </section>
   );
 }

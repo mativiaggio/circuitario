@@ -18,3 +18,12 @@ Con **Conexión detallada** prendida (barra superior), los componentes que tiene
 - fase y neutro invertidos funcionan, pero con aviso.
 
 Apagada, la toma muestra sus bornes L, N y PE como cualquier componente.
+
+## Instalación completa
+
+- **Pilar y jabalina**: todo arranca en el pilar (medidor y fusible). La tierra sale de la jabalina, con 5, 10 o 40 Ω.
+- **Instrumentos** (barra superior): multímetro, pinza amperimétrica y buscapolo. También miden dentro de cajas y tableros.
+- **Caños**: con la herramienta **Caño**, clic en un componente y clic en otro. Los cables entre ellos pasan solos por dentro; el recorrido se cambia desde el panel del cable.
+- **Artefactos**: se cablean por sus bornes. Los que tienen motor piden más corriente al arrancar.
+
+La ocupación máxima de los caños (40 %), sus diámetros y la resistencia de tierra del transformador (2 Ω) son criterios del simulador, no valores reglamentarios.

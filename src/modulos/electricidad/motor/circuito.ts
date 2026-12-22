@@ -134,6 +134,8 @@ export function construirCircuito(
 
   /** Carcasa de un aparato con tierra: fuga, falla franca y persona que la toca. */
   const agregarCarcasa = (c: Componente, parte: (p: string) => EtiquetaRama, conectado: boolean) => {
+    // Una carcasa suelta queda al potencial del piso, no al del neutro.
+    agregar(n(c, "PE"), tierra, K.resistenciaAislacion, parte("aislacion"));
     // La persona está parada en el piso.
     if (estado.tocando?.[c.id]) agregar(n(c, "PE"), tierra, K.resistenciaPersona, parte("persona"));
     if (!conectado) return;
