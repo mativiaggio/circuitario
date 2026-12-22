@@ -15,15 +15,15 @@ export function BotonesInstrumento() {
         <button
           key={i.id}
           type="button"
-          className={`boton boton-herramienta ${enMano === i.id ? "activo" : ""}`}
+          className={`boton-herramienta ${enMano === i.id ? "activo" : ""}`}
           aria-pressed={enMano === i.id}
           title={i.ayuda}
           onClick={() =>
             ctx.tomar(enMano === i.id ? null : { tipo: "instrumento", instrumento: i, modo: i.modos?.[0]?.id, puntas: [] })
           }
         >
-          <span className={`icono-herramienta icono-${i.id}`} aria-hidden />
-          {i.nombre}
+          {i.Icono && <i.Icono />}
+          <span>{i.nombre}</span>
         </button>
       ))}
     </>

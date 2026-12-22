@@ -469,3 +469,14 @@
   background: rgba(41, 27, 16, .82); color: #fde68a; font: 600 10px/1 system-ui, sans-serif;
 }
 .v-reponer:focus-visible, .v-cj-quemado:focus-visible { outline: 2px solid #2563eb; outline-offset: 1px; }
+
+/* Sin mouse no hay "pasar por encima": lo que aparecía así queda a la vista. */
+@media (hover: none) {
+  .v-cj-cambiar, .v-tb-elegir:not(:disabled), .v-tb-aparato .v-tb-cambiar { opacity: 1; }
+}
+/* Botones chicos del plano: se agranda lo que se puede tocar, no el dibujo. */
+@media (pointer: coarse) {
+  .v-cj-tocar::after, .v-cj-cambiar::after { content: ""; position: absolute; inset: -10px; border-radius: 50%; }
+  .v-pelado-acciones .v-cj-tocar { position: relative; }
+  .v-cj-menu button { min-height: 40px; }
+}

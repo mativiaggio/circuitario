@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { alternativas, paradas, rutasDeCables } from "../escena/rutas";
 import { type Cable, type Componente, type Conducto, type Escena, type ValorParametro } from "../escena/tipos";
 import { camposDe, type CampoParametro, type DefinicionComponente, type DefinicionConducto, type DescripcionComponente, type Medida, type ResultadoBase } from "../modulos/tipos";
 import { T } from "../textos";
+import { IconoAbrir, IconoBorrar, IconoCable, IconoCerrar, IconoConducto } from "./iconos";
 import { SelectorColor, SelectorSeccion } from "./SelectorCable";
 
 interface Props {
@@ -18,6 +19,36 @@ interface Props {
   cambiarCable(id: string, cambios: Partial<Pick<Cable, "color" | "seccionMm2" | "ruta">>): void;
   cambiarEscala(valor: number): void;
   borrar(): void;
+  /** Abre el interior del componente elegido, si lo tiene (en pantallas táctiles no hay doble clic cómodo). */
+  abrirInterior?(): void;
+  /** Sin esto no hay botón para cerrar (en escritorio se oculta desde la barra). */
+  alOcultar?(): void;
+}
+
+/** Armazón común: nombre arriba, contenido que se desplaza y borrar siempre a mano al pie. */
+function Marco({ titulo, icono, p, borrable, children }: { titulo: string; icono?: ReactNode; p: Props; borrable?: boolean; children: ReactNode }) {
+  return (
+    <aside className="panel" aria-label={T.panel.titulo}>
+      <div className="lateral-cabecera">
+        {icono && <span className="ficha-icono">{icono}</span>}
+        <h2>{titulo}</h2>
+        {p.alOcultar && (
+          <button type="button" className="boton-icono" onClick={p.alOcultar} aria-label={T.barra.ocultar}>
+            <IconoCerrar />
+          </button>
+        )}
+      </div>
+      <div className="lateral-cuerpo">{children}</div>
+      {borrable && (
+        <div className="lateral-pie">
+          <button type="button" className="boton peligro" onClick={p.borrar}>
+            <IconoBorrar />
+            {T.panel.borrar}
+          </button>
+        </div>
+      )}
+    </aside>
+  );
 }
 
 function Avisos({ avisos }: { avisos: string[] | undefined }) {
@@ -50,7 +81,7 @@ function Medidas({ medidas }: { medidas: Medida[] | undefined }) {
 
 function Descripcion({ descripcion }: { descripcion: DescripcionComponente }) {
   return (
-    <details className="descripcion" open>
+    <details className="descripcion">
       <summary>{T.panel.acerca}</summary>
       <dl>
         <dt>{T.panel.queEs}</dt>
@@ -184,13 +215,12 @@ export function Panel(p: Props) {
   if (p.conducto && p.defConducto) {
     const { conducto, defConducto: def } = p;
     return (
-      <aside className="panel" aria-label={T.panel.titulo}>
-        <h2>{def.nombre}</h2>
+      <Marco titulo={def.nombre} icono={<IconoConducto />} p={p} borrable>
+        <Avisos avisos={p.resultado.conductos?.[conducto.id]?.avisos} />
         <section>
           <h3>{T.panel.mediciones}</h3>
           <Medidas medidas={p.resultado.conductos?.[conducto.id]?.medidas} />
         </section>
-        <Avisos avisos={p.resultado.conductos?.[conducto.id]?.avisos} />
         <EditorParametros
           campos={def.campos}
           parametros={conducto.parametros}
@@ -198,23 +228,26 @@ export function Panel(p: Props) {
           cambiar={(c, campo) => p.cambiarConducto(conducto.id, c, campo)}
         />
         <Descripcion descripcion={def.descripcion} />
-        <button type="button" className="boton peligro" onClick={p.borrar}>
-          {T.panel.borrar}
-        </button>
-      </aside>
+      </Marco>
     );
   }
 
   if (p.componente) {
     const def = p.definiciones[p.componente.tipo];
+    const Icono: ComponentType<{ parametros?: Record<string, ValorParametro> }> | undefined = def?.Icono;
     return (
-      <aside className="panel" aria-label={T.panel.titulo}>
-        <h2>{def?.nombre ?? p.componente.tipo}</h2>
+      <Marco titulo={def?.nombre ?? p.componente.tipo} icono={Icono && <Icono parametros={p.componente.parametros} />} p={p} borrable>
+        <Avisos avisos={p.resultado.componentes[p.componente.id]?.avisos} />
+        {p.abrirInterior && (
+          <button type="button" className="boton abrir-interior" onClick={p.abrirInterior}>
+            <IconoAbrir />
+            {T.interior.abrirBoton}
+          </button>
+        )}
         <section>
           <h3>{T.panel.mediciones}</h3>
           <Medidas medidas={p.resultado.componentes[p.componente.id]?.medidas} />
         </section>
-        <Avisos avisos={p.resultado.componentes[p.componente.id]?.avisos} />
         {def && (
           <EditorParametros
             campos={camposDe(def, p.componente)}
@@ -224,39 +257,31 @@ export function Panel(p: Props) {
           />
         )}
         {def && <Descripcion descripcion={def.descripcion} />}
-        <button type="button" className="boton peligro" onClick={p.borrar}>
-          {T.panel.borrar}
-        </button>
-      </aside>
+      </Marco>
     );
   }
 
   if (p.cable) {
     const cable = p.cable;
     return (
-      <aside className="panel" aria-label={T.panel.titulo}>
-        <h2>{T.panel.cable}</h2>
+      <Marco titulo={T.panel.cable} icono={<IconoCable />} p={p} borrable>
+        <Avisos avisos={p.resultado.cables[cable.id]?.avisos} />
         <section>
           <h3>{T.panel.mediciones}</h3>
           <Medidas medidas={p.resultado.cables[cable.id]?.medidas} />
         </section>
-        <Avisos avisos={p.resultado.cables[cable.id]?.avisos} />
         <section>
           <h3>{T.panel.parametros}</h3>
           <SelectorColor nombre="color-cable-seleccionado" valor={cable.color} alCambiar={(color) => p.cambiarCable(cable.id, { color })} />
           <SelectorSeccion valor={cable.seccionMm2} alCambiar={(seccionMm2) => p.cambiarCable(cable.id, { seccionMm2 })} />
           <Recorrido p={p} cable={cable} />
         </section>
-        <button type="button" className="boton peligro" onClick={p.borrar}>
-          {T.panel.borrar}
-        </button>
-      </aside>
+      </Marco>
     );
   }
 
   return (
-    <aside className="panel" aria-label={T.panel.titulo}>
-      <h2>{T.panel.escena}</h2>
+    <Marco titulo={T.panel.escena} p={p}>
       <p className="suave">{T.panel.nada}</p>
       <dl className="medidas">
         <div>
@@ -282,7 +307,7 @@ export function Panel(p: Props) {
           }}
         />
       </label>
-      <p className="ayuda">{T.panel.atajos}</p>
-    </aside>
+      <p className="ayuda solo-teclado">{T.panel.atajos}</p>
+    </Marco>
   );
 }

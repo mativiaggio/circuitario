@@ -20,7 +20,6 @@ Hoy no existe nada equivalente para Argentina: las apps de simulación de cablea
 - Corriente trifásica.
 - Revisión completa contra la AEA (ver 6.4).
 - 3D de cualquier tipo (decisión: todo 2D).
-- Celulares y pantallas táctiles como objetivo de diseño.
 - Cuentas de usuario, servidor, pagos.
 - Ejercicios guiados (decisión: primero espacio libre; el modelo de datos no debe impedirlos más adelante).
 - El módulo de gas.

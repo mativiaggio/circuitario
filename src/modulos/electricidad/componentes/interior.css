@@ -121,3 +121,15 @@
 .i-punta-roja .i-medicion { color: #b91c1c; }
 .i-punta-negra { outline: 2px solid #111827; }
 .i-sacar.i-enganchado { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+/* Tablet y celular */
+.app:not([data-forma="escritorio"]) :is(.i-punta, .i-puente, .i-quitar-puente) { min-height: 44px; }
+.app:not([data-forma="escritorio"]) .i-sacar { min-height: 36px; padding-inline: 10px; font-size: 12px; }
+.app[data-forma="celular"] .interior-toma { grid-template-columns: minmax(0, 1fr); }
+/* Los cables quedan a la vista mientras se baja a buscar el tornillo. */
+.app[data-forma="celular"] .i-columna { min-height: 0; }
+.app[data-forma="celular"] .i-columna:has(.i-punta:not(.i-puente-hecho)) {
+  position: sticky; top: 0; z-index: 3; max-height: 34dvh; overflow-y: auto; background: var(--superficie); border-style: solid;
+}
+.app[data-forma="celular"] .i-columna .muestras { display: grid; grid-template-columns: 1fr 1fr; }
+.app[data-forma="celular"] .i-fichas { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important; }

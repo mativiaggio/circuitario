@@ -1,5 +1,5 @@
 // Editor genérico: lienzo, paleta, panel, deshacer y guardado. No sabe nada de electricidad.
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   Background,
   ConnectionMode,
@@ -13,6 +13,10 @@ import {
   type OnNodesChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { Barra } from "./Barra";
+import { abreAlSeleccionar, useDisposicion, type PanelId } from "./disposicion";
+import { BotonesHerramienta } from "./Herramientas";
+import { IconoAgregar, IconoCable, IconoCerrar, IconoHerramientas, IconoPropiedades } from "./iconos";
 import { rutasDeCables } from "../escena/rutas";
 import type { Cable, Componente, Conducto, Escena, ValorParametro } from "../escena/tipos";
 import { conexionDetallada, crearEscenaVacia, nuevoId } from "../escena/tipos";
@@ -30,16 +34,23 @@ import { ASA_CONDUCTO, COLOR_CABLE_HEX, Contexto, GROSOR_CABLE, type ArcoRF, typ
 import { cargarCableNuevo, cargarGuardada, exportarArchivo, guardar, guardarCableNuevo, leerArchivo } from "./guardado";
 import { useHistorial } from "./historial";
 import { InformeRevision } from "./InformeRevision";
-import { BotonesInstrumento, PanelInstrumento } from "./Instrumento";
+import { PanelInstrumento } from "./Instrumento";
 import { NodoComponente } from "./NodoComponente";
-import { Paleta, TIPO_ARRASTRE, type CableNuevo } from "./Paleta";
+import { EditorCableNuevo, Paleta, TIPO_ARRASTRE, type CableNuevo } from "./Paleta";
 import { Panel } from "./Panel";
 import { useSimulacion } from "./simulacion";
 import "./editor.css";
+import "./marco.css";
+
+const PANELES_CELULAR: { id: PanelId; texto: string; Icono: () => ReactNode }[] = [
+  { id: "componentes", texto: T.barra.agregar, Icono: IconoAgregar },
+  { id: "cable", texto: T.panel.cable, Icono: IconoCable },
+  { id: "herramientas", texto: T.barra.herramientas, Icono: IconoHerramientas },
+  { id: "propiedades", texto: T.panel.titulo, Icono: IconoPropiedades },
+];
 
 const tiposNodo = { componente: NodoComponente };
 const tiposCable = { cable: CableEdge, conducto: ConductoEdge };
-const VELOCIDADES = [1, 5, 20];
 
 function mismoCable(c: Cable, conn: Connection): boolean {
   const a = { componenteId: conn.source, borne: borneDeConexion(conn.sourceHandle ?? "") };
@@ -63,6 +74,10 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   const [herramienta, tomar] = useState<Herramienta | null>(null);
   const pinza = herramienta?.tipo === "pinza";
   const conHerramienta = herramienta !== null;
+  const { forma, abiertos, alternarPanel, abrirPanel, despejar } = useDisposicion();
+  const escritorio = forma === "escritorio";
+  // La tira de herramientas va arriba del plano: el contenido se acomoda debajo.
+  const margenVista = forma === "celular" ? "5%" : ({ top: "96px", bottom: "32px", x: "6%" } as const);
   useEffect(() => {
     if (!conHerramienta) return;
     const soltar = (e: KeyboardEvent) => e.key === "Escape" && tomar(null);
@@ -90,6 +105,13 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
 
   // ---------- Estado de React Flow sincronizado con la escena ----------
   const [interiorId, setInteriorId] = useState<string | null>(null);
+  const abrirInterior = useCallback(
+    (id: string) => {
+      despejar();
+      setInteriorId(id);
+    },
+    [despejar],
+  );
   const cerrarInterior = useCallback(() => {
     setInteriorId(null);
     lienzoRef.current?.focus();
@@ -169,6 +191,20 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     });
   }, [escena, defDe, modulo]);
 
+  // Al abrir se ve la instalación entera. React Flow encuadra antes de conocer el tamaño de todos los nodos.
+  const medidos = nodes.length > 0 && nodes.every((n) => n.measured?.width);
+  const encuadrado = useRef(false);
+  useEffect(() => {
+    if (!medidos || encuadrado.current) return;
+    // Un componente agregado a una escena vacía no mueve la vista: solo cuenta lo que ya estaba al abrir.
+    const espera = setTimeout(() => {
+      encuadrado.current = true;
+      if (carga.escena.componentes.length > 0) void flow.fitView({ padding: margenVista, maxZoom: 1 });
+    }, 50);
+    return () => clearTimeout(espera);
+    // Solo la primera vez: después la vista es de quien edita.
+  }, [medidos]);
+
   // Guardado automático (RF-50).
   useEffect(() => guardar(escena), [escena]);
 
@@ -246,10 +282,10 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
       };
       aplicar((e) => ({ ...e, cables: [...e.cables, cable] }));
       // Si el cable llegó a un componente con interior, se abre para conectarlo por dentro.
-      if (usaInterior(defDe(escena, conn.target), escena)) setInteriorId(conn.target);
-      else if (usaInterior(defDe(escena, conn.source), escena)) setInteriorId(conn.source);
+      if (usaInterior(defDe(escena, conn.target), escena)) abrirInterior(conn.target);
+      else if (usaInterior(defDe(escena, conn.source), escena)) abrirInterior(conn.source);
     },
-    [aplicar, isValidConnection, cableNuevo, defDe, escena],
+    [aplicar, isValidConnection, cableNuevo, defDe, escena, abrirInterior],
   );
 
   // ---------- Agregar componentes ----------
@@ -286,6 +322,8 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     const p = flow.screenToFlowPosition({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
     const desfase = (escena.componentes.length % 5) * 20;
     agregarEn(tipo, p.x - 40 + desfase, p.y - 30 + desfase);
+    // En celular la hoja tapa el centro del plano, justo donde apareció el componente.
+    if (forma === "celular") despejar();
   };
 
   // ---------- Cambios desde vistas y panel ----------
@@ -377,6 +415,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     if (!modulo.revision) return;
     setRevision({ informe: modulo.revision.revisar(escena), firma: modulo.revision.firma(escena) });
     setVerInforme(true);
+    abrirPanel("propiedades");
   };
   const firmaActual = useMemo(() => (revision ? modulo.revision?.firma(escena) : undefined), [revision, modulo, escena]);
   const verEnPlano = (lugares: LugarRevision[]) => {
@@ -393,8 +432,50 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     setNodes((ns) => ns.map((n) => ({ ...n, selected: elegidos.has(n.id) })));
     setEdges((es) => es.map((e) => ({ ...e, selected: arcos.has(e.id) })));
     const visibles = escena.componentes.filter((c) => aLaVista.has(c.id)).map((c) => ({ id: c.id }));
-    if (visibles.length > 0) void flow.fitView({ nodes: visibles, padding: 0.3, maxZoom: 1, duration: 300 });
+    if (visibles.length > 0) {
+      // En tablet el cajón queda abierto al costado; en celular la hoja se corre y el informe sigue en Propiedades.
+      if (forma === "celular") despejar();
+      const padding = forma === "tablet" ? ({ top: "96px", right: "350px", bottom: "32px", left: "24px" } as const) : "15%";
+      void flow.fitView({ nodes: visibles, padding, maxZoom: 1, duration: 300 });
+    }
   };
+
+  /** Si el panel abierto encima del plano tapa lo elegido, corre la vista hasta que se vea. */
+  const asomar = (id: string | undefined) =>
+    // Después de dibujar, cuando el panel ya tiene su tamaño.
+    requestAnimationFrame(() => {
+      const lienzo = lienzoRef.current?.getBoundingClientRect();
+      const panel = columnaPanel.current;
+      const elegido = lienzoRef.current?.querySelector(`:is(.react-flow__node, .react-flow__edge)[data-id="${id}"]`)?.getBoundingClientRect();
+      if (!lienzo || !panel || !elegido) return;
+      const aLoAncho = panel.offsetWidth >= lienzo.width - 1;
+      const libreX = aLoAncho ? lienzo.width : lienzo.width - panel.offsetWidth;
+      const libreY = aLoAncho ? lienzo.height - panel.offsetHeight : lienzo.height;
+      const x = elegido.left + elegido.width / 2 - lienzo.left;
+      const y = elegido.top + elegido.height / 2 - lienzo.top;
+      if (x > 0 && x < libreX && y > 0 && y < libreY) return;
+      const v = flow.getViewport();
+      void flow.setViewport({ x: v.x + libreX / 2 - x, y: v.y + libreY / 2 - y, zoom: v.zoom }, { duration: 250 });
+    });
+  const alternarDesdeBarra = (panel: PanelId) => {
+    if (panel === "propiedades" && !escritorio && !abiertos.includes(panel)) asomar(nodoSel?.id ?? cableSel?.id);
+    alternarPanel(panel);
+  };
+  /** Un toque en el plano: en tablet muestra las propiedades, salvo que haya sido en un mando del componente. */
+  const alElegir = (id: string, blanco: EventTarget) => {
+    setVerInforme(false);
+    if (!abreAlSeleccionar(forma) || conHerramienta) return;
+    if (blanco instanceof Element && blanco.closest("button, input, select, .borne")) return;
+    abrirPanel("propiedades");
+    asomar(id);
+  };
+  const hayAlgoEncima = !escritorio && abiertos.length > 0 && !conHerramienta && !interiorId;
+  useEffect(() => {
+    if (!hayAlgoEncima) return;
+    const cerrar = (e: KeyboardEvent) => e.key === "Escape" && despejar();
+    window.addEventListener("keydown", cerrar);
+    return () => window.removeEventListener("keydown", cerrar);
+  }, [hayAlgoEncima, despejar]);
 
   // ---------- Atajos de teclado (RF-07) ----------
   const { deshacer, rehacer } = historial;
@@ -417,19 +498,17 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   }, [deshacer, rehacer]);
 
   // ---------- Archivo ----------
-  const inputArchivo = useRef<HTMLInputElement>(null);
   const reemplazarEscena = (nueva: Escena) => {
     sim.reiniciar(nueva);
     setRevision(null);
     aplicar(() => nueva);
-    setTimeout(() => flow.fitView({ padding: 0.2, maxZoom: 1 }), 50);
+    setTimeout(() => flow.fitView({ padding: margenVista, maxZoom: 1 }), 50);
   };
   const nuevaEscena = () => {
     if (escena.componentes.length > 0 && !window.confirm(T.confirmarNueva)) return;
     reemplazarEscena(crearEscenaVacia());
   };
-  const importar = async (archivo: File | undefined) => {
-    if (!archivo) return;
+  const importar = async (archivo: File) => {
     const r = await leerArchivo(archivo);
     if (r.ok) {
       reemplazarEscena(r.escena);
@@ -437,7 +516,6 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     } else {
       setAviso(`${T.errores.importar}: ${r.error}`);
     }
-    if (inputArchivo.current) inputArchivo.current.value = "";
   };
 
   const contexto: ContextoEditor = {
@@ -445,7 +523,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     cambiarCableNuevo,
     escena,
     definiciones,
-    abrirInterior: setInteriorId,
+    abrirInterior,
     conectarPunta: cambiarPunta,
     ajustarPunta: ajustar,
     agregarPuente: (componenteId: string) =>
@@ -478,123 +556,60 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
 
   return (
     <Contexto.Provider value={contexto}>
-      <div className="app">
-        <header className="barra">
-          <div className="marca">
-            <strong>{T.app.titulo}</strong>
-            <span>{T.app.subtitulo}</span>
-          </div>
-          <div className="grupo">
-            <button type="button" className="boton" onClick={nuevaEscena}>
-              {T.barra.nueva}
-            </button>
-            <button type="button" className="boton" onClick={() => exportarArchivo(escena)}>
-              {T.barra.exportar}
-            </button>
-            <button type="button" className="boton" onClick={() => inputArchivo.current?.click()}>
-              {T.barra.importar}
-            </button>
-            <input
-              ref={inputArchivo}
-              type="file"
-              accept=".json,application/json"
-              hidden
-              onChange={(e) => importar(e.target.files?.[0])}
-            />
-          </div>
-          {modulo.puntoEnCable && (
-            <div className="grupo">
-              <button
-                type="button"
-                className={`boton boton-pinza ${pinza ? "activo" : ""}`}
-                onClick={() => tomar(pinza ? null : { tipo: "pinza" })}
-                aria-pressed={pinza}
-                title={T.barra.pinzaAyuda}
-              >
-                <span className="icono-pinza" aria-hidden />
-                {T.barra.pinza}
-              </button>
-              {modulo.conducto && (
-                <button
-                  type="button"
-                  className={`boton boton-herramienta ${herramienta?.tipo === "conducto" ? "activo" : ""}`}
-                  onClick={() => tomar(herramienta?.tipo === "conducto" ? null : { tipo: "conducto" })}
-                  aria-pressed={herramienta?.tipo === "conducto"}
-                  title={T.herramientas.conductoAyuda}
-                >
-                  <span className="icono-herramienta icono-conducto" aria-hidden />
-                  {T.herramientas.conducto}
-                </button>
-              )}
-              <BotonesInstrumento />
-            </div>
-          )}
-          <div className="grupo">
-            <button type="button" className="boton" onClick={deshacer} disabled={!historial.puedeDeshacer} title="Ctrl+Z">
-              {T.barra.deshacer}
-            </button>
-            <button type="button" className="boton" onClick={rehacer} disabled={!historial.puedeRehacer} title="Ctrl+Y">
-              {T.barra.rehacer}
-            </button>
-          </div>
-          {modulo.revision && (
-            <div className="grupo">
-              <button type="button" className="boton boton-revisar" ref={botonRevisar} onClick={revisar} title={T.revision.ayuda}>
-                {T.revision.boton}
-              </button>
-            </div>
-          )}
-          <div className="grupo">
-            <button type="button" className="boton" onClick={() => setPausado((p) => !p)} aria-pressed={pausado}>
-              {pausado ? `▶ ${T.barra.reanudar}` : `❚❚ ${T.barra.pausa}`}
-            </button>
-            <label className="selector">
-              {T.barra.velocidad}
-              <select value={velocidad} onChange={(e) => setVelocidad(Number(e.target.value))}>
-                {VELOCIDADES.map((v) => (
-                  <option key={v} value={v}>
-                    ×{v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="tiempo" title={T.barra.tiempo}>
-              t = {sim.resultado.tiempo.toFixed(1).replace(".", ",")} s
-            </span>
-            <label className="selector">
-              <input type="checkbox" checked={mostrarCorriente} onChange={(e) => setMostrarCorriente(e.target.checked)} />
-              {T.barra.mostrarCorriente}
-            </label>
-            <label className="selector" title={T.barra.conexionDetalladaAyuda}>
-              <input type="checkbox" checked={conexionDetallada(escena)} onChange={(e) => cambiarModo(e.target.checked)} />
-              {T.barra.conexionDetallada}
-            </label>
-          </div>
-        </header>
+      <div className="app" data-forma={forma} data-abiertos={abiertos.join(" ")}>
+        <Barra
+          forma={forma}
+          abiertos={abiertos}
+          alternarPanel={alternarDesdeBarra}
+          deshacer={deshacer}
+          rehacer={rehacer}
+          puedeDeshacer={historial.puedeDeshacer}
+          puedeRehacer={historial.puedeRehacer}
+          pausado={pausado}
+          setPausado={setPausado}
+          velocidad={velocidad}
+          setVelocidad={setVelocidad}
+          tiempo={sim.resultado.tiempo}
+          mostrarCorriente={mostrarCorriente}
+          setMostrarCorriente={setMostrarCorriente}
+          detallada={conexionDetallada(escena)}
+          cambiarModo={cambiarModo}
+          nueva={nuevaEscena}
+          exportar={() => exportarArchivo(escena)}
+          importar={importar}
+          revisar={modulo.revision && revisar}
+          botonRevisar={botonRevisar}
+        />
 
         {(aviso || sim.resultado.error) && (
           <div className="aviso" role="alert">
             <span>{aviso ?? sim.resultado.error}</span>
             {aviso && (
-              <button type="button" className="boton" onClick={() => setAviso(null)} aria-label="Cerrar aviso">
-                ✕
+              <button type="button" className="boton-icono" onClick={() => setAviso(null)} aria-label={T.barra.cerrarAviso}>
+                <IconoCerrar />
               </button>
             )}
           </div>
         )}
 
         <div className="cuerpo">
-          <Paleta
-            componentes={modulo.componentes as DefinicionComponente[]}
-            agregar={agregarAlCentro}
-            cableNuevo={cableNuevo}
-            cambiarCableNuevo={cambiarCableNuevo}
-          />
+          <div id="panel-componentes" className="lateral lateral-izquierdo">
+            <Paleta componentes={modulo.componentes as DefinicionComponente[]} agregar={agregarAlCentro} alOcultar={escritorio ? undefined : despejar} />
+            {forma !== "celular" && <EditorCableNuevo cableNuevo={cableNuevo} cambiar={cambiarCableNuevo} />}
+          </div>
           <main className={`lienzo ${herramienta ? `con-${herramienta.tipo}` : ""}`} ref={lienzoRef} tabIndex={-1} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
             {ayudaHerramienta && (
-              <p className="aviso-pinza" role="status">
-                {ayudaHerramienta}
-              </p>
+              <div className="aviso-herramienta">
+                <p role="status">{ayudaHerramienta}</p>
+                <button type="button" className="boton" onClick={() => tomar(null)}>
+                  {T.herramientas.soltar}
+                </button>
+              </div>
+            )}
+            {forma !== "celular" && (
+              <div className="tira-herramientas" role="group" aria-label={T.barra.herramientas}>
+                <BotonesHerramienta conPinza={!!modulo.puntoEnCable} />
+              </div>
             )}
             <ReactFlow<NodoRF, ArcoRF>
               nodes={nodes}
@@ -607,7 +622,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               onDelete={onDelete}
               onConnect={onConnect}
               onEdgeClick={(e, edge) => {
-                setVerInforme(false);
+                alElegir(edge.id, e.target);
                 if (midiendo?.instrumento.objetivo === "cable" && edge.type === "cable") return apoyarPunta({ cableId: edge.id });
                 if (!pinza || !modulo.puntoEnCable || edge.type !== "cable") return;
                 if (rutasDeCables(escena).has(edge.id)) return setAviso(T.herramientas.noPelarEnConducto);
@@ -615,13 +630,14 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
                 const punto = modulo.puntoEnCable;
                 aplicar((esc) => pelarCable(esc, edge.id, donde, punto, { punto: nuevoId(punto.tipo), cable: nuevoId("cable") }));
               }}
-              onNodeClick={(_e, n) => {
-                setVerInforme(false);
+              onPaneClick={despejar}
+              onNodeClick={(e, n) => {
+                alElegir(n.id, e.target);
                 tocarConConducto(n.id);
               }}
               nodesDraggable={herramienta?.tipo !== "conducto"}
               onNodeDoubleClick={(_e, n) => {
-                if (herramienta?.tipo !== "conducto" && usaInterior(defDe(escena, n.id), escena)) setInteriorId(n.id);
+                if (herramienta?.tipo !== "conducto" && usaInterior(defDe(escena, n.id), escena)) abrirInterior(n.id);
               }}
               zoomOnDoubleClick={false}
               // Los caños llegan al centro de cada componente: tienen que quedar siempre por detrás.
@@ -630,18 +646,20 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               connectionMode={ConnectionMode.Loose}
               // Con el interior abierto, Supr es de la ventana (quita puentes), nunca del lienzo de atrás.
               deleteKeyCode={interiorId ? null : ["Delete"]}
-              connectionRadius={24}
+              // Con el dedo se apunta peor que con el mouse.
+              connectionRadius={escritorio ? 24 : 40}
               connectionLineStyle={{ stroke: COLOR_CABLE_HEX[cableNuevo.color], strokeWidth: GROSOR_CABLE[cableNuevo.seccionMm2] }}
               fitView
-              fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
+              fitViewOptions={{ maxZoom: 1, padding: margenVista }}
               minZoom={0.2}
               maxZoom={3}
               proOptions={{ hideAttribution: false }}
             >
               <Background gap={20} />
-              <Controls showInteractive={false} />
+              <Controls showInteractive={false} fitViewOptions={{ maxZoom: 1, padding: margenVista }} />
             </ReactFlow>
           </main>
+          <div id="panel-propiedades" className="lateral lateral-derecho" ref={columnaPanel}>
           {revision && verInforme ? (
             <InformeRevision
               informe={revision.informe}
@@ -649,6 +667,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               alRevisar={revisar}
               alCerrar={() => {
                 setRevision(null);
+                despejar();
                 botonRevisar.current?.focus();
               }}
               alVerPanel={() => {
@@ -659,7 +678,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               alVer={verEnPlano}
             />
           ) : (
-            <div className="columna-panel" ref={columnaPanel}>
+            <>
               {revision && (
                 <button type="button" className="boton volver-informe" onClick={() => setVerInforme(true)}>
                   {T.revision.volver}
@@ -678,10 +697,44 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
                 cambiarCable={cambiarCable}
                 cambiarEscala={cambiarEscala}
                 borrar={borrarSeleccion}
+                abrirInterior={
+                  componenteSel && usaInterior(definiciones[componenteSel.tipo], escena) ? () => abrirInterior(componenteSel.id) : undefined
+                }
+                alOcultar={escritorio ? undefined : despejar}
               />
+            </>
+          )}
+          </div>
+          {forma === "celular" && abiertos.includes("cable") && (
+            <div id="panel-cable" className="hoja">
+              <EditorCableNuevo cableNuevo={cableNuevo} cambiar={cambiarCableNuevo} />
+              <p className="ayuda">{T.paleta.cableNuevoAyuda}</p>
+            </div>
+          )}
+          {forma === "celular" && abiertos.includes("herramientas") && (
+            // Al elegir una herramienta la hoja se cierra: lo que sigue es tocar el plano.
+            <div id="panel-herramientas" className="hoja hoja-herramientas" onClick={(e) => e.target !== e.currentTarget && despejar()}>
+              <BotonesHerramienta conPinza={!!modulo.puntoEnCable} />
             </div>
           )}
         </div>
+        {forma === "celular" && (
+          <nav className="barra-inferior" aria-label={T.barra.menu}>
+            {PANELES_CELULAR.map(({ id, texto, Icono }) => (
+              <button
+                key={id}
+                type="button"
+                aria-expanded={abiertos.includes(id)}
+                aria-controls={`panel-${id}`}
+                className={id === "herramientas" && herramienta ? "en-uso" : id === "propiedades" && (nodoSel || cableSel) ? "con-seleccion" : ""}
+                onClick={() => alternarDesdeBarra(id)}
+              >
+                <Icono />
+                <span>{texto}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <PanelInstrumento lectura={lectura} />
         {interiorId && <VentanaInterior componenteId={interiorId} alCerrar={cerrarInterior} />}
       </div>

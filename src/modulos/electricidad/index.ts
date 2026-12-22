@@ -1,6 +1,7 @@
 // Módulo de electricidad: une catálogo, vistas y motor bajo el contrato de módulo.
 import type { DefinicionComponente, Modulo } from "../tipos";
 import { catalogoOrdenado } from "./catalogo";
+import { ICONOS, ICONOS_INSTRUMENTO } from "./componentes/iconos";
 import { INTERIORES } from "./componentes/InteriorToma";
 import { VISTAS } from "./componentes/vistas";
 import { CAMPOS_CANO, DIAMETRO_POR_DEFECTO, INTERIOR_CANO } from "./motor/canalizacion";
@@ -14,6 +15,7 @@ const componentes: DefinicionComponente<ResultadoComponente>[] = catalogoOrdenad
   ...d,
   Vista: VISTAS[d.tipo],
   Interior: INTERIORES[d.tipo],
+  Icono: ICONOS[d.tipo],
 }));
 
 export const moduloElectricidad: Modulo<EstadoElectrico, ResultadoComponente> = {
@@ -22,7 +24,7 @@ export const moduloElectricidad: Modulo<EstadoElectrico, ResultadoComponente> = 
   estadoInicial,
   paso,
   accion,
-  instrumentos: INSTRUMENTOS,
+  instrumentos: INSTRUMENTOS.map((i) => ({ ...i, Icono: ICONOS_INSTRUMENTO[i.id] })),
   medir,
   revision: { revisar, firma },
   conducto: {

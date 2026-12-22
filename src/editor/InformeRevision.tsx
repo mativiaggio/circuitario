@@ -25,7 +25,7 @@ export function InformeRevision({ informe, viejo, alRevisar, alCerrar, alVerPane
   const cuantos = (nivel: string) => informe.hallazgos.filter((h) => h.nivel === nivel).length;
   return (
     <aside className="panel informe" aria-label={R.titulo}>
-      <div className="informe-cabecera">
+      <div className="lateral-cabecera informe-cabecera">
         <h2 ref={titulo} tabIndex={-1}>{R.titulo}</h2>
         <button type="button" className="boton" onClick={alVerPanel}>
           {R.verPanel}
@@ -34,6 +34,7 @@ export function InformeRevision({ informe, viejo, alRevisar, alCerrar, alVerPane
           {R.cerrar}
         </button>
       </div>
+      <div className="lateral-cuerpo">
       {viejo && (
         <div className="informe-viejo" role="status">
           <p>{R.vieja}</p>
@@ -94,6 +95,7 @@ export function InformeRevision({ informe, viejo, alRevisar, alCerrar, alVerPane
         </>
       )}
       <p className="ayuda">{informe.aclaracion}</p>
+      </div>
     </aside>
   );
 }

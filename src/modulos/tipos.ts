@@ -100,6 +100,8 @@ export interface DefinicionComponente<RC = unknown> {
   parametrosPorDefecto: Record<string, ValorParametro>;
   editorParametros: CampoParametro[];
   Vista: ComponentType<VistaProps<RC>>;
+  /** Silueta para la paleta y el panel. Los parámetros distinguen las variantes. */
+  Icono?: ComponentType<{ parametros?: Record<string, ValorParametro> }>;
   /** Si está, con la conexión detallada los cables se conectan por dentro del componente. */
   Interior?: ComponentType<InteriorProps<RC>>;
   /** Bornes que dependen de los parámetros (por ejemplo, una caja con módulos a elección). */
@@ -166,6 +168,7 @@ export interface Instrumento {
   /** Cuántas puntas hay que apoyar. */
   puntas: 1 | 2;
   modos?: { id: string; nombre: string }[];
+  Icono?: ComponentType;
 }
 
 export type NivelHallazgo = "grave" | "corregir" | "recomendacion";
@@ -210,7 +213,7 @@ export interface Modulo<EstadoSim, RC> {
   puntoEnCable?: PuntoEnCable;
   /** Si los cables pueden ir por conductos (caños) que unen componentes. */
   conducto?: DefinicionConducto;
-  /** Instrumentos de medición de la barra. */
+  /** Instrumentos de medición, para la tira de herramientas. */
   instrumentos?: Instrumento[];
   medir?(escena: Escena, estado: EstadoSim, instrumento: string, modo: string | undefined, puntas: PuntaMedicion[]): Lectura;
   revision?: Revision;

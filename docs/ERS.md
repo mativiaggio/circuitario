@@ -83,12 +83,12 @@ Personas que estudian electricidad domiciliaria, solas o como complemento de un 
 
 | ID | Requerimiento |
 |---|---|
-| RF-01 | La pantalla tiene tres zonas: paleta (izquierda), área de trabajo (centro) y panel de propiedades y estado (derecha). |
-| RF-02 | El área de trabajo permite desplazarse (arrastrar el fondo) y hacer zoom (rueda del mouse), con botón para ajustar la vista al contenido. |
-| RF-03 | El usuario agrega un componente arrastrándolo desde la paleta al área de trabajo. |
+| RF-01 | La pantalla tiene tres zonas: paleta (izquierda), área de trabajo (centro) y panel de propiedades y estado (derecha). En tablet y celular la paleta y el panel se abren por encima del área de trabajo, de a uno por vez. |
+| RF-02 | El área de trabajo permite desplazarse (arrastrar el fondo) y hacer zoom (rueda del mouse o dos dedos), con botón para ajustar la vista al contenido. |
+| RF-03 | El usuario agrega un componente arrastrándolo desde la paleta al área de trabajo, o tocándolo en la paleta. |
 | RF-04 | El usuario mueve un componente arrastrándolo; los cables conectados lo siguen. |
 | RF-05 | El usuario selecciona un componente o cable con un clic. La selección se ve resaltada. |
-| RF-06 | La tecla Supr (o Delete) borra lo seleccionado. Borrar un componente borra sus cables. |
+| RF-06 | La tecla Supr (o Delete) y el botón Borrar del panel borran lo seleccionado. Borrar un componente borra sus cables. |
 | RF-07 | Deshacer (Ctrl+Z) y rehacer (Ctrl+Y y Ctrl+Shift+Z) cubren agregar, mover, borrar, conectar y cambiar parámetros. Mínimo 50 pasos. |
 | RF-08 | Botón "Nueva escena" que vacía el área de trabajo, con confirmación si hay cambios sin guardar. |
 
@@ -96,7 +96,7 @@ Personas que estudian electricidad domiciliaria, solas o como complemento de un 
 
 | ID | Requerimiento |
 |---|---|
-| RF-10 | El usuario crea un cable arrastrando desde un borne hasta otro borne. Soltar fuera de un borne cancela. |
+| RF-10 | El usuario crea un cable arrastrando desde un borne hasta otro borne. Soltar fuera de un borne cancela. También puede tocar un borne y después el otro. |
 | RF-11 | Un borne admite varios cables (se comporta como empalme). |
 | RF-12 | No se permite un cable de un borne a sí mismo ni un cable duplicado entre los mismos dos bornes. |
 | RF-13 | Cada cable tiene color (marrón, rojo, negro, celeste, verde-amarillo) y sección (1; 1,5; 2,5; 4; 6 mm²). Valores por defecto: marrón y 2,5 mm². El color es solo visual. |
@@ -335,7 +335,7 @@ Corriente de referencia: la del polo de fase (L_in → L_out). En el tetrapolar,
 |---|---|
 | RNF-01 | Stack: TypeScript (modo estricto), Vite, React, `@xyflow/react` para el lienzo, Vitest para pruebas. Sin otras dependencias de ejecución salvo justificación. |
 | RNF-02 | Sitio estático: `npm run build` genera una carpeta lista para alojar en GitHub Pages, Netlify o similar. |
-| RNF-03 | Navegadores: últimas dos versiones de Chrome, Firefox, Edge y Safari de escritorio. Pantalla mínima 1280 × 720. |
+| RNF-03 | Navegadores: últimas dos versiones de Chrome, Firefox, Edge y Safari, en escritorio, tablet y celular. Ancho mínimo 360 px. Con pantalla táctil, los controles de la interfaz miden 44 px como mínimo y nada depende de pasar el mouse por encima. |
 | RNF-04 | Rendimiento: un paso del motor con 100 componentes y 200 cables tarda menos de 16 ms en una notebook común. |
 | RNF-05 | El motor tiene pruebas unitarias para cada elemento y para todos los criterios de aceptación de la sección 8. Cobertura del motor ≥ 90 %. |
 | RNF-06 | El motor no importa nada de `react`, `@xyflow/react` ni del DOM (verificable con una regla de lint o una prueba). |
