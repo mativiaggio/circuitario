@@ -1,33 +1,41 @@
-// Frente de un módulo bipolar de riel DIN (termomagnético o diferencial), visto de frente.
+// Frente de un termomagnético (1, 2 o 4 polos) o un diferencial de riel DIN, visto de frente.
 // Cada borne tiene la boca por donde entra el cable y el tornillo al frente, dentro de un aro.
 // Arriba entran los cables de alimentación y abajo salen los de la carga.
 import { T } from "../../../textos";
 import { AISLACION, type CableEnBorne, type PropsDibujo } from "./DibujoToma";
 
-const ANCHO = 400;
 const ALTO = 560;
-const CUERPO = { x: 112, y: 84, ancho: 176, alto: 392 };
-const X_POLO = [158, 242];
+const CUERPO = { y: 84, alto: 392 };
+/** Ancho del dibujo y del cuerpo por cada módulo DIN, y distancia entre polos. */
+const ANCHO_MODULO = 200;
+const CUERPO_MODULO = 88;
+const PASO_POLO = 84;
 const Y_ARRIBA = 130;
 const Y_ABAJO = 430;
 const E = T.electricidad;
 
-/** Cada borne: en qué polo está y si va arriba o abajo. */
-const LUGAR: Record<string, { polo: 0 | 1; arriba: boolean }> = {
-  L_in: { polo: 0, arriba: true },
-  N_in: { polo: 1, arriba: true },
-  L_out: { polo: 0, arriba: false },
-  N_out: { polo: 1, arriba: false },
+const POLOS: Record<string, string[]> = {
+  termomagnetico1p: ["L"],
+  termomagnetico4p: ["L", "L2", "L3", "N"],
+};
+const POLOS_BIPOLAR = ["L", "N"];
+
+/** Numeración impresa junto a cada borne. */
+export const MARCAS_MODULAR: Record<string, Record<string, string>> = {
+  termomagnetico: { L_in: "1", N_in: "3", L_out: "2", N_out: "4" },
+  diferencial: { L_in: "1", N_in: "N", L_out: "2", N_out: "N" },
+  termomagnetico1p: { L_in: "1", L_out: "2" },
+  termomagnetico4p: { L_in: "1", L2_in: "3", L3_in: "5", N_in: "N", L_out: "2", L2_out: "4", L3_out: "6", N_out: "N" },
 };
 
-function CableVertical({ cable, x, arriba, quemado }: { cable: CableEnBorne; x: number; arriba: boolean; quemado: boolean }) {
+function CableVertical({ cable, x, centro, arriba, quemado }: { cable: CableEnBorne; x: number; centro: number; arriba: boolean; quemado: boolean }) {
   // La boca del borne está en la cara de arriba (o de abajo) del módulo.
   const boca = arriba ? CUERPO.y + 6 : CUERPO.y + CUERPO.alto - 6;
   const signo = arriba ? -1 : 1;
   // Firme: la aislación llega a la boca. Flojo: asoma el cobre pelado.
   const inicio = boca + signo * (cable.flojo ? 18 : 2);
   const fin = arriba ? -12 : ALTO + 12;
-  const xFin = 200 + (x - 200) * 1.7;
+  const xFin = centro + (x - centro) * 1.7;
   const d = `M ${x} ${inicio} C ${x} ${inicio + signo * 70}, ${xFin} ${fin - signo * 70}, ${xFin} ${fin}`;
   return (
     <g aria-hidden className={cable.resaltado ? "d-resaltado" : undefined}>
@@ -43,8 +51,9 @@ function CableVertical({ cable, x, arriba, quemado }: { cable: CableEnBorne; x: 
   );
 }
 
-function Borne({ x, y, arriba, marca, estado, quemado }: {
+function Borne({ x, y, centro, arriba, marca, estado, quemado }: {
   x: number;
+  centro: number;
   y: number;
   arriba: boolean;
   marca: string;
@@ -66,25 +75,25 @@ function Borne({ x, y, arriba, marca, estado, quemado }: {
         <rect x={x - 1.7} y={y - 9} width={3.4} height={18} rx={1.2} />
       </g>
       {quemado && <ellipse cx={x} cy={arriba ? y - 22 : y + 22} rx={34} ry={42} fill="url(#m-hollin)" />}
-      <text x={x + (x < 200 ? -36 : 36)} y={arriba ? y + 34 : y - 26} textAnchor="middle" className="d-marca">
+      <text x={x + (x < centro ? -36 : 36)} y={arriba ? y + 34 : y - 26} textAnchor="middle" className="d-marca">
         {marca}
       </text>
     </g>
   );
 }
 
-function Palanca({ x, ancho, cerrado, dobles }: { x: number; ancho: number; cerrado: boolean; dobles: boolean }) {
+function Palanca({ x, ancho, cerrado, cantidad }: { x: number; ancho: number; cerrado: boolean; cantidad: number }) {
   const yRanura = 284;
   const alto = 92;
   const yMango = cerrado ? yRanura + 6 : yRanura + alto / 2;
-  const mitad = (ancho - 12) / 2;
-  const mangos = dobles ? [x + 6, x + 6 + mitad + 0] : [x + 6];
-  const anchoMango = dobles ? mitad - 3 : ancho - 12;
+  const parte = (ancho - 12) / cantidad;
+  const mangos = Array.from({ length: cantidad }, (_, i) => x + 6 + i * parte);
+  const anchoMango = cantidad > 1 ? parte - 3 : parte;
   return (
     <g aria-hidden>
       <rect x={x} y={yRanura} width={ancho} height={alto} rx={7} fill="#d7dad9" stroke="#bfc3c2" />
       <rect x={x + 4} y={yRanura + 4} width={ancho - 8} height={alto - 8} rx={5} fill="#c4c8c7" />
-      {dobles && <rect x={x + 8} y={yMango + 10} width={ancho - 16} height={8} rx={2} fill="#244f9e" />}
+      {cantidad > 1 && <rect x={x + 8} y={yMango + 10} width={ancho - 16} height={8} rx={2} fill="#244f9e" />}
       {mangos.map((mx) => (
         <g key={mx}>
           <rect x={mx} y={yMango + 3} width={anchoMango} height={alto / 2 - 10} rx={5} fill="rgba(0,0,0,.2)" />
@@ -103,16 +112,20 @@ export function DibujoModular({ componente, resultado, bornes, destino, alClic, 
   const disparado = !!resultado?.disparado;
   const cerrado = componente.parametros.cerrado !== false && !disparado;
   const porcentaje = (v: number, total: number) => `${(v / total) * 100}%`;
-  const marcas: Record<string, string> = esDiferencial
-    ? { L_in: "1", N_in: "N", L_out: "2", N_out: "N" }
-    : { L_in: "1", N_in: "3", L_out: "2", N_out: "4" };
+  const marcas = MARCAS_MODULAR[componente.tipo] ?? {};
+  const polos = POLOS[componente.tipo] ?? POLOS_BIPOLAR;
+  const ANCHO = ANCHO_MODULO * polos.length;
+  const centro = ANCHO / 2;
+  const cuerpo = { x: centro - (CUERPO_MODULO * polos.length) / 2, ancho: CUERPO_MODULO * polos.length };
+  const xPolo = (i: number) => centro + (i - (polos.length - 1) / 2) * PASO_POLO;
   const posicion = (borne: string) => {
-    const l = LUGAR[borne];
-    return l ? { x: X_POLO[l.polo], y: l.arriba ? Y_ARRIBA : Y_ABAJO, arriba: l.arriba } : null;
+    const [polo, extremo] = borne.split("_");
+    const i = polos.indexOf(polo);
+    return i < 0 ? null : { x: xPolo(i), y: extremo === "in" ? Y_ARRIBA : Y_ABAJO, arriba: extremo === "in", centro };
   };
 
   return (
-    <div className={`dibujo-toma dibujo-modular ${destino ? "destino" : ""}`}>
+    <div className={`dibujo-toma dibujo-modular ${destino ? "destino" : ""}`} style={{ aspectRatio: `${ANCHO} / ${ALTO}` }}>
       <svg viewBox={`0 0 ${ANCHO} ${ALTO}`} role="img" aria-hidden>
         <defs>
           <linearGradient id="m-cuerpo" x1="0" y1="0" x2="1" y2="0">
@@ -159,14 +172,21 @@ export function DibujoModular({ componente, resultado, bornes, destino, alClic, 
         </defs>
 
         {/* Riel DIN detrás del módulo. */}
-        <rect x={20} y={262} width={360} height={36} rx={3} fill="#b7bcc2" />
-        <rect x={20} y={270} width={360} height={20} fill="#a2a8af" />
+        <rect x={20} y={262} width={ANCHO - 40} height={36} rx={3} fill="#b7bcc2" />
+        <rect x={20} y={270} width={ANCHO - 40} height={20} fill="#a2a8af" />
 
         {/* Cuerpo: frente escalonado, con la franja central más saliente. */}
-        <rect x={CUERPO.x} y={CUERPO.y} width={CUERPO.ancho} height={CUERPO.alto} rx={10} fill="url(#m-cuerpo)" stroke="#c9ccca" filter="url(#m-sombra)" />
-        <rect x={CUERPO.x + 6} y={178} width={CUERPO.ancho - 12} height={206} rx={6} fill="#fafbf9" stroke="#dcdfdd" />
-        <line x1={200} y1={CUERPO.y + 4} x2={200} y2={174} stroke="#d5d8d6" strokeWidth={1.5} />
-        <line x1={200} y1={388} x2={200} y2={CUERPO.y + CUERPO.alto - 4} stroke="#d5d8d6" strokeWidth={1.5} />
+        <rect x={cuerpo.x} y={CUERPO.y} width={cuerpo.ancho} height={CUERPO.alto} rx={10} fill="url(#m-cuerpo)" stroke="#c9ccca" filter="url(#m-sombra)" />
+        <rect x={cuerpo.x + 6} y={178} width={cuerpo.ancho - 12} height={206} rx={6} fill="#fafbf9" stroke="#dcdfdd" />
+        {polos.slice(1).map((polo, i) => {
+          const x = (xPolo(i) + xPolo(i + 1)) / 2;
+          return (
+            <g key={polo} stroke="#d5d8d6" strokeWidth={1.5}>
+              <line x1={x} y1={CUERPO.y + 4} x2={x} y2={174} />
+              <line x1={x} y1={388} x2={x} y2={CUERPO.y + CUERPO.alto - 4} />
+            </g>
+          );
+        })}
 
         {/* Ventana de rótulo y datos de placa (genéricos, sin marca). */}
         {esDiferencial ? (
@@ -182,22 +202,26 @@ export function DibujoModular({ componente, resultado, bornes, destino, alClic, 
           </>
         ) : (
           <>
-            <rect x={128} y={188} width={144} height={38} rx={4} fill="url(#m-vidrio)" stroke="#c3ccd4" />
-            <rect x={128} y={188} width={144} height={10} rx={4} fill="rgba(255,255,255,.6)" />
-            <text x={130} y={258} className="m-calibre">
+            <rect x={cuerpo.x + 16} y={188} width={cuerpo.ancho - 32} height={38} rx={4} fill="url(#m-vidrio)" stroke="#c3ccd4" />
+            <rect x={cuerpo.x + 16} y={188} width={cuerpo.ancho - 32} height={10} rx={4} fill="rgba(255,255,255,.6)" />
+            <text x={cuerpo.x + (polos.length > 1 ? 18 : 12)} y={258} className={`m-calibre ${polos.length > 1 ? "" : "angosto"}`}>
               {String(componente.parametros.curva ?? "C")}
               {String(componente.parametros.in ?? 16)}
             </text>
-            <rect x={196} y={240} width={40} height={18} rx={2} fill="none" stroke="#5d6168" />
-            <text x={216} y={254} textAnchor="middle" className="m-chico">3000</text>
-            <text x={130} y={274} className="m-chico">230/400 V~</text>
+            {polos.length > 1 && (
+              <>
+                <rect x={cuerpo.x + 84} y={240} width={40} height={18} rx={2} fill="none" stroke="#5d6168" />
+                <text x={cuerpo.x + 104} y={254} textAnchor="middle" className="m-chico">3000</text>
+              </>
+            )}
+            <text x={cuerpo.x + (polos.length > 1 ? 18 : 12)} y={274} className="m-chico">230/400 V~</text>
           </>
         )}
 
         {/* Indicador de contactos: rojo cerrado, verde abierto. */}
-        <rect x={esDiferencial ? 150 : 192} y={esDiferencial ? 372 : 410} width={16} height={7} rx={1.5} fill={cerrado ? "#d63a2f" : "#2f9e57"} />
+        <rect x={esDiferencial ? 150 : centro - 8} y={esDiferencial ? 372 : 410} width={16} height={7} rx={1.5} fill={cerrado ? "#d63a2f" : "#2f9e57"} />
 
-        <Palanca x={esDiferencial ? 210 : 130} ancho={esDiferencial ? 64 : 140} cerrado={cerrado} dobles={!esDiferencial} />
+        <Palanca x={esDiferencial ? 210 : cuerpo.x + 18} ancho={esDiferencial ? 64 : cuerpo.ancho - 36} cerrado={cerrado} cantidad={esDiferencial ? 1 : polos.length} />
 
         {bornes.map((b) => {
           const pos = posicion(b.borne);
@@ -211,7 +235,7 @@ export function DibujoModular({ componente, resultado, bornes, destino, alClic, 
           if (!pos) return null;
           return b.cables.map((c, i) => {
             const desfase = (i - (b.cables.length - 1) / 2) * 8;
-            return <CableVertical key={c.clave} cable={c} x={pos.x + desfase} arriba={pos.arriba} quemado={b.quemado} />;
+            return <CableVertical key={c.clave} cable={c} x={pos.x + desfase} centro={centro} arriba={pos.arriba} quemado={b.quemado} />;
           });
         })}
       </svg>

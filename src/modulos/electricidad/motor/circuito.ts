@@ -1,7 +1,9 @@
 // Escena → circuito de resistencias y fuentes (ERS 6.1).
 import type { Cable, Componente, Escena } from "../../../escena/tipos";
 import { definicion } from "../catalogo";
+import { fasesPilar, fusibleCerrado, neutroCortado } from "./acometida";
 import { CONFIG_MOTOR as K } from "./config";
+import { polar } from "./fasores";
 import type { Circuito } from "./solver";
 import { estaQuemado } from "./contactos";
 import type { EstadoElectrico } from "./tipos";
@@ -95,9 +97,14 @@ export function construirCircuito(
 ): CircuitoConstruido {
   const uf = new UnionFind();
   const componentes = escena.componentes.filter((c) => definicion(c.tipo));
+  // Los contenedores no tienen bornes propios: los de sus módulos ya son componentes aparte.
+  const bornesPropios = (c: Componente) => {
+    const def = definicion(c.tipo)!;
+    return def.bornes.length > 0 ? (def.bornesDe?.(c) ?? def.bornes) : [];
+  };
 
   for (const c of componentes) {
-    for (const b of definicion(c.tipo)!.bornes) uf.agregar(clave(c.id, b.id));
+    for (const b of bornesPropios(c)) uf.agregar(clave(c.id, b.id));
     if (c.tipo === "bornera") {
       const [primero, ...resto] = definicion(c.tipo)!.bornes;
       for (const b of resto) uf.unir(clave(c.id, primero.id), clave(c.id, b.id));
@@ -113,7 +120,7 @@ export function construirCircuito(
     return uf.tiene(k) ? nodoDeRaiz.get(uf.raiz(k)) : undefined;
   };
   for (const c of componentes) {
-    for (const b of definicion(c.tipo)!.bornes) {
+    for (const b of bornesPropios(c)) {
       const r = uf.raiz(clave(c.id, b.id));
       if (!nodoDeRaiz.has(r)) nodoDeRaiz.set(r, siguiente++);
     }
@@ -146,10 +153,16 @@ export function construirCircuito(
 
   for (const c of componentes) {
     const parte = (p: string): EtiquetaRama => ({ tipo: "componente", id: c.id, parte: p });
+    // Quemado: su resistencia se cortó. La carcasa y una falla de aislación siguen ahí.
+    const agregarCarga = (a: string, b: string, potencia: number, nombre = "carga") => {
+      if (!estado.quemados?.[c.id]) agregar(n(c, a), n(c, b), (K.tensionRed * K.tensionRed) / potencia, parte(nombre));
+    };
+    const polo = (entrada: string, salida: string, nombre: string) =>
+      agregar(n(c, entrada), n(c, salida), K.resistenciaPoloProteccion, parte(nombre));
     if (esCarga(c.tipo)) {
       // La fuga y la falla están antes de la llave del artefacto: siguen aunque esté apagado.
       agregarCarcasa(c, parte, true);
-      if (encendida(c)) agregar(n(c, "L"), n(c, "N"), resistenciaCarga(c, estado.arranques?.[c.id]), parte("carga"));
+      if (encendida(c) && !estado.quemados?.[c.id]) agregar(n(c, "L"), n(c, "N"), resistenciaCarga(c, estado.arranques?.[c.id]), parte("carga"));
       continue;
     }
     switch (c.tipo) {
@@ -164,21 +177,23 @@ export function construirCircuito(
       }
       case "pilar": {
         // El fusible corta solo la fase; el neutro sigue de largo.
-        const interno = siguiente++;
-        fuentesCircuito.push({ a: interno, b: 0, v: num(c, "tension", K.tensionRed) });
-        fuentes.push(c.id);
-        if (proteccionCerrada(c, estado)) agregar(interno, n(c, "L"), K.resistenciaFuente, parte("L"));
-        agregar(0, n(c, "N"), K.resistenciaFuente, parte("N"));
+        for (const f of fasesPilar(c)) {
+          const interno = siguiente++;
+          const { re, im } = polar(num(c, "tension", K.tensionRed), f.angulo);
+          fuentesCircuito.push({ a: interno, b: 0, v: re, vi: im });
+          fuentes.push(c.id);
+          if (fusibleCerrado(c, f, estado)) agregar(interno, n(c, f.borne), K.resistenciaFuente, parte(f.borne));
+        }
+        if (!neutroCortado(c)) agregar(0, n(c, "N"), K.resistenciaFuente, parte("N"));
         break;
       }
       case "tuboLed": {
-        agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / Math.max(1, num(c, "potencia", 18)), parte("carga"));
+        agregarCarga("L", "N", Math.max(1, num(c, "potencia", 18)));
         break;
       }
       case "luzEmergencia": {
         const llena = (estado.baterias?.[c.id] ?? 100) >= 100;
-        const p = llena ? K.potenciaEmergenciaLlena : K.potenciaCargaEmergencia;
-        agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / p, parte("carga"));
+        agregarCarga("L", "N", llena ? K.potenciaEmergenciaLlena : K.potenciaCargaEmergencia);
         break;
       }
       case "jabalina": {
@@ -188,22 +203,57 @@ export function construirCircuito(
       case "termomagnetico":
       case "diferencial": {
         if (proteccionCerrada(c, estado)) {
-          agregar(n(c, "L_in"), n(c, "L_out"), K.resistenciaPoloProteccion, parte("L"));
-          agregar(n(c, "N_in"), n(c, "N_out"), K.resistenciaPoloProteccion, parte("N"));
+          polo("L_in", "L_out", "L");
+          polo("N_in", "N_out", "N");
         }
+        break;
+      }
+      case "termomagnetico1p": {
+        if (proteccionCerrada(c, estado)) polo("L_in", "L_out", "L");
+        break;
+      }
+      case "termomagnetico4p": {
+        if (proteccionCerrada(c, estado)) for (const p of ["L", "L2", "L3", "N"]) polo(`${p}_in`, `${p}_out`, p);
+        break;
+      }
+      case "medidorRiel": {
+        polo("L_in", "L_out", "L");
+        polo("N_in", "N_out", "N");
+        break;
+      }
+      case "contactor": {
+        agregar(n(c, "A1"), n(c, "A2"), (K.tensionRed * K.tensionRed) / K.contactor.potenciaBobina, parte("bobina"));
+        if (!estado.contactores?.[c.id]) break;
+        for (const k of [1, 2, 3, 4]) {
+          agregar(n(c, String(2 * k - 1)), n(c, String(2 * k)), K.resistenciaLlave, parte(`contacto${k}`));
+        }
+        break;
+      }
+      case "automaticoEscalera": {
+        agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / K.automaticoEscalera.potencia, parte("circuito"));
+        agregar(n(c, "P"), n(c, "N"), K.automaticoEscalera.resistenciaMando, parte("mando"));
+        if ((estado.temporizadores?.[c.id] ?? 0) > 0) agregar(n(c, "L"), n(c, "S"), K.resistenciaLlave, parte("contacto"));
+        break;
+      }
+      case "calefactorTrifasico": {
+        agregarCarcasa(c, parte, true);
+        if (!encendida(c)) break;
+        const porFase = Math.max(3, num(c, "potencia", K.potenciaCalefactor)) / 3;
+        agregarCarga("L", "N", porFase);
+        agregarCarga("L2", "N", porFase, "carga2");
+        agregarCarga("L3", "N", porFase, "carga3");
         break;
       }
       case "protectorTension": {
         // El relé une entrada y salida mientras no esté cortado.
         if (!estado.protectores?.[c.id]?.cortado) {
-          agregar(n(c, "L_in"), n(c, "L_out"), K.resistenciaPoloProteccion, parte("L"));
-          agregar(n(c, "N_in"), n(c, "N_out"), K.resistenciaPoloProteccion, parte("N"));
+          polo("L_in", "L_out", "L");
+          polo("N_in", "N_out", "N");
         }
         break;
       }
       case "lampara": {
-        const p = Math.max(1e-3, num(c, "potencia", 60));
-        agregar(n(c, "A"), n(c, "B"), (K.tensionRed * K.tensionRed) / p, parte("carga"));
+        agregarCarga("A", "B", Math.max(1e-3, num(c, "potencia", 60)));
         break;
       }
       case "llave1": {
@@ -236,14 +286,13 @@ export function construirCircuito(
         break;
       }
       case "timbre": {
-        agregar(n(c, "A"), n(c, "B"), (K.tensionRed * K.tensionRed) / K.potenciaTimbre, parte("carga"));
+        agregarCarga("A", "B", K.potenciaTimbre);
         break;
       }
       case "tomaUsb": {
         if (!bool(c, "celular", false)) break;
         const lleno = (estado.cargas?.[c.id] ?? K.cargaInicialCelular) >= 100;
-        const p = lleno ? K.potenciaCelularLleno : K.potenciaCargaCelular;
-        agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / p, parte("carga"));
+        agregarCarga("L", "N", lleno ? K.potenciaCelularLleno : K.potenciaCargaCelular);
         break;
       }
       case "puntoPelado": {
@@ -257,7 +306,7 @@ export function construirCircuito(
         agregarCarcasa(c, parte, bool(c, "enchufado", true));
         if (!bool(c, "enchufado", true)) break;
         const p = num(c, "potencia", 0);
-        if (p > 0) agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / p, parte("carga"));
+        if (p > 0) agregarCarga("L", "N", p);
         break;
       }
     }

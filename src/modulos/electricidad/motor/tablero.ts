@@ -6,8 +6,21 @@ import { definicion } from "../catalogo";
 import type { ModuloPuesto } from "./contenedores";
 import { parametrosConPrefijo } from "./contenedores";
 
-export type AparatoTablero = "termomagnetico" | "diferencial" | "protectorTension" | "barraNeutro" | "barraTierra";
-export const APARATOS_TABLERO: AparatoTablero[] = ["termomagnetico", "diferencial", "protectorTension", "barraNeutro", "barraTierra"];
+// En el orden en que los ofrece el menú: protecciones, mando, medición y barras.
+export const APARATOS_TABLERO = [
+  "termomagnetico",
+  "termomagnetico1p",
+  "termomagnetico4p",
+  "diferencial",
+  "protectorTension",
+  "descargador",
+  "contactor",
+  "automaticoEscalera",
+  "medidorRiel",
+  "barraNeutro",
+  "barraTierra",
+] as const;
+export type AparatoTablero = (typeof APARATOS_TABLERO)[number];
 
 export const COLUMNAS_TABLERO = 12;
 export const MAX_FILAS_TABLERO = 3;
@@ -15,6 +28,12 @@ export const MAX_FILAS_TABLERO = 3;
 /** Ancho en módulos DIN (18 mm cada uno). */
 export const ANCHO_APARATO: Record<AparatoTablero, number> = {
   termomagnetico: 2,
+  termomagnetico1p: 1,
+  termomagnetico4p: 4,
+  contactor: 2,
+  automaticoEscalera: 1,
+  medidorRiel: 2,
+  descargador: 2,
   diferencial: 2,
   protectorTension: 2,
   barraNeutro: 2,
@@ -22,13 +41,7 @@ export const ANCHO_APARATO: Record<AparatoTablero, number> = {
 };
 
 /** Tipo de componente con el que se simula cada aparato. */
-const TIPO_APARATO: Record<AparatoTablero, string> = {
-  termomagnetico: "termomagnetico",
-  diferencial: "diferencial",
-  protectorTension: "protectorTension",
-  barraNeutro: "bornera",
-  barraTierra: "bornera",
-};
+const tipoDe = (a: AparatoTablero): string => (a === "barraNeutro" || a === "barraTierra" ? "bornera" : a);
 
 export function filasDe(c: Componente): number {
   const f = Math.round(Number(c.parametros.filas ?? 1));
@@ -43,7 +56,7 @@ export function aparatoEn(c: Componente, fila: number, columna: number): Aparato
 export function nombreAparato(a: AparatoTablero): string {
   if (a === "barraNeutro") return T.electricidad.tablero.barraNeutro;
   if (a === "barraTierra") return T.electricidad.tablero.barraTierra;
-  return definicion(TIPO_APARATO[a])?.nombre ?? a;
+  return definicion(tipoDe(a))?.nombre ?? a;
 }
 
 export interface AparatoUbicado {
@@ -86,11 +99,11 @@ function bornesAparato(a: AparatoTablero): ModuloPuesto["bornes"] {
   if (a === "barraNeutro" || a === "barraTierra") {
     return ["1", "2", "3", "4"].map((id, i) => ({ id, etiqueta: id, lado: i < 2 ? "arriba" : "abajo" }));
   }
-  return (definicion(TIPO_APARATO[a])?.bornes ?? []).map((b) => ({ id: b.id, etiqueta: b.etiqueta, lado: b.lado }));
+  return (definicion(tipoDe(a))?.bornes ?? []).map((b) => ({ id: b.id, etiqueta: b.etiqueta, lado: b.lado }));
 }
 
 function parametrosAparato(a: AparatoTablero): Record<string, ValorParametro> {
-  return { ...(definicion(TIPO_APARATO[a])?.parametrosPorDefecto ?? {}) };
+  return { ...(definicion(tipoDe(a))?.parametrosPorDefecto ?? {}) };
 }
 
 /**
@@ -112,7 +125,7 @@ export function modulosTablero(c: Componente): ModuloPuesto[] {
     const lugar = lugarTablero(u.fila, u.columna);
     return {
       lugar,
-      tipo: TIPO_APARATO[u.aparato],
+      tipo: tipoDe(u.aparato),
       rotulo: String(i + 1),
       prefijo: `${T.electricidad.tablero.aparato} ${i + 1} · ${nombreAparato(u.aparato)}`,
       bornes: bornesAparato(u.aparato),

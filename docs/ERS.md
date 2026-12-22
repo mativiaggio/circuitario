@@ -1,7 +1,7 @@
 # ERS — Simulador de instalaciones eléctricas domiciliarias
 
 **Especificación de Requerimientos de Software**
-Versión 1.0 · 2026-12-21 · Basada en `Diseno-simulador-electricidad.md`
+Versión 1.1 · 2026-12-22 (suma la red trifásica y más aparatos de tablero) · Basada en `Diseno-simulador-electricidad.md`
 
 > **Cómo usar este documento con Claude:** guardalo en el repositorio como `docs/ERS.md` y pedile a Claude que lo lea antes de cada tarea. Cada requerimiento tiene un ID (`RF-xx`, `RNF-xx`, `CA-xx`) para poder pedir trabajo puntual ("implementá RF-20 a RF-24 con sus pruebas"). La sección 9 propone el orden de construcción.
 
@@ -13,7 +13,7 @@ Versión 1.0 · 2026-12-21 · Basada en `Diseno-simulador-electricidad.md`
 Definir qué debe hacer la versión 1 (v1) de una aplicación web para practicar instalaciones eléctricas domiciliarias sin materiales físicos, al estilo de Cisco Packet Tracer: el usuario arma un circuito con componentes, los conecta con cables y ve si funciona.
 
 ### 1.2 Alcance
-La v1 es un **espacio de trabajo libre en 2D**, monofásico, que corre en el navegador, sin servidor ni cuentas. Simula el comportamiento eléctrico real de lo armado (lámparas que prenden, termomagnéticos y diferenciales que disparan). No incluye revisión contra la reglamentación AEA, ejercicios guiados, 3D, trifásica ni otros módulos (gas).
+La v1 es un **espacio de trabajo libre en 2D**, monofásico o trifásico, que corre en el navegador, sin servidor ni cuentas. Simula el comportamiento eléctrico real de lo armado (lámparas que prenden, termomagnéticos y diferenciales que disparan). No incluye revisión contra la reglamentación AEA, ejercicios guiados, 3D, motores trifásicos ni otros módulos (gas).
 
 ### 1.3 Definiciones
 
@@ -71,8 +71,8 @@ Personas que estudian electricidad domiciliaria, solas o como complemento de un 
 - Desarrollo con asistencia de IA y un solo desarrollador: código simple y cubierto por pruebas.
 
 ### 2.5 Suposiciones
-- Red monofásica de 220 V, 50 Hz, esquema con neutro puesto a tierra en el transformador y jabalina local (TT).
-- Se trabaja con valores eficaces y cargas resistivas: no se simulan desfasajes ni armónicos.
+- Red monofásica de 220 V o trifásica de 3×380/220 V, 50 Hz, esquema con neutro puesto a tierra en el transformador y jabalina local (TT).
+- Se trabaja con valores eficaces y cargas resistivas. El único desfasaje es el de 120° entre las fases de la red: no se simulan cargas inductivas ni armónicos.
 
 ---
 
@@ -142,7 +142,7 @@ Representación del estado (actualizada en cada paso de simulación):
 | RF-50 | La escena se guarda sola en el navegador (localStorage) tras cada cambio, y se recupera al volver a abrir la app. |
 | RF-51 | "Exportar" descarga la escena como archivo `.json`; "Importar" la carga desde un archivo. |
 | RF-52 | Un archivo inválido o de otra versión muestra un mensaje claro y no borra la escena actual. |
-| RF-53 | El estado de disparo de TM e ID y el tiempo simulado no se guardan: al cargar, todo arranca rearmado. Las posiciones de llaves sí se guardan. |
+| RF-53 | El estado de disparo de TM e ID, los artefactos quemados, los cartuchos gastados, los contadores y el tiempo simulado no se guardan: al cargar, todo arranca rearmado y sano. Las posiciones de llaves sí se guardan. |
 
 ### 3.6 Instalación completa
 
@@ -160,6 +160,20 @@ Representación del estado (actualizada en cada paso de simulación):
 | RF-69 | El largo de un cable en caño es el del recorrido, y de ahí sale su caída de tensión. |
 | RF-70 | Cada caño muestra su ocupación. Pasado el 40 % avisa, pero deja seguir. El límite es un criterio propio del simulador, no un valor reglamentario. |
 | RF-71 | **Caja de paso o de derivación**: de 0 a 5 conexiones, con empalmes o con borneras, que se cablean por dentro. |
+
+### 3.7 Red trifásica y aparatos de tablero
+
+| ID | Requerimiento |
+|---|---|
+| RF-72 | **Pilar trifásico**: opción del pilar, con bornes L1, L2, L3, N y PE, un fusible por fase y un medidor que suma las tres. 380 V entre fases y 220 V entre fase y neutro. |
+| RF-73 | **Neutro cortado**: un botón del pilar trifásico corta el neutro de la acometida. La fase menos cargada sube por encima de 220 V. |
+| RF-74 | Un artefacto que recibe más de 280 V durante 2 s **se quema**: deja de andar hasta que se lo cambia con un botón. |
+| RF-75 | **Calefactor trifásico**: tres resistencias en estrella, potencia total de 1500 a 15000 W (6000 W), con encendido, fuga y falla. |
+| RF-76 | **Termomagnético monopolar** (1 módulo): corta solo la fase. **Tetrapolar** (4 módulos): si salta un polo, abren los cuatro. |
+| RF-77 | **Contactor** (2 módulos): bobina A1/A2 de 220 V y cuatro contactos que se cierran con tensión en la bobina. |
+| RF-78 | **Automático de escalera** (1 módulo): al pulsar, deja la luz prendida de 1 a 10 minutos simulados. Volver a pulsar reinicia el tiempo. |
+| RF-79 | **Medidor de kWh de riel** (2 módulos): suma la energía del circuito que alimenta, con botón para ponerlo en cero. |
+| RF-80 | **Descargador** (2 módulos) y botón **Sobretensión (rayo)** en el pilar. Sin descargador conectado a esa fase y a tierra se queman los artefactos prendidos. El cartucho se gasta después de unos rayos (3 por defecto), queda en rojo y se cambia. |
 
 ---
 
@@ -260,15 +274,22 @@ TypeScript puro en `src/modulos/electricidad/motor/`, sin dependencias de React 
 | Falla a carcasa | Resistencia baja entre L y PE del aparato. |
 | Carcasa | 10 MΩ a la tierra lejana (aislación); 1000 Ω más si una persona la toca. |
 | Motor al arrancar | `R / arranque` durante el arranque. |
+| Pilar trifásico | Tres fuentes a 0°, −120° y +120°, cada una con su fusible. Con el neutro cortado, N queda sin conexión a la referencia. |
+| Calefactor trifásico | `R = 220² / (P/3)` entre cada fase y N. |
+| TM mono y tetrapolar, medidor de riel | 0,005 Ω por polo. |
+| Contactor | Bobina de 4 W entre A1 y A2; 0,001 Ω por contacto cerrado. Cierra con 170 V o más y abre con menos de 100 V. |
+| Automático de escalera | 1 W entre L y N; entrada de mando de 220 kΩ entre P y N; 0,001 Ω entre L y S mientras cuenta. |
+| Artefacto quemado | Sin carga; la fuga y la falla a la carcasa siguen. |
 
 4. Para evitar sistemas sin solución por nodos flotantes, cada nodo tiene una conductancia de 1e-9 S a la referencia (gmin). Un nodo flotante queda en ≈ 0 V.
 
 ### 6.2 Resolución
 - Método MNA con eliminación de Gauss con pivoteo parcial (sin librerías). Las escenas son chicas (< 300 nodos).
+- Las magnitudes son fasores. Con cargas resistivas la matriz es real: se resuelve la parte real y, si hay fuentes desfasadas, también la imaginaria.
 - Salida: tensión de cada nodo, corriente de cada cable y de cada elemento, potencia en cada carga.
 
 ### 6.3 Termomagnético
-Corriente de referencia: la del polo de fase (L_in → L_out).
+Corriente de referencia: la del polo de fase (L_in → L_out). En el tetrapolar, la del polo más cargado.
 
 - **Disparo magnético (instantáneo):** si `I ≥ k · In`, con k = 5 para curva B y k = 10 para curva C → dispara en ese paso, causa "cortocircuito".
 - **Disparo térmico (aproximación didáctica, no curva IEC exacta):**
@@ -279,14 +300,14 @@ Corriente de referencia: la del polo de fase (L_in → L_out).
 - Las constantes (1,13; 40; 30; k) van en un archivo de configuración del motor, para ajustarlas sin tocar la lógica.
 
 ### 6.4 Diferencial
-- `I_dif = |I_L − I_N|` medida en sus polos.
+- `I_dif = |I_L − I_N|` medida en sus polos, como fasores.
 - Si `I_dif ≥ 0,030 A` → dispara en ese paso, causa "fuga a tierra".
 - El botón Test lo dispara con causa "prueba".
 
 ### 6.5 Ciclo de un paso
 1. Construir y resolver el circuito con el estado actual.
-2. Evaluar TM e ID con las corrientes obtenidas.
-3. Si alguno dispara: actualizar el estado y **volver a resolver** en el mismo paso, hasta que no haya disparos nuevos (máximo 10 iteraciones).
+2. Evaluar TM, ID, protectores, contactores y automáticos de escalera con lo obtenido. Un contactor cambia a lo sumo una vez por paso.
+3. Si alguno dispara o cambia: actualizar el estado y **volver a resolver** en el mismo paso, hasta que no haya disparos nuevos (máximo 10 iteraciones).
 4. Devolver el resultado final.
 
 ---
@@ -330,6 +351,12 @@ Cada uno se implementa como prueba automática del motor (construyendo la escena
 | CA-14 | Igual que CA-13, con ID | El ID dispara en el primer paso y la carcasa queda sin tensión. |
 | CA-15 | Bomba de 1500 W que arranca con TM de 10 A | Con curva B dispara; con curva C no. |
 | CA-16 | Un cable tendido entre dos cajas unidas por caños | Va por el camino más corto y su resistencia usa el largo de los caños. |
+| CA-17 | Pilar trifásico sin carga | 220 V entre cada fase y N; ≈ 381 V entre fases. |
+| CA-18 | Tres cargas iguales, una por fase; después se saca una | Neutro ≈ 0 A; después, igual a la corriente de una fase. |
+| CA-19 | Fases con cargas distintas y neutro cortado | La menos cargada recibe más de 280 V y se quema; con el neutro sano, no. |
+| CA-20 | Calefactor trifásico con tetrapolar y cortocircuito en una fase | Abren los cuatro polos. |
+| CA-21 | Contactor comandado por una tecla y por el automático de escalera | Los contactos siguen a la bobina; la luz dura lo configurado. |
+| CA-22 | Rayo sin descargador, con descargador a tierra y con descargador sin jabalina | Se quema lo prendido; no se quema nada; se quema igual. |
 
 ---
 
@@ -375,7 +402,7 @@ docs/
 
 - Revisión contra la AEA 90364 (sección mínima por circuito, cantidad de bocas, etc.), escrita con palabras propias y citando la sección.
 - Ejercicios guiados: escena inicial + criterios de aprobación.
-- Trifásica, motores trifásicos, contactores.
+- Motores trifásicos, diferencial tetrapolar y cargas inductivas.
 - Enchufar los artefactos (heladera, pava, etc.) en una toma: hoy se cablean por sus bornes.
 - Módulo de gas, usando el mismo editor.
 - Versión de escritorio envolviendo la web.

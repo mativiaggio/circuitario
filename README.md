@@ -27,3 +27,12 @@ Apagada, la toma muestra sus bornes L, N y PE como cualquier componente.
 - **Artefactos**: se cablean por sus bornes. Los que tienen motor piden más corriente al arrancar.
 
 La ocupación máxima de los caños (40 %), sus diámetros y la resistencia de tierra del transformador (2 Ω) son criterios del simulador, no valores reglamentarios.
+
+## Trifásica y aparatos de tablero
+
+- **Pilar trifásico** (3×380/220 V): bornes L1, L2, L3, N y PE, con un fusible por fase. Un pilar ya puesto se cambia desde su panel, en **Suministro**.
+- **Cortar el neutro**: con las fases desparejas, la menos cargada sube de tensión y quema lo que tenga prendido. Lo quemado se cambia con un clic.
+- **Sobretensión (rayo)**: quema lo que esté prendido en cada fase sin descargador. El descargador necesita tierra, protege solo su fase y se le gasta el cartucho.
+- **En el riel**: termomagnéticos de 1, 2 y 4 polos, contactor, automático de escalera, medidor de kWh y descargador. Se ponen con el **+** de un lugar libre del tablero.
+
+Los umbrales son criterios del simulador: un artefacto se quema con más de 280 V durante 2 segundos y un cartucho aguanta 3 rayos (se puede cambiar).

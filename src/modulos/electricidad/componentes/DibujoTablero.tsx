@@ -2,7 +2,8 @@
 // bornes de arriba salen hacia arriba y los de abajo hacia abajo, como en un tablero real.
 import { aparatosTablero, COLUMNAS_TABLERO, filasDe, modulosTablero, nombreAparato } from "../motor/tablero";
 import { SEPARADOR_SUB } from "../motor/contenedores";
-import { DibujoModular } from "./DibujoModular";
+import { FrenteInterior } from "./DibujoFrentes";
+import { DibujoModular, MARCAS_MODULAR } from "./DibujoModular";
 import { AISLACION, DefsBornes, Marca, Tornillo, type CableEnBorne, type PropsDibujo } from "./DibujoToma";
 
 const MODULO = 100;
@@ -23,22 +24,16 @@ interface Terminal {
   /** -1: el cable sale hacia arriba; 1: hacia abajo. */
   sale: -1 | 1;
   chico: boolean;
+  /** Sin aro ni marca: el tornillo va directo sobre la barra. */
+  barra?: boolean;
 }
 
-/** Marcas impresas junto a cada borne. */
+/** Marcas impresas junto a cada borne; donde falta, va el nombre del borne. */
 const MARCAS: Record<string, Record<string, string>> = {
-  termomagnetico: { L_in: "1", N_in: "3", L_out: "2", N_out: "4" },
-  diferencial: { L_in: "1", N_in: "N", L_out: "2", N_out: "N" },
+  ...MARCAS_MODULAR,
   protectorTension: { L_in: "L", N_in: "N", L_out: "L", N_out: "N" },
+  medidorRiel: { L_in: "L", N_in: "N", L_out: "L", N_out: "N" },
 };
-
-/** Lo que se lee en el frente de cada aparato. */
-function rotuloCorto(aparato: string, p: Record<string, unknown>): string {
-  if (aparato === "termomagnetico") return `${String(p.curva ?? "C")}${String(p.in ?? 16)}`;
-  if (aparato === "diferencial") return "30 mA";
-  if (aparato === "protectorTension") return `${String(p.baja ?? 180)}–${String(p.alta ?? 245)} V`;
-  return "";
-}
 
 export function marcaBorne(tipo: string, borne: string): string {
   return MARCAS[tipo]?.[borne] ?? borne;
@@ -68,8 +63,8 @@ function CableSalida({ cable, x, y, sale, quemado, i }: {
 }
 
 /** Termomagnéticos y diferenciales: se dibujan con su dibujo de siempre, el mismo que sueltos. */
-const REALISTAS = new Set(["termomagnetico", "diferencial"]);
-/** Alto del dibujo de un aparato de 2 módulos, con la proporción de DibujoModular (400 × 560). */
+const REALISTAS = new Set(["termomagnetico", "termomagnetico1p", "termomagnetico4p", "diferencial"]);
+/** Alto del dibujo de un aparato: DibujoModular mide 200 × 560 por módulo, así que es igual para todos. */
 const ALTO_REALISTA = 2 * MODULO * (560 / 400);
 
 export function DibujoTablero({ componente, resultado, bornes, destino, alClic, alSoltar }: PropsDibujo) {
@@ -95,7 +90,7 @@ export function DibujoTablero({ componente, resultado, bornes, destino, alClic, 
     if (barra) {
       // Una fila de tornillos sobre la barra: los dos primeros cables salen hacia arriba.
       return m.bornes.map((b, i) => ({
-        id: `${m.lugar}_${b.id}`, marca: b.id, x: x + (ancho * (i + 0.5)) / m.bornes.length, y: y + FILA / 2, sale: i < 2 ? -1 : 1, chico: true,
+        id: `${m.lugar}_${b.id}`, marca: b.id, x: x + (ancho * (i + 0.5)) / m.bornes.length, y: y + FILA / 2, sale: i < 2 ? -1 : 1, chico: true, barra: true,
       }));
     }
     const lado = (l: "arriba" | "abajo") => m.bornes.filter((b) => b.lado === l);
@@ -107,7 +102,8 @@ export function DibujoTablero({ componente, resultado, bornes, destino, alClic, 
         x: x + (ancho * (i + 1)) / (lista.length + 1),
         y: l === "arriba" ? y + 70 : y + FILA - 70,
         sale: l === "arriba" ? -1 : 1,
-        chico: false,
+        // Cinco bornes en dos módulos, o dos en uno: van más chicos.
+        chico: ancho / (lista.length + 1) < 50,
       })) as Terminal[];
     });
   });
@@ -146,8 +142,7 @@ export function DibujoTablero({ componente, resultado, bornes, destino, alClic, 
             <g key={m.lugar}>
               <title>{`${n} · ${nombreAparato(u.aparato)}`}</title>
               <rect x={x + 3} y={y + 24} width={ancho - 6} height={FILA - 48} rx={7} fill="#f8f8f6" stroke="#cfd1cc" filter="url(#d-sombra)" />
-              <rect x={x + 14} y={y + FILA / 2 - 20} width={ancho - 28} height={40} rx={4} fill="#eef0ee" stroke="#dadcd8" />
-              <text x={x + ancho / 2} y={y + FILA / 2 + 6} textAnchor="middle" className="d-corto">{rotuloCorto(u.aparato, m.parametros)}</text>
+              <FrenteInterior tipo={m.tipo} parametros={m.parametros} resultado={resultado?.modulos?.[m.lugar]} x={x} cy={y + FILA / 2} ancho={ancho} />
               <circle cx={x + 16} cy={y + 38} r={9} fill="#334155" />
               <text x={x + 16} y={y + 41.5} textAnchor="middle" className="d-numero">{n}</text>
             </g>
@@ -159,15 +154,15 @@ export function DibujoTablero({ componente, resultado, bornes, destino, alClic, 
           const cables = b?.cables ?? [];
           const estado = cables.length === 0 ? "libre" : cables.some((c) => c.flojo) ? "flojo" : "ajustado";
           const quemado = !!b?.quemado;
-          const escala = t.chico ? 0.78 : 0.85;
+          const escala = t.barra ? 0.78 : t.chico ? 0.6 : 0.85;
           return (
             <g key={t.id} transform={`translate(${t.x} ${t.y}) scale(${escala}) translate(${-t.x} ${-t.y})`}>
-              {!t.chico && (
+              {!t.barra && (
                 <circle cx={t.x} cy={t.y} r={17} fill={quemado ? "url(#d-bronce-quemado)" : "#2a56a8"} stroke="#1d3f82" />
               )}
               {quemado && <ellipse cx={t.x} cy={t.y} rx={30} ry={34} fill="url(#d-hollin)" />}
               <Tornillo x={t.x} y={t.y} estado={estado} />
-              {!t.chico && <Marca borne={t.marca} x={t.x} y={t.y + (t.sale < 0 ? 30 : -30)} />}
+              {!t.barra && <Marca borne={t.marca} x={t.x} y={t.y + (t.sale < 0 ? 30 : -30)} />}
             </g>
           );
         })}

@@ -4,10 +4,13 @@ import { T } from "../../../textos";
 import type { VistaProps } from "../../tipos";
 import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
+import { conQuemado } from "./Quemado";
+import { Bornes, Disparo, Indicador, Palanca, Progreso } from "./PiezasRiel";
+import { AutomaticoEscalera, Contactor, Descargador, MedidorRiel, Monopolar, Tetrapolar } from "./VistasRiel";
 import { VistaTablero } from "./VistaTablero";
 import { VistaCaja } from "./VistaCaja";
 import { ModuloSuelto, Timbre } from "./Timbre";
-import { Artefacto, CajaDerivacion, Jabalina, LuzEmergencia, Pilar, TuboLed } from "./VistasInstalacion";
+import { Artefacto, CajaDerivacion, CalefactorTrifasico, Jabalina, LuzEmergencia, Pilar, TuboLed } from "./VistasInstalacion";
 import "./vistas.css";
 
 type Props = VistaProps<ResultadoComponente>;
@@ -43,62 +46,7 @@ function Red(p: Props) {
   );
 }
 
-function estadoProteccion(p: Props) {
-  const cerrado = p.componente.parametros.cerrado !== false;
-  const disparado = !!p.resultado?.disparado;
-  return { cerrado: cerrado && !disparado, disparado };
-}
-
-/** Palanca azul del módulo: arriba I·ON, abajo O·OFF. Disparada queda abajo con borde rojo. */
-function Palanca({ p, dobles }: { p: Props; dobles?: boolean }) {
-  const { cerrado, disparado } = estadoProteccion(p);
-  const alClic = () => {
-    if (disparado) p.accion("rearmar");
-    else p.cambiarParametros({ cerrado: !cerrado });
-  };
-  const titulo = disparado ? E.rearmar : cerrado ? E.cerrado : E.abierto;
-  return (
-    <button
-      type="button"
-      className={`nodrag v-palanca ${cerrado ? "arriba" : "abajo"} ${disparado ? "disparada" : ""} ${dobles ? "dobles" : ""}`}
-      onClick={alClic}
-      aria-label={`${E.accionPalanca}: ${titulo}`}
-      title={disparado ? E.rearmar : E.accionPalanca}
-      aria-pressed={cerrado}
-    >
-      <span className="v-palanca-mango">
-        <span>{cerrado ? "I·ON" : "O·OFF"}</span>
-        {dobles && <span>{cerrado ? "I·ON" : "O·OFF"}</span>}
-      </span>
-    </button>
-  );
-}
-
-function Disparo({ p }: { p: Props }) {
-  if (!p.resultado?.disparado) return null;
-  return <div className="v-disparo">⚠ {E.causas[p.resultado.causa ?? ""] ?? E.disparado}</div>;
-}
-
-/** Fila de dos bornes (aro azul con tornillo), alineada con los puntos de conexión del nodo. */
-function Bornes({ marcas }: { marcas: [string, string] }) {
-  return (
-    <div className="v-din-bornes" aria-hidden>
-      {marcas.map((m, i) => (
-        <span key={i} className="v-din-borne">
-          <span className="v-din-marca">{m}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function Indicador({ p }: { p: Props }) {
-  // Rojo: contactos cerrados. Verde: abiertos.
-  return <span className={`v-din-indicador ${estadoProteccion(p).cerrado ? "on" : ""}`} aria-hidden />;
-}
-
 function Termomagnetico(p: Props) {
-  const progreso = p.resultado?.progresoTermico ?? 0;
   return (
     <div className="v-din">
       <Bornes marcas={["1", "3"]} />
@@ -108,13 +56,9 @@ function Termomagnetico(p: Props) {
           {String(p.componente.parametros.curva ?? "C")}
           {String(p.componente.parametros.in ?? 16)}
         </div>
-        <Palanca p={p} dobles />
+        <Palanca p={p} mangos={2} />
         <Indicador p={p} />
-        {progreso > 0 && !p.resultado?.disparado && (
-          <div className="v-progreso" role="progressbar" aria-valuenow={Math.round(progreso * 100)} aria-valuemin={0} aria-valuemax={100}>
-            <div style={{ width: `${Math.min(100, progreso * 100)}%` }} />
-          </div>
-        )}
+        <Progreso p={p} />
       </div>
       <Bornes marcas={["2", "4"]} />
       <Disparo p={p} />
@@ -306,21 +250,23 @@ function Empalme() {
   return null;
 }
 
+const ArtefactoQuemable = conQuemado(Artefacto);
+
 export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   red: Red,
   termomagnetico: Termomagnetico,
   diferencial: Diferencial,
-  lampara: Lampara,
+  lampara: conQuemado(Lampara),
   llave1: Llave1,
   llaveCombinacion: LlaveCombinacion,
-  toma: Toma,
+  toma: conQuemado(Toma),
   bornera: Bornera,
   empalme: Empalme,
   caja: VistaCaja,
   protectorTension: ProtectorTension,
   tablero: VistaTablero,
   puntoPelado: PuntoPelado,
-  timbre: Timbre,
+  timbre: conQuemado(Timbre),
   pulsador: ModuloSuelto,
   dimmer: ModuloSuelto,
   llaveDoble: ModuloSuelto,
@@ -329,12 +275,19 @@ export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   pilar: Pilar,
   jabalina: Jabalina,
   cajaDerivacion: CajaDerivacion,
-  tuboLed: TuboLed,
-  luzEmergencia: LuzEmergencia,
-  bomba: Artefacto,
-  ventilador: Artefacto,
-  heladera: Artefacto,
-  aire: Artefacto,
-  termotanque: Artefacto,
-  pava: Artefacto,
+  tuboLed: conQuemado(TuboLed),
+  luzEmergencia: conQuemado(LuzEmergencia),
+  bomba: ArtefactoQuemable,
+  ventilador: ArtefactoQuemable,
+  heladera: ArtefactoQuemable,
+  aire: ArtefactoQuemable,
+  termotanque: ArtefactoQuemable,
+  pava: ArtefactoQuemable,
+  calefactorTrifasico: conQuemado(CalefactorTrifasico),
+  termomagnetico1p: Monopolar,
+  termomagnetico4p: Tetrapolar,
+  contactor: Contactor,
+  automaticoEscalera: AutomaticoEscalera,
+  medidorRiel: MedidorRiel,
+  descargador: Descargador,
 };

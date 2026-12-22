@@ -2,13 +2,14 @@
 import type { Componente } from "../../../escena/tipos";
 import { num } from "./circuito";
 import { CONFIG_MOTOR as K } from "./config";
+import { eficaz, sumar, type Fasor } from "./fasores";
 import type { EstadoProteccion } from "./tipos";
 
 export interface CorrientesPolos {
   /** Corriente del polo de fase, de L_in a L_out. */
-  L: number;
+  L: Fasor;
   /** Corriente del polo de neutro, de N_in a N_out. */
-  N: number;
+  N: Fasor;
 }
 
 export function estadoProteccionInicial(): EstadoProteccion {
@@ -24,19 +25,20 @@ export function tiempoDisparoTermico(i: number, inNominal: number): number {
 
 /**
  * Evalúa un termomagnético cerrado.
+ * @param corriente la del polo más cargado: con que salte uno, abren todos.
  * @param dt tiempo a integrar térmicamente (0 en las re-resoluciones del mismo paso).
  */
 export function evaluarTermomagnetico(
   c: Componente,
   previo: EstadoProteccion,
-  corrientes: CorrientesPolos,
+  corriente: number,
   dt: number,
 ): EstadoProteccion {
   if (previo.disparado) return previo;
   const inNominal = num(c, "in", 16);
   const curva = String(c.parametros.curva ?? "C");
   const k = K.termomagnetico.kMagnetico[curva] ?? K.termomagnetico.kMagnetico.C;
-  const i = Math.abs(corrientes.L);
+  const i = Math.abs(corriente);
 
   if (i >= k * inNominal) return { disparado: true, causa: "cortocircuito", energia: previo.energia };
 
@@ -53,7 +55,7 @@ export function evaluarTermomagnetico(
 /** Corriente diferencial: lo que entra por un polo y no vuelve por el otro. */
 export function corrienteDiferencial(corrientes: CorrientesPolos): number {
   // Ambas medidas de "in" a "out": en uso normal son opuestas y se cancelan.
-  return Math.abs(corrientes.L + corrientes.N);
+  return Math.abs(eficaz(sumar(corrientes.L, corrientes.N)));
 }
 
 export function evaluarDiferencial(previo: EstadoProteccion, corrientes: CorrientesPolos): EstadoProteccion {

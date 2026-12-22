@@ -104,6 +104,7 @@ body { overflow-y: hidden; }
 .nodo-cuerpo { display: flex; justify-content: center; }
 .nodo-lampara, .nodo-llave1, .nodo-llaveCombinacion { padding-inline: 20px; }
 .nodo-bornera { padding-inline: 8px; min-width: 70px; }
+.nodo-calefactorTrifasico { min-width: 150px; }
 
 /* Bornes */
 .react-flow__handle.borne {
@@ -189,6 +190,9 @@ body { overflow-y: hidden; }
   background: #fee2e2; border: 1px solid #fca5a5; border-radius: 5px;
   color: #991b1b; font-size: 10px; line-height: 1.3;
 }
+/* Lo quemado y las cajas no se ensanchan por el aviso: si no, tapan lo de al lado y corren los bornes. */
+.nodo:has(.quemado) > .nodo-avisos, .nodo-caja > .nodo-avisos, .nodo-tablero > .nodo-avisos { width: 0; min-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.nodo-lampara.nodo-lampara.nodo-lampara > .nodo-avisos, .nodo-lampara .v-reponer.v-reponer { width: 0; min-width: calc(100% + 32px); margin-inline: -16px; box-sizing: border-box; padding-inline: 3px; overflow-wrap: normal; }
 .nodo-sueltas {
   margin: 0 0 6px; padding: 2px 6px; text-align: center;
   background: #fef3c7; border: 1px solid #fcd34d; border-radius: 5px; color: #92400e; font-size: 10px;
@@ -259,6 +263,7 @@ body { overflow-y: hidden; }
 .icono-cajaDerivacion { background: #dfe3e7; border: 2px solid #9aa1a9; }
 .icono-tuboLed { height: 5px; background: #bae0ff; border: 1px solid #60a5fa; }
 .icono-luzEmergencia { background: radial-gradient(circle at 28% 50%, #fde68a 3px, transparent 3.5px), radial-gradient(circle at 72% 50%, #fde68a 3px, transparent 3.5px), #64748b; }
+.icono-calefactorTrifasico { background: repeating-linear-gradient(#1f2937 0 2px, #f97316 2px 4px); }
 .icono-bomba, .icono-ventilador { background: #4f7fb5; border-radius: 50%; }
 .icono-heladera, .icono-aire, .icono-termotanque, .icono-pava { background: #f8fafc; border: 1px solid #64748b; }
 

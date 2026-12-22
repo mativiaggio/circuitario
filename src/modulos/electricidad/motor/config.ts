@@ -47,6 +47,23 @@ export const CONFIG_MOTOR = {
     /** Tensión a tierra con la que prende el buscapolo, en V. */
     buscapolo: 60,
   },
+  /** Sobretensión que quema un artefacto: V a partir de los que cuenta y segundos que aguanta. */
+  sobretension: { umbral: 280, segundos: 2 },
+  /** Calefactor trifásico: potencia total, en W. */
+  potenciaCalefactor: 6000,
+  contactor: {
+    /** Tensión de bobina con la que cierra y por debajo de la que abre, en V. */
+    tensionCierre: 170,
+    tensionApertura: 100,
+    potenciaBobina: 4, // W
+  },
+  automaticoEscalera: {
+    minutos: 3, // si no se indica otro tiempo
+    potencia: 1, // W
+    resistenciaMando: 220e3, // Ω entre la entrada del pulsador y el neutro
+  },
+  /** Rayos que aguanta el cartucho de un descargador. */
+  rayosDescargador: 3,
   resistividadCobre: 0.0175, // Ω·mm²/m
   largoMinimoCable: 0.1, // m
   resistenciaPoloProteccion: 0.005, // Ω por polo de TM e ID cerrados

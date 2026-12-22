@@ -37,9 +37,25 @@ export interface EstadoElectrico {
   arranques?: Record<string, number>;
   /** Batería de cada luz de emergencia, de 0 a 100. */
   baterias?: Record<string, number>;
+  /** Contactores con la bobina atraída. */
+  contactores?: Record<string, boolean>;
+  /** Segundos que le quedan a cada automático de escalera. */
+  temporizadores?: Record<string, number>;
+  /** Segundos seguidos que lleva cada artefacto con demasiada tensión. */
+  sobretensiones?: Record<string, number>;
+  /** Artefactos quemados y por qué. No se guarda en la escena. */
+  quemados?: Record<string, CausaQuemado>;
+  /** Pilares donde acaba de caer un rayo: se resuelve en el paso siguiente. */
+  rayoPendiente?: Record<string, boolean>;
+  /** Rayos que cayeron en cada pilar. */
+  rayos?: Record<string, number>;
+  /** Rayos que absorbió el cartucho de cada descargador. */
+  descargas?: Record<string, number>;
   /** Tipo de cada componente en el paso anterior, para reiniciar el estado si cambia. */
   tipos?: Record<string, string>;
 }
+
+export type CausaQuemado = "sobretension" | "rayo";
 
 export type CorteTension = "alta" | "baja" | "sinTension" | "reconectando";
 
@@ -81,7 +97,20 @@ export interface ResultadoComponente {
   /** Protector de tensión: por qué corta (o null si deja pasar) y cuánto falta para reconectar. */
   corte?: CorteTension | null;
   reconexion?: number;
-  /** Pilar: energía que contó el medidor, en kWh. */
+  /** Artefacto quemado: hay que cambiarlo. */
+  quemado?: CausaQuemado;
+  /** Pilar: estado del fusible de cada fase. */
+  fusibles?: { borne: string; etiqueta: string; quemado: boolean; causa: CausaDisparo | null }[];
+  /** Pilar: cuántos rayos cayeron. */
+  rayos?: number;
+  /** Contactor o automático de escalera: si sus contactos están cerrados. */
+  accionado?: boolean;
+  /** Automático de escalera: segundos que quedan. */
+  restante?: number;
+  /** Descargador: rayos que absorbió su cartucho y si ya se agotó. */
+  descargas?: number;
+  agotado?: boolean;
+  /** Pilar o medidor de riel: energía que contó, en kWh. */
   energia?: number;
   /** Artefacto: si está andando y si su motor todavía está arrancando. */
   funcionando?: boolean;

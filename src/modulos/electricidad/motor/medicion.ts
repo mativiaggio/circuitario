@@ -5,8 +5,9 @@ import { T } from "../../../textos";
 import type { Instrumento, Lectura, PuntaMedicion } from "../../tipos";
 import { CONFIG_MOTOR as K } from "./config";
 import { prepararEscena } from "./canalizacion";
+import { eficaz } from "./fasores";
 import { borneExpandido } from "./contenedores";
-import { fmtCorriente, fmtNumero, fmtTension, resolver, type Resuelto } from "./paso";
+import { fmtCorriente, fmtNumero, fmtTension, resolver, tensionNodos, type Resuelto } from "./paso";
 import { resolverCircuito } from "./solver";
 import type { EstadoElectrico } from "./tipos";
 
@@ -66,14 +67,12 @@ export function medir(
 }
 
 function tension(r: Resuelto, a: number, b: number): Lectura {
-  const V = r.solucion.tensiones;
-  const valor = Math.abs(V[a] - V[b]);
+  const valor = Math.abs(eficaz(tensionNodos(r, a, b)));
   return { texto: fmtTension(valor), valor, tono: "normal" };
 }
 
 function buscapolo(r: Resuelto, n: number): Lectura {
-  const V = r.solucion.tensiones;
-  const valor = Math.abs(V[n] - V[r.construido.tierra]);
+  const valor = Math.abs(eficaz(tensionNodos(r, n, r.construido.tierra)));
   return valor >= K.medicion.buscapolo
     ? { texto: M.prende, valor, detalle: M.hayFase, tono: "activo" }
     : { texto: M.apagado, valor, detalle: M.noHayFase, tono: "normal" };
@@ -82,20 +81,21 @@ function buscapolo(r: Resuelto, n: number): Lectura {
 function pinza(r: Resuelto, cableId: string): Lectura {
   const i = r.construido.etiquetas.findIndex((e) => e.tipo === "cable" && e.id === cableId);
   if (i < 0) return SIN_LECTURA;
-  const valor = Math.abs(r.corrientes[i]);
+  const valor = Math.abs(eficaz(r.corrientes[i]));
   return { texto: fmtCorriente(valor), valor, tono: "normal" };
 }
 
 /** Con las fuentes en cero, aplica 1 V entre las puntas: la corriente da la resistencia. */
 function continuidad(r: Resuelto, a: number, b: number): Lectura {
-  const V = r.solucion.tensiones;
-  const tierra = V[r.construido.tierra];
-  const hayTension = [V[a] - V[b], V[a] - tierra, V[b] - tierra].some((v) => Math.abs(v) > K.medicion.sinTension);
+  const { tierra } = r.construido;
+  const hayTension = [tensionNodos(r, a, b), tensionNodos(r, a, tierra), tensionNodos(r, b, tierra)].some(
+    (v) => Math.abs(eficaz(v)) > K.medicion.sinTension,
+  );
   if (hayTension) return { texto: "⚠", valor: null, detalle: M.conTension, tono: "peligro" };
   let valor = 0;
   if (a !== b) {
     const { circuito } = r.construido;
-    const fuentes = [...circuito.fuentes.map((f) => ({ ...f, v: 0 })), { a, b, v: 1 }];
+    const fuentes = [...circuito.fuentes.map((f) => ({ ...f, v: 0, vi: 0 })), { a, b, v: 1 }];
     const i = resolverCircuito({ ...circuito, fuentes }).corrientesFuentes.at(-1)!;
     valor = 1 / Math.max(1e-12, Math.abs(i));
   }

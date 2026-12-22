@@ -4,6 +4,8 @@ import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../
 import { T } from "../../textos";
 import type { Componente, ValorParametro } from "../../escena/tipos";
 import { bornesCaja, cambiosCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo, TOMAS_CAJA } from "./motor/cajas";
+import { bornesPilar, esTrifasico } from "./motor/acometida";
+import { CONFIG_MOTOR as K } from "./motor/config";
 import { CARGAS, TIPOS_CARGA, type TipoCarga } from "./motor/cargas";
 import { MAX_CONEXIONES } from "./motor/derivacion";
 import { bornesContenedor, modulosTablero } from "./motor/contenedores";
@@ -33,6 +35,13 @@ export type TipoElectrico =
   | "pilar"
   | "tuboLed"
   | "luzEmergencia"
+  | "calefactorTrifasico"
+  | "termomagnetico1p"
+  | "termomagnetico4p"
+  | "contactor"
+  | "automaticoEscalera"
+  | "medidorRiel"
+  | "descargador"
   | TipoCarga;
 
 export interface DefinicionCatalogo {
@@ -357,6 +366,14 @@ CATALOGO.push({
   ],
 });
 
+const CAMPOS_PILAR: CampoParametro[] = [
+  { id: "suministro", etiqueta: E.pilar.suministro, tipo: "opciones", porDefecto: "mono", opciones: [
+    { valor: "mono", etiqueta: E.pilar.mono },
+    { valor: "tri", etiqueta: E.pilar.tri },
+  ] },
+  { id: "tension", etiqueta: E.pilar.tension, tipo: "numero", min: 150, max: 260, paso: 1 },
+  { id: "fusible", etiqueta: E.pilar.fusible, tipo: "opciones", opciones: [25, 40, 63].map((a) => ({ valor: a, etiqueta: `${a} A` })) },
+];
 CATALOGO.push({
   tipo: "pilar",
   nombre: E.pilar.nombre,
@@ -366,12 +383,103 @@ CATALOGO.push({
     { id: "N", etiqueta: "N", lado: "abajo" },
     { id: "PE", etiqueta: "PE", lado: "abajo" },
   ],
-  parametrosPorDefecto: { tension: 220, fusible: 40, cerrado: true },
-  editorParametros: [
-    { id: "tension", etiqueta: E.red.tension, tipo: "numero", min: 150, max: 260, paso: 1 },
-    { id: "fusible", etiqueta: E.pilar.fusible, tipo: "opciones", opciones: [25, 40, 63].map((a) => ({ valor: a, etiqueta: `${a} A` })) },
+  bornesDe: bornesPilar,
+  parametrosPorDefecto: { suministro: "mono", tension: 220, fusible: 40, cerrado: true },
+  editorParametros: CAMPOS_PILAR,
+  camposDe: (c) =>
+    esTrifasico(c) ? [...CAMPOS_PILAR, { id: "neutroCortado", etiqueta: E.pilar.neutroCortado, tipo: "booleano", porDefecto: false }] : CAMPOS_PILAR,
+  presets: [
+    { nombre: E.pilar.presets.mono, parametros: {} },
+    { nombre: E.pilar.presets.tri, parametros: { suministro: "tri" } },
   ],
 });
+
+CATALOGO.push({
+  tipo: "calefactorTrifasico",
+  nombre: E.calefactor.nombre,
+  descripcion: E.descripciones.calefactorTrifasico,
+  bornes: [
+    { id: "L", etiqueta: "L1", lado: "arriba" },
+    { id: "L2", etiqueta: "L2", lado: "arriba" },
+    { id: "L3", etiqueta: "L3", lado: "arriba" },
+    { id: "N", etiqueta: "N", lado: "arriba" },
+    { id: "PE", etiqueta: "PE", lado: "arriba" },
+  ],
+  parametrosPorDefecto: { encendido: true, potencia: K.potenciaCalefactor, fugaMa: 0, falla: false },
+  editorParametros: [
+    { id: "potencia", etiqueta: E.calefactor.potencia, tipo: "numero", min: 1500, max: 15000, paso: 300 },
+    { id: "fugaMa", etiqueta: E.cargas.fuga, tipo: "numero", min: 0, max: 100, paso: 1 },
+    { id: "falla", etiqueta: E.falla, tipo: "booleano" },
+  ],
+});
+
+// Aparatos que solo van en el riel del tablero.
+const CURVA: CampoParametro = { id: "curva", etiqueta: E.termo.curva, tipo: "opciones", opciones: ["B", "C"].map((x) => ({ valor: x, etiqueta: x })) };
+const calibres = (amperes: number[]): CampoParametro => ({
+  id: "in", etiqueta: E.termo.in, tipo: "opciones", opciones: amperes.map((a) => ({ valor: a, etiqueta: `${a} A` })),
+});
+const borne = (id: string, etiqueta: string, lado: "arriba" | "abajo"): DefinicionBorne => ({ id, etiqueta, lado });
+CATALOGO.push(
+  {
+    tipo: "termomagnetico1p",
+    nombre: E.termo.monopolar,
+    descripcion: E.descripciones.termomagnetico1p,
+    bornes: [borne("L_in", "L", "arriba"), borne("L_out", "L", "abajo")],
+    parametrosPorDefecto: { in: 16, curva: "C", cerrado: true },
+    editorParametros: [calibres([10, 16, 20, 25]), CURVA],
+    oculto: true,
+  },
+  {
+    tipo: "termomagnetico4p",
+    nombre: E.termo.tetrapolar,
+    descripcion: E.descripciones.termomagnetico4p,
+    bornes: (["arriba", "abajo"] as const).flatMap((lado) =>
+      [["L", "L1"], ["L2", "L2"], ["L3", "L3"], ["N", "N"]].map(([id, etiqueta]) => borne(`${id}_${lado === "arriba" ? "in" : "out"}`, etiqueta, lado)),
+    ),
+    parametrosPorDefecto: { in: 25, curva: "C", cerrado: true },
+    editorParametros: [calibres([16, 20, 25, 32, 40, 63]), CURVA],
+    oculto: true,
+  },
+  {
+    tipo: "contactor",
+    nombre: E.contactor.nombre,
+    descripcion: E.descripciones.contactor,
+    bornes: [
+      ...["A1", "1", "3", "5", "7"].map((x) => borne(x, x, "arriba")),
+      ...["A2", "2", "4", "6", "8"].map((x) => borne(x, x, "abajo")),
+    ],
+    parametrosPorDefecto: {},
+    editorParametros: [],
+    oculto: true,
+  },
+  {
+    tipo: "automaticoEscalera",
+    nombre: E.escalera.nombre,
+    descripcion: E.descripciones.automaticoEscalera,
+    bornes: [borne("L", "L", "arriba"), borne("P", "P", "arriba"), borne("N", "N", "abajo"), borne("S", "S", "abajo")],
+    parametrosPorDefecto: { minutos: K.automaticoEscalera.minutos },
+    editorParametros: [{ id: "minutos", etiqueta: E.escalera.minutos, tipo: "numero", min: 1, max: 10, paso: 1 }],
+    oculto: true,
+  },
+  {
+    tipo: "medidorRiel",
+    nombre: E.medidorRiel.nombre,
+    descripcion: E.descripciones.medidorRiel,
+    bornes: [borne("L_in", "L", "arriba"), borne("N_in", "N", "arriba"), borne("L_out", "L", "abajo"), borne("N_out", "N", "abajo")],
+    parametrosPorDefecto: {},
+    editorParametros: [],
+    oculto: true,
+  },
+  {
+    tipo: "descargador",
+    nombre: E.descargador.nombre,
+    descripcion: E.descripciones.descargador,
+    bornes: [borne("L", "L", "arriba"), borne("N", "N", "arriba"), borne("PE", "PE", "abajo")],
+    parametrosPorDefecto: { rayos: K.rayosDescargador },
+    editorParametros: [{ id: "rayos", etiqueta: E.descargador.rayos, tipo: "numero", min: 1, max: 10, paso: 1 }],
+    oculto: true,
+  },
+);
 
 for (const tipo of TIPOS_CARGA) {
   const datos = CARGAS[tipo];
@@ -468,7 +576,7 @@ const GRUPOS: [string, TipoElectrico[]][] = [
   [E.grupos.tablero, ["tablero"]],
   [E.grupos.canalizacion, ["caja", "cajaDerivacion", "bornera", "empalme"]],
   [E.grupos.luces, ["lampara", "tuboLed", "luzEmergencia", "timbre"]],
-  [E.grupos.artefactos, TIPOS_CARGA],
+  [E.grupos.artefactos, [...TIPOS_CARGA, "calefactorTrifasico"]],
 ];
 const ORDEN = GRUPOS.flatMap(([, tipos]) => tipos);
 for (const [grupo, tipos] of GRUPOS) for (const d of CATALOGO) if (tipos.includes(d.tipo)) d.grupo = grupo;

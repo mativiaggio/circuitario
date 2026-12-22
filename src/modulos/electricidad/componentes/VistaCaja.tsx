@@ -54,6 +54,17 @@ export function VistaCaja(p: Props) {
             {m === "dimmer" && <Dimmer p={p} n={n} />}
             {(m === "toma" || m === "schuko" || m === "toma20") && <Toma p={p} n={n} modulo={m} />}
             {m === "usb" && <TomaUsb p={p} n={n} />}
+            {p.resultado?.modulos?.[`m${n}`]?.quemado && (
+              <button
+                type="button"
+                className="nodrag v-cj-quemado"
+                onClick={() => p.accion(`reponer@m${n}`)}
+                aria-label={`${E.lugar} ${n}: ${E.quemado.estado}. ${E.quemado.cambiar}`}
+                title={E.quemado.cambiar}
+              >
+                {E.quemado.estado} ↻
+              </button>
+            )}
             {m !== "vacio" && (
               <button
                 type="button"

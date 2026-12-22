@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { T } from "../../../textos";
 import type { VistaProps } from "../../tipos";
+import { esTrifasico, fasesPilar, neutroCortado } from "../motor/acometida";
 import { CARGAS, type TipoCarga } from "../motor/cargas";
 import { conBorneras, conexionesDe } from "../motor/derivacion";
 import type { ResultadoComponente } from "../motor/tipos";
@@ -47,14 +48,12 @@ function BotonTocar({ p }: { p: Props }) {
 export function Pilar(p: Props) {
   const P = E.pilar;
   const r = p.resultado;
-  const quemado = !!r?.disparado;
-  const puesto = p.componente.parametros.cerrado !== false;
+  const tri = esTrifasico(p.componente);
+  const cortado = neutroCortado(p.componente);
   const kwh = (r?.energia ?? 0).toFixed(3).replace(".", ",").padStart(8, "0");
   const gira = (r?.potencia ?? 0) > 1;
-  const estado = quemado ? P.quemado : puesto ? P.puesto : P.sacado;
-  const ayuda = quemado ? P.reponer : puesto ? P.sacar : P.poner;
   return (
-    <div className="v-pilar">
+    <div className={`v-pilar ${tri ? "tri" : ""}`}>
       <div className="v-medidor" role="img" aria-label={`${P.medidor}: ${kwh} kWh`}>
         <span className="v-medidor-visor">{kwh}</span>
         <span className="v-medidor-unidad">kWh</span>
@@ -63,16 +62,33 @@ export function Pilar(p: Props) {
       </div>
       <div className="v-primaria">
         <span className="v-primaria-titulo">{P.tomaPrimaria}</span>
-        <button
-          type="button"
-          className={`nodrag v-fusible ${quemado ? "quemado" : puesto ? "puesto" : "sacado"}`}
-          onClick={() => (quemado ? p.accion("rearmar") : p.cambiarParametros({ cerrado: !puesto }))}
-          aria-label={`${P.fusible}: ${estado}. ${ayuda}`}
-          title={ayuda}
-        >
-          <span className="v-fusible-cuerpo">{numero(p, "fusible", 40)} A</span>
-        </button>
-        {quemado && <span className="v-disparo">⚠ {P.quemado}: {E.causas[r?.causa ?? ""] ?? ""}</span>}
+        <div className="v-fusibles">
+          {fasesPilar(p.componente).map((f, i) => {
+            const quemado = !!r?.fusibles?.[i]?.quemado;
+            const puesto = p.componente.parametros[f.parametro] !== false;
+            const estado = quemado ? P.quemado : puesto ? P.puesto : P.sacado;
+            const ayuda = quemado ? P.reponer : puesto ? (tri ? P.sacarFase : P.sacar) : P.poner;
+            return (
+              <div key={f.borne} className="v-fusible-lugar">
+                <button
+                  type="button"
+                  className={`nodrag v-fusible ${quemado ? "quemado" : puesto ? "puesto" : "sacado"}`}
+                  onClick={() =>
+                    quemado ? p.accion(f.borne === "L" ? "rearmar" : `rearmar@${f.borne}`) : p.cambiarParametros({ [f.parametro]: !puesto })
+                  }
+                  aria-label={`${P.fusible}${tri ? ` ${f.etiqueta}` : ""}: ${estado}. ${ayuda}`}
+                  title={ayuda}
+                >
+                  <span className="v-fusible-cuerpo">{numero(p, "fusible", 40)} A</span>
+                </button>
+                {tri && <span className="v-fusible-fase">{f.etiqueta}</span>}
+              </div>
+            );
+          })}
+        </div>
+        {r?.fusibles?.filter((f) => f.quemado).map((f) => (
+          <span key={f.borne} className="v-disparo">⚠ {tri ? `${f.etiqueta} ` : ""}{P.quemado}: {E.causas[f.causa ?? ""] ?? ""}</span>
+        ))}
       </div>
       <Rapidos
         etiqueta={E.red.ayudaTension}
@@ -84,6 +100,22 @@ export function Pilar(p: Props) {
         ]}
         elegir={(v) => p.cambiarParametros({ tension: v })}
       />
+      {tri && (
+        <button
+          type="button"
+          className={`nodrag v-pilar-boton ${cortado ? "activo" : ""}`}
+          onClick={() => p.cambiarParametros({ neutroCortado: !cortado })}
+          aria-pressed={cortado}
+          title={P.ayudaNeutro}
+        >
+          ✂ {cortado ? P.unirNeutro : P.cortarNeutro}
+        </button>
+      )}
+      <button type="button" className="nodrag v-pilar-boton rayo" onClick={() => p.accion("rayo")} title={P.ayudaRayo}>
+        ⚡ {P.rayo}
+      </button>
+      {/* Con cada rayo se monta de nuevo y el destello vuelve a empezar. */}
+      {(r?.rayos ?? 0) > 0 && <span key={r!.rayos} className="v-pilar-destello" aria-hidden />}
     </div>
   );
 }
@@ -241,14 +273,13 @@ const DIBUJOS: Record<TipoCarga, ReactNode> = {
   ),
 };
 
-export function Artefacto(p: Props) {
+function MarcoArtefacto({ p, dibujo, potencia, estado }: { p: Props; dibujo: ReactNode; potencia: number; estado: string }) {
   const G = E.cargas;
   const r = p.resultado;
   const encendido = p.componente.parametros.encendido !== false;
-  const estado = !encendido ? G.apagado : r?.arrancando ? G.arrancando : r?.funcionando ? G.funcionando : G.sinTension;
   return (
     <div className={`v-artefacto ${r?.funcionando ? "andando" : ""} ${r?.arrancando ? "arrancando" : ""}`}>
-      <svg viewBox="0 0 80 72" aria-hidden>{DIBUJOS[p.componente.tipo as TipoCarga]}</svg>
+      <svg viewBox="0 0 80 72" aria-hidden>{dibujo}</svg>
       <button
         type="button"
         className={`nodrag v-encender ${encendido ? "on" : ""}`}
@@ -257,10 +288,36 @@ export function Artefacto(p: Props) {
         aria-label={encendido ? G.apagar : G.encender}
         title={encendido ? G.apagar : G.encender}
       >
-        ⏻ {numero(p, "potencia", CARGAS[p.componente.tipo as TipoCarga].potencia)} W
+        ⏻ {numero(p, "potencia", potencia)} W
       </button>
-      <div className="v-sub">{estado}</div>
+      <div className="v-sub">{r?.quemado ? E.quemado.estado : estado}</div>
       <BotonTocar p={p} />
     </div>
   );
+}
+
+export function Artefacto(p: Props) {
+  const G = E.cargas;
+  const r = p.resultado;
+  const encendido = p.componente.parametros.encendido !== false;
+  const estado = !encendido ? G.apagado : r?.arrancando ? G.arrancando : r?.funcionando ? G.funcionando : G.sinTension;
+  const tipo = p.componente.tipo as TipoCarga;
+  return <MarcoArtefacto p={p} dibujo={DIBUJOS[tipo]} potencia={CARGAS[tipo].potencia} estado={estado} />;
+}
+
+/** Tres resistencias a la vista, una por fase, que se ponen al rojo. */
+const DIBUJO_CALEFACTOR = (
+  <>
+    <rect x="6" y="8" width="68" height="48" rx="5" className="a-gris" />
+    <rect x="12" y="14" width="56" height="36" rx="2" className="a-fondo" />
+    {[20, 32, 44].map((y) => (
+      <path key={y} d={`M16 ${y}q3-5 6 0t6 0t6 0t6 0t6 0t6 0t6 0t6 0`} className="a-resistencia" />
+    ))}
+    <path d="M16 56v8M64 56v8" className="a-manija" />
+  </>
+);
+
+export function CalefactorTrifasico(p: Props) {
+  const estado = p.resultado?.medidas[0]?.valor ?? E.cargas.sinTension;
+  return <MarcoArtefacto p={p} dibujo={DIBUJO_CALEFACTOR} potencia={6000} estado={estado} />;
 }

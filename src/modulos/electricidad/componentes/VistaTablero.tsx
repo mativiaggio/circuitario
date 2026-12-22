@@ -132,7 +132,7 @@ export function VistaTablero(p: Props) {
               <div
                 key={m.lugar}
                 className={`v-tb-aparato v-tb-${u.aparato}`}
-                style={{ gridColumn: `${u.columna} / span ${u.ancho}` }}
+                style={{ gridColumn: `${u.columna} / span ${u.ancho}`, ["--ancho" as string]: u.ancho }}
               >
                 <Aparato p={p} u={u} m={m} n={n} />
                 <span className="v-tb-numero" aria-hidden>{n}</span>

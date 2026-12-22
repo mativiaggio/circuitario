@@ -29,6 +29,22 @@
 .v-fusible.quemado .v-fusible-cuerpo { background: linear-gradient(90deg, #77716a 0 14%, #57473a 14% 86%, #77716a 86%); color: #fecaca; }
 .v-fusible:focus-visible, .v-inspeccion:focus-visible, .v-encender:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 
+.v-pilar { position: relative; }
+.v-pilar.tri { width: 196px; }
+.v-fusibles { display: flex; gap: 5px; }
+.v-fusible-lugar { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.v-pilar.tri .v-fusible { width: 54px; }
+.v-fusible-fase { font: 700 9px/1 system-ui, sans-serif; color: #f1f5f9; }
+.v-pilar-boton {
+  width: 100%; padding: 4px 5px; border-radius: 5px; cursor: pointer; font: 600 10px/1.2 system-ui, sans-serif;
+  border: 1px solid #a49a86; background: #fbf8f1; color: #44403c;
+}
+.v-pilar-boton:hover { background: #fff; }
+.v-pilar-boton.activo { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+.v-pilar-boton:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.v-pilar-destello { position: absolute; inset: 0; border-radius: 6px; pointer-events: none; opacity: 0; background: #fef9c3; animation: v-destello .7s ease-out; }
+@keyframes v-destello { 0%, 30% { opacity: .95; } 15% { opacity: .2; } 100% { opacity: 0; } }
+
 /* Jabalina */
 .v-jabalina { display: flex; flex-direction: column; align-items: center; }
 .v-inspeccion {
@@ -81,6 +97,9 @@
 .a-aspa { fill: none; stroke: #e2e8f0; stroke-width: 4; }
 .a-luz { fill: #94a3b8; }
 .a-brisa { fill: none; stroke: #7dbbe8; stroke-width: 2; opacity: 0; }
+.a-fondo { fill: #1f2937; }
+.a-resistencia { fill: none; stroke: #94a3b8; stroke-width: 2; }
+.andando .a-resistencia { stroke: #f97316; filter: drop-shadow(0 0 2px #fb923c); }
 .andando .a-luz { fill: #16a34a; }
 .andando .a-brisa { opacity: 1; }
 .andando .a-gira { animation: v-girar .7s linear infinite; }
@@ -96,6 +115,6 @@
 .d-solo-paso { max-width: 320px; margin: 30px 0; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .v-medidor-led.on, .andando .a-gira, .arrancando .a-gira { animation: none; }
+  .v-medidor-led.on, .andando .a-gira, .arrancando .a-gira, .v-pilar-destello { animation: none; }
   .v-medidor-led.on { background: #dc2626; }
 }
