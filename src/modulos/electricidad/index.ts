@@ -7,6 +7,7 @@ import { CAMPOS_CANO, DIAMETRO_POR_DEFECTO, INTERIOR_CANO } from "./motor/canali
 import { INSTRUMENTOS, medir } from "./motor/medicion";
 import { T } from "../../textos";
 import { accion, estadoInicial, paso } from "./motor/paso";
+import { firma, revisar } from "./motor/revision";
 import type { EstadoElectrico, ResultadoComponente } from "./motor/tipos";
 
 const componentes: DefinicionComponente<ResultadoComponente>[] = catalogoOrdenado().map((d) => ({
@@ -23,6 +24,7 @@ export const moduloElectricidad: Modulo<EstadoElectrico, ResultadoComponente> = 
   accion,
   instrumentos: INSTRUMENTOS,
   medir,
+  revision: { revisar, firma },
   conducto: {
     nombre: T.electricidad.cano.nombre,
     descripcion: T.electricidad.cano.descripcion,

@@ -1,7 +1,7 @@
 # ERS — Simulador de instalaciones eléctricas domiciliarias
 
 **Especificación de Requerimientos de Software**
-Versión 1.1 · 2026-12-22 (suma la red trifásica y más aparatos de tablero) · Basada en `Diseno-simulador-electricidad.md`
+Versión 1.1 · 2026-12-22 (suma la red trifásica, más aparatos de tablero y la revisión reglamentaria) · Basada en `Diseno-simulador-electricidad.md`
 
 > **Cómo usar este documento con Claude:** guardalo en el repositorio como `docs/ERS.md` y pedile a Claude que lo lea antes de cada tarea. Cada requerimiento tiene un ID (`RF-xx`, `RNF-xx`, `CA-xx`) para poder pedir trabajo puntual ("implementá RF-20 a RF-24 con sus pruebas"). La sección 9 propone el orden de construcción.
 
@@ -13,7 +13,7 @@ Versión 1.1 · 2026-12-22 (suma la red trifásica y más aparatos de tablero) �
 Definir qué debe hacer la versión 1 (v1) de una aplicación web para practicar instalaciones eléctricas domiciliarias sin materiales físicos, al estilo de Cisco Packet Tracer: el usuario arma un circuito con componentes, los conecta con cables y ve si funciona.
 
 ### 1.2 Alcance
-La v1 es un **espacio de trabajo libre en 2D**, monofásico o trifásico, que corre en el navegador, sin servidor ni cuentas. Simula el comportamiento eléctrico real de lo armado (lámparas que prenden, termomagnéticos y diferenciales que disparan). No incluye revisión contra la reglamentación AEA, ejercicios guiados, 3D, motores trifásicos ni otros módulos (gas).
+La v1 es un **espacio de trabajo libre en 2D**, monofásico o trifásico, que corre en el navegador, sin servidor ni cuentas. Simula el comportamiento eléctrico real de lo armado (lámparas que prenden, termomagnéticos y diferenciales que disparan). Revisa lo dibujado contra la AEA 90364-7-770. No incluye ejercicios guiados, 3D, motores trifásicos ni otros módulos (gas).
 
 ### 1.3 Definiciones
 
@@ -31,7 +31,7 @@ La v1 es un **espacio de trabajo libre en 2D**, monofásico o trifásico, que co
 | MNA | Análisis nodal modificado: método estándar para resolver circuitos. |
 
 ### 1.4 Referencias
-- Reglamentación AEA 90364 (Asociación Electrotécnica Argentina). **Restricción:** no se copia su texto ni sus tablas (ver RNF-10).
+- Reglamentación AEA 90364 (Asociación Electrotécnica Argentina). **Restricción:** no se copia su texto ni sus tablas (ver RNF-10). La revisión (3.8) usa la parte 7-770, edición 2017.
 - React Flow (`@xyflow/react`), licencia MIT.
 
 ---
@@ -60,6 +60,7 @@ El editor no sabe nada de electricidad. El motor no sabe nada de React.
 3. Accionar llaves y rearmar protecciones.
 4. Ver en tiempo real qué prende, qué dispara y qué corriente circula.
 5. Guardar, cargar, exportar e importar la escena.
+6. Revisar la instalación contra la reglamentación y ver qué corregir.
 
 ### 2.3 Usuarios
 Personas que estudian electricidad domiciliaria, solas o como complemento de un curso, con conocimiento básico de computación. Primer usuario: el autor del proyecto. Uso en computadora de escritorio o notebook, con mouse.
@@ -158,7 +159,7 @@ Representación del estado (actualizada en cada paso de simulación):
 | RF-67 | **Tubo LED con driver** (funciona con tensión baja y se apaga de golpe) y **luz de emergencia** (batería que se carga con tensión, enciende al cortarse y tiene botón de prueba). |
 | RF-68 | **Caños** entre componentes, con diámetro y largo en metros. Los cables van solos por el recorrido más corto; desde el panel se elige otro recorrido o ir por fuera. |
 | RF-69 | El largo de un cable en caño es el del recorrido, y de ahí sale su caída de tensión. |
-| RF-70 | Cada caño muestra su ocupación. Pasado el 40 % avisa, pero deja seguir. El límite es un criterio propio del simulador, no un valor reglamentario. |
+| RF-70 | Cada caño muestra su ocupación. Pasado el 35 % (AEA 90364-7-770, 770.10.3.8.4) avisa, pero deja seguir. |
 | RF-71 | **Caja de paso o de derivación**: de 0 a 5 conexiones, con empalmes o con borneras, que se cablean por dentro. |
 
 ### 3.7 Red trifásica y aparatos de tablero
@@ -174,6 +175,17 @@ Representación del estado (actualizada en cada paso de simulación):
 | RF-78 | **Automático de escalera** (1 módulo): al pulsar, deja la luz prendida de 1 a 10 minutos simulados. Volver a pulsar reinicia el tiempo. |
 | RF-79 | **Medidor de kWh de riel** (2 módulos): suma la energía del circuito que alimenta, con botón para ponerlo en cero. |
 | RF-80 | **Descargador** (2 módulos) y botón **Sobretensión (rayo)** en el pilar. Sin descargador conectado a esa fase y a tierra se queman los artefactos prendidos. El cartucho se gasta después de unos rayos (3 por defecto), queda en rojo y se cambia. |
+
+### 3.8 Revisión reglamentaria
+
+| ID | Requerimiento |
+|---|---|
+| RF-81 | El botón **Revisar instalación** controla todo lo dibujado contra la AEA 90364-7-770 (2017) y muestra un informe en el lugar del panel derecho. |
+| RF-82 | Cada defecto dice qué pasa, dónde, cómo se arregla, su nivel (grave, a corregir o recomendación) y la cláusula, si la tiene. Lo repetido aparece una vez, con todos sus lugares. |
+| RF-83 | Controles por inspección: protecciones, secciones, circuitos, puesta a tierra, colores, caños, uniones y conexiones. |
+| RF-84 | Ensayos sobre una copia de la instalación, sin importar cómo estén las llaves: fuga a tierra, cortocircuito en la carga más lejana y entre tableros, y caída de tensión con la demanda de cada circuito, también al arrancar motores. |
+| RF-85 | **Ver en el plano** selecciona y centra lo que hay que corregir. Si la instalación cambia, el informe avisa que quedó viejo; accionar una llave no lo envejece. |
+| RF-86 | El informe lista lo que está bien y lo que no se pudo revisar. Nunca da la instalación por aprobada y aclara que no reemplaza a un matriculado. |
 
 ---
 
@@ -242,6 +254,11 @@ interface Modulo<EstadoSim, Resultado> {
   conducto?: DefinicionConducto;                // si el módulo tiene caños
   instrumentos?: Instrumento[];                 // multímetro, pinza, buscapolo
   medir?(escena: Escena, estado: EstadoSim, instrumento: string, modo: string | undefined, puntas: PuntaMedicion[]): Lectura;
+  // Revisión reglamentaria, si el módulo la tiene. No modifica la escena ni usa el estado.
+  revision?: {
+    revisar(escena: Escena): InformeRevision;   // hallazgos, lo que está bien y lo que no se pudo revisar
+    firma(escena: Escena): string;              // cambia solo si el informe puede cambiar
+  };
 }
 ```
 
@@ -357,6 +374,12 @@ Cada uno se implementa como prueba automática del motor (construyendo la escena
 | CA-20 | Calefactor trifásico con tetrapolar y cortocircuito en una fase | Abren los cuatro polos. |
 | CA-21 | Contactor comandado por una tecla y por el automático de escalera | Los contactos siguen a la bobina; la luz dura lo configurado. |
 | CA-22 | Rayo sin descargador, con descargador a tierra y con descargador sin jabalina | Se quema lo prendido; no se quema nada; se quema igual. |
+| CA-23 | Instalación de referencia correcta, monofásica y trifásica | El informe no tiene defectos; con la calefacción trifásica, avisa que esas cargas no se revisaron. |
+| CA-24 | Cable de 1,5 mm² con TM de 16 A | Defecto grave, con cláusula, arreglo y los cables. |
+| CA-25 | La referencia con un solo defecto, para cada control | Aparece ese defecto y ninguno ajeno. |
+| CA-26 | 1,5 mm² a 80 m con TM de 25 A curva C | El ensayo de cortocircuito falla. |
+| CA-27 | 1,5 mm² a 40 m con una toma | El ensayo de caída de tensión falla. |
+| CA-28 | Revisar una escena de solo lectura | No la modifica ni tira error. |
 
 ---
 
@@ -389,6 +412,7 @@ src/
         protecciones.ts   # TM e ID
         config.ts         # constantes físicas (sección 6)
         paso.ts
+        revision/         # revisión reglamentaria: modelo, límites, reglas, ensayos e informe
         *.test.ts
   escena/                 # tipos, validación, serialización
   textos.ts
@@ -400,7 +424,7 @@ docs/
 
 ## 10. Fuera de alcance (posibles versiones futuras)
 
-- Revisión contra la AEA 90364 (sección mínima por circuito, cantidad de bocas, etc.), escrita con palabras propias y citando la sección.
+- En la revisión: mínimos por ambiente, grado de electrificación, distancias y poder de corte.
 - Ejercicios guiados: escena inicial + criterios de aprobación.
 - Motores trifásicos, diferencial tetrapolar y cargas inductivas.
 - Enchufar los artefactos (heladera, pava, etc.) en una toma: hoy se cablean por sus bornes.

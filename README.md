@@ -26,7 +26,13 @@ Apagada, la toma muestra sus bornes L, N y PE como cualquier componente.
 - **Caños**: con la herramienta **Caño**, clic en un componente y clic en otro. Los cables entre ellos pasan solos por dentro; el recorrido se cambia desde el panel del cable.
 - **Artefactos**: se cablean por sus bornes. Los que tienen motor piden más corriente al arrancar.
 
-La ocupación máxima de los caños (40 %), sus diámetros y la resistencia de tierra del transformador (2 Ω) son criterios del simulador, no valores reglamentarios.
+Los diámetros de los caños y la resistencia de tierra del transformador (2 Ω) son criterios del simulador, no valores reglamentarios.
+
+## Revisar la instalación
+
+**Revisar instalación** controla lo dibujado contra la AEA 90364-7-770 (2017). Por cada defecto dice dónde está, cómo se arregla y qué cláusula mirar. También hace ensayos de fuga, cortocircuito y caída de tensión sobre una copia.
+
+Es para practicar: no conoce ambientes, alturas ni materiales, y no reemplaza a un matriculado.
 
 ## Trifásica y aparatos de tablero
 

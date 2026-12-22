@@ -1,5 +1,5 @@
 // Caños: largo de los cables que van por dentro y ocupación de cada caño. Los diámetros son
-// aproximados y el límite de ocupación es un criterio propio, no un valor reglamentario (RNF-10).
+// aproximados.
 import type { Escena } from "../../../escena/tipos";
 import { largoConducto, largoRuta, rutasDeCables } from "../../../escena/rutas";
 import { T } from "../../../textos";
@@ -13,8 +13,8 @@ const C = T.electricidad.cano;
 
 /** Diámetro interior aproximado, en mm, por diámetro nominal en pulgadas. */
 export const INTERIOR_CANO: Record<string, number> = { "5/8": 13, "3/4": 16, "7/8": 19, "1": 22, "1 1/4": 28 };
-/** Diámetro exterior aproximado de un cable unipolar con su aislación, en mm, por sección. */
-const EXTERIOR_CABLE: Record<number, number> = { 1: 2.6, 1.5: 3, 2.5: 3.6, 4: 4.2, 6: 4.8 };
+/** Diámetro exterior máximo de un cable unipolar con su aislación, en mm, por sección. */
+const EXTERIOR_CABLE: Record<number, number> = { 1: 2.5, 1.5: 3.5, 2.5: 4.2, 4: 4.8, 6: 6.3 };
 
 export const DIAMETRO_POR_DEFECTO = "3/4";
 export const CAMPOS_CANO: CampoParametro[] = [

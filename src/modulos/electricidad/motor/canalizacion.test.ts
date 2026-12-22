@@ -42,7 +42,7 @@ describe("caños", () => {
   });
 
   it("avisa si entran demasiados cables, y sigue andando", () => {
-    const a = instalacion(5, 6, "5/8");
+    const a = instalacion(5, 6, "1");
     for (let i = 0; i < 4; i++) a.escena.cables.push({ ...a.escena.cables[0], id: `extra${i}` });
     const r = new Simulacion(a.escena).correr(0.1);
     expect(r.conductos!.x.avisos).toEqual([T.electricidad.cano.lleno]);
@@ -51,7 +51,7 @@ describe("caños", () => {
   });
 
   it("la ocupación crece con la cantidad y la sección, y baja con el diámetro", () => {
-    expect(ocupacion("3/4", [2.5, 2.5, 2.5])).toBeLessThan(0.4);
+    expect(ocupacion("3/4", [2.5, 2.5, 2.5])).toBeLessThan(0.35);
     expect(ocupacion("3/4", [2.5, 2.5])).toBeLessThan(ocupacion("3/4", [2.5, 2.5, 2.5]));
     expect(ocupacion("3/4", [6])).toBeGreaterThan(ocupacion("3/4", [1.5]));
     expect(ocupacion("1", [6])).toBeLessThan(ocupacion("5/8", [6]));

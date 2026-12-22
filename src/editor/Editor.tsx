@@ -21,7 +21,7 @@ import { pelarCable } from "./pelar";
 import { bornesDe } from "../modulos/tipos";
 import { agregarPuente, ajustarPunta, borneDeConexion, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
 import { VentanaInterior } from "./VentanaInterior";
-import type { DefinicionComponente, Modulo, PuntaMedicion } from "../modulos/tipos";
+import type { DefinicionComponente, InformeRevision as Informe, LugarRevision, Modulo, PuntaMedicion } from "../modulos/tipos";
 import { T } from "../textos";
 import { CableEdge } from "./CableEdge";
 import { ConductoEdge } from "./ConductoEdge";
@@ -29,6 +29,7 @@ import { dibujoDeRutas, hayConductoEntre } from "./conductos";
 import { ASA_CONDUCTO, COLOR_CABLE_HEX, Contexto, GROSOR_CABLE, type ArcoRF, type ContextoEditor, type Herramienta, type NodoRF } from "./contexto";
 import { cargarCableNuevo, cargarGuardada, exportarArchivo, guardar, guardarCableNuevo, leerArchivo } from "./guardado";
 import { useHistorial } from "./historial";
+import { InformeRevision } from "./InformeRevision";
 import { BotonesInstrumento, PanelInstrumento } from "./Instrumento";
 import { NodoComponente } from "./NodoComponente";
 import { Paleta, TIPO_ARRASTRE, type CableNuevo } from "./Paleta";
@@ -366,6 +367,35 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
       new Set(edges.filter((e) => e.selected).map((e) => e.id)),
     );
 
+  // ---------- Revisión de la instalación ----------
+  const [revision, setRevision] = useState<{ informe: Informe; firma: string } | null>(null);
+  // Al tocar algo del plano se ve su panel, para poder corregirlo; el informe queda a un clic.
+  const [verInforme, setVerInforme] = useState(false);
+  const botonRevisar = useRef<HTMLButtonElement>(null);
+  const columnaPanel = useRef<HTMLDivElement>(null);
+  const revisar = () => {
+    if (!modulo.revision) return;
+    setRevision({ informe: modulo.revision.revisar(escena), firma: modulo.revision.firma(escena) });
+    setVerInforme(true);
+  };
+  const firmaActual = useMemo(() => (revision ? modulo.revision?.firma(escena) : undefined), [revision, modulo, escena]);
+  const verEnPlano = (lugares: LugarRevision[]) => {
+    const arcos = new Set(lugares.flatMap((l) => ("cableId" in l ? [l.cableId] : "conductoId" in l ? [l.conductoId] : [])));
+    const elegidos = new Set(lugares.flatMap((l) => ("componenteId" in l ? [l.componenteId] : [])));
+    const aLaVista = new Set(elegidos);
+    for (const c of escena.cables) {
+      if (!arcos.has(c.id)) continue;
+      aLaVista.add(c.desde.componenteId).add(c.hasta.componenteId);
+      // Un cable interno no se ve en el plano: se marca el componente que lo tiene.
+      if (c.desde.componenteId === c.hasta.componenteId) elegidos.add(c.desde.componenteId);
+    }
+    for (const c of escena.conductos ?? []) if (arcos.has(c.id)) aLaVista.add(c.desde).add(c.hasta);
+    setNodes((ns) => ns.map((n) => ({ ...n, selected: elegidos.has(n.id) })));
+    setEdges((es) => es.map((e) => ({ ...e, selected: arcos.has(e.id) })));
+    const visibles = escena.componentes.filter((c) => aLaVista.has(c.id)).map((c) => ({ id: c.id }));
+    if (visibles.length > 0) void flow.fitView({ nodes: visibles, padding: 0.3, maxZoom: 1, duration: 300 });
+  };
+
   // ---------- Atajos de teclado (RF-07) ----------
   const { deshacer, rehacer } = historial;
   useEffect(() => {
@@ -390,6 +420,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   const inputArchivo = useRef<HTMLInputElement>(null);
   const reemplazarEscena = (nueva: Escena) => {
     sim.reiniciar(nueva);
+    setRevision(null);
     aplicar(() => nueva);
     setTimeout(() => flow.fitView({ padding: 0.2, maxZoom: 1 }), 50);
   };
@@ -506,6 +537,13 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               {T.barra.rehacer}
             </button>
           </div>
+          {modulo.revision && (
+            <div className="grupo">
+              <button type="button" className="boton boton-revisar" ref={botonRevisar} onClick={revisar} title={T.revision.ayuda}>
+                {T.revision.boton}
+              </button>
+            </div>
+          )}
           <div className="grupo">
             <button type="button" className="boton" onClick={() => setPausado((p) => !p)} aria-pressed={pausado}>
               {pausado ? `▶ ${T.barra.reanudar}` : `❚❚ ${T.barra.pausa}`}
@@ -569,6 +607,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               onDelete={onDelete}
               onConnect={onConnect}
               onEdgeClick={(e, edge) => {
+                setVerInforme(false);
                 if (midiendo?.instrumento.objetivo === "cable" && edge.type === "cable") return apoyarPunta({ cableId: edge.id });
                 if (!pinza || !modulo.puntoEnCable || edge.type !== "cable") return;
                 if (rutasDeCables(escena).has(edge.id)) return setAviso(T.herramientas.noPelarEnConducto);
@@ -576,7 +615,10 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
                 const punto = modulo.puntoEnCable;
                 aplicar((esc) => pelarCable(esc, edge.id, donde, punto, { punto: nuevoId(punto.tipo), cable: nuevoId("cable") }));
               }}
-              onNodeClick={(_e, n) => tocarConConducto(n.id)}
+              onNodeClick={(_e, n) => {
+                setVerInforme(false);
+                tocarConConducto(n.id);
+              }}
               nodesDraggable={herramienta?.tipo !== "conducto"}
               onNodeDoubleClick={(_e, n) => {
                 if (herramienta?.tipo !== "conducto" && usaInterior(defDe(escena, n.id), escena)) setInteriorId(n.id);
@@ -600,20 +642,45 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               <Controls showInteractive={false} />
             </ReactFlow>
           </main>
-          <Panel
-            escena={escena}
-            definiciones={definiciones}
-            resultado={sim.resultado}
-            componente={componenteSel}
-            cable={cableEscenaSel}
-            conducto={conductoSel}
-            defConducto={modulo.conducto}
-            cambiarConducto={cambiarConducto}
-            cambiarParametros={cambiarParametros}
-            cambiarCable={cambiarCable}
-            cambiarEscala={cambiarEscala}
-            borrar={borrarSeleccion}
-          />
+          {revision && verInforme ? (
+            <InformeRevision
+              informe={revision.informe}
+              viejo={firmaActual !== revision.firma}
+              alRevisar={revisar}
+              alCerrar={() => {
+                setRevision(null);
+                botonRevisar.current?.focus();
+              }}
+              alVerPanel={() => {
+                setVerInforme(false);
+                // El foco sigue en el panel que aparece, no se pierde con el informe.
+                setTimeout(() => columnaPanel.current?.querySelector<HTMLElement>("button")?.focus());
+              }}
+              alVer={verEnPlano}
+            />
+          ) : (
+            <div className="columna-panel" ref={columnaPanel}>
+              {revision && (
+                <button type="button" className="boton volver-informe" onClick={() => setVerInforme(true)}>
+                  {T.revision.volver}
+                </button>
+              )}
+              <Panel
+                escena={escena}
+                definiciones={definiciones}
+                resultado={sim.resultado}
+                componente={componenteSel}
+                cable={cableEscenaSel}
+                conducto={conductoSel}
+                defConducto={modulo.conducto}
+                cambiarConducto={cambiarConducto}
+                cambiarParametros={cambiarParametros}
+                cambiarCable={cambiarCable}
+                cambiarEscala={cambiarEscala}
+                borrar={borrarSeleccion}
+              />
+            </div>
+          )}
         </div>
         <PanelInstrumento lectura={lectura} />
         {interiorId && <VentanaInterior componenteId={interiorId} alCerrar={cerrarInterior} />}

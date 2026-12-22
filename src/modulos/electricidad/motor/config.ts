@@ -23,8 +23,8 @@ export const CONFIG_MOTOR = {
   /** Falla franca: la fase toca la carcasa metálica, en Ω. */
   resistenciaFalla: 0.05,
 
-  /** Parte de la sección interior de un caño que pueden ocupar los cables (criterio propio). */
-  ocupacionMaximaCano: 0.4,
+  /** Parte de la sección interior de un caño que pueden ocupar los cables (AEA 90364-7-770, 770.10.3.8.4). */
+  ocupacionMaximaCano: 0.35,
 
   /** Fusible de la toma primaria del pilar, en A. */
   fusiblePilar: 40,

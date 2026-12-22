@@ -168,6 +168,41 @@ export interface Instrumento {
   modos?: { id: string; nombre: string }[];
 }
 
+export type NivelHallazgo = "grave" | "corregir" | "recomendacion";
+
+/** Dónde está un defecto en el plano. */
+export type LugarRevision = { componenteId: string } | { cableId: string } | { conductoId: string };
+
+export interface Hallazgo {
+  id: string;
+  nivel: NivelHallazgo;
+  titulo: string;
+  /** Qué se encontró, un renglón por caso. */
+  detalles: string[];
+  arreglo: string;
+  /** Norma y cláusula. */
+  referencia?: string;
+  lugares: LugarRevision[];
+}
+
+/** Resultado de revisar la escena contra las reglas del módulo. */
+export interface InformeRevision {
+  hallazgos: Hallazgo[];
+  /** Lo que se controló y está bien. */
+  correctos: string[];
+  sinRevisar: { que: string; motivo: string }[];
+  /** Por qué no se pudo revisar nada. */
+  impedimento?: string;
+  /** Alcance y límites del informe. */
+  aclaracion: string;
+}
+
+export interface Revision {
+  revisar(escena: Escena): InformeRevision;
+  /** Cambia cuando cambia algo que puede alterar el informe (no al accionar una llave). */
+  firma(escena: Escena): string;
+}
+
 export interface Modulo<EstadoSim, RC> {
   id: string;
   componentes: DefinicionComponente<RC>[];
@@ -178,6 +213,7 @@ export interface Modulo<EstadoSim, RC> {
   /** Instrumentos de medición de la barra. */
   instrumentos?: Instrumento[];
   medir?(escena: Escena, estado: EstadoSim, instrumento: string, modo: string | undefined, puntas: PuntaMedicion[]): Lectura;
+  revision?: Revision;
   estadoInicial(escena: Escena): EstadoSim;
   paso(escena: Escena, estado: EstadoSim, dt: number): { estado: EstadoSim; resultado: ResultadoBase<RC> };
   accion(estado: EstadoSim, componenteId: string, accion: string): EstadoSim;

@@ -6,7 +6,7 @@ import { join } from "node:path";
 const carpeta = join(process.cwd(), "src/modulos/electricidad/motor");
 
 describe("RNF-06 independencia del motor", () => {
-  const archivos = readdirSync(carpeta).filter((f) => f.endsWith(".ts") && !f.includes(".test"));
+  const archivos = readdirSync(carpeta, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts") && !f.includes(".test"));
   it.each(archivos)("%s no importa react ni el DOM", (archivo) => {
     const codigo = readFileSync(join(carpeta, archivo), "utf8");
     expect(codigo).not.toMatch(/from\s+["'](react|react-dom|@xyflow\/react)["']/);
