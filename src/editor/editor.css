@@ -250,3 +250,71 @@ body { overflow-y: hidden; }
   position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
   width: max-content; max-width: 180px; margin: 0; z-index: 2;
 }
+
+/* Paleta por grupos */
+.paleta-grupo h3 { font-size: 12px; font-weight: 600; color: var(--texto-suave); margin: 14px 0 4px; }
+.paleta-grupo:first-of-type h3 { margin-top: 0; }
+.icono-pilar { background: #b8ad98; border: 1px solid #857a65; }
+.icono-jabalina { background: linear-gradient(90deg, transparent 35%, #b06024 35% 65%, transparent 65%); }
+.icono-cajaDerivacion { background: #dfe3e7; border: 2px solid #9aa1a9; }
+.icono-tuboLed { height: 5px; background: #bae0ff; border: 1px solid #60a5fa; }
+.icono-luzEmergencia { background: radial-gradient(circle at 28% 50%, #fde68a 3px, transparent 3.5px), radial-gradient(circle at 72% 50%, #fde68a 3px, transparent 3.5px), #64748b; }
+.icono-bomba, .icono-ventilador { background: #4f7fb5; border-radius: 50%; }
+.icono-heladera, .icono-aire, .icono-termotanque, .icono-pava { background: #f8fafc; border: 1px solid #64748b; }
+
+/* Herramientas */
+.barra { flex-wrap: wrap; row-gap: 6px; }
+.boton-herramienta { display: inline-flex; align-items: center; gap: 6px; }
+.boton-herramienta.activo { background: #eff6ff; border-color: var(--acento); color: #1d4ed8; }
+.icono-herramienta { width: 14px; height: 14px; flex: none; border-radius: 3px; }
+.icono-conducto { height: 8px; border-radius: 4px; background: linear-gradient(#e2e8f0, #94a3b8); border: 1px solid #64748b; }
+.icono-multimetro { background: linear-gradient(#c9d8bf 0 40%, #facc15 40%); border: 1px solid #a16207; }
+.icono-pinzaAmperimetrica { border-radius: 50%; border: 3px solid #dc2626; border-bottom-color: transparent; }
+.icono-buscapolo { width: 5px; margin: 0 4px; background: linear-gradient(#94a3b8 0 40%, #f59e0b 40%); }
+.ventana-herramientas { display: flex; gap: 6px; margin-left: auto; margin-right: 12px; }
+.lienzo.con-conducto .nodo, .lienzo.con-conducto .react-flow__node { cursor: crosshair; }
+.lienzo.con-conducto .nodo-cuerpo { pointer-events: none; }
+.lienzo.con-instrumento .react-flow__handle.borne { pointer-events: all; cursor: crosshair; }
+.lienzo.con-instrumento .react-flow__edge path { cursor: crosshair; }
+.nodo.origen-conducto { border-color: var(--acento); box-shadow: 0 0 0 4px rgba(37, 99, 235, .35); }
+.react-flow__handle.borne.punta-roja { background: #dc2626; box-shadow: 0 0 0 4px rgba(220, 38, 38, .35); }
+.react-flow__handle.borne.punta-negra { background: #111827; box-shadow: 0 0 0 4px rgba(17, 24, 39, .3); }
+
+.instrumento {
+  position: fixed; left: 206px; bottom: 16px; z-index: 60; width: 250px; padding: 12px;
+  background: #fffbeb; border: 1px solid #d6a516; border-radius: 10px; font-size: 13px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .22);
+}
+/* Con un interior abierto se corre a la derecha, para no tapar los cables ni las mediciones. */
+.app:has(.ventana) .instrumento { left: auto; right: 16px; }
+.instrumento header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.instrumento-modos { display: flex; gap: 4px; margin-bottom: 8px; }
+.instrumento-modos button { flex: 1; font: inherit; font-size: 12px; padding: 4px; border-radius: 5px; border: 1px solid #d6a516; background: #fff; cursor: pointer; color: var(--texto); }
+.instrumento-modos button.activo { background: #854d0e; border-color: #854d0e; color: #fff; }
+.instrumento-modos button:focus-visible { outline: 2px solid var(--acento); outline-offset: 1px; }
+.instrumento-visor {
+  display: block; padding: 8px 10px; border-radius: 6px; text-align: right; background: #c9d8bf; color: #14321c;
+  font: 600 24px/1.2 ui-monospace, monospace; font-variant-numeric: tabular-nums;
+}
+.instrumento-visor.activo { background: #fde68a; color: #713f12; }
+.instrumento-visor.peligro { background: #fecaca; color: #991b1b; }
+.instrumento-detalle { margin: 8px 0; line-height: 1.4; min-height: 2.8em; }
+.instrumento ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 3px; font-size: 12px; }
+.instrumento-punta { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.instrumento-punta.roja { background: #dc2626; }
+.instrumento-punta.negra { background: #111827; }
+
+/* Caños */
+.react-flow__handle.asa-conducto {
+  top: 50%; left: 50%; width: 1px; height: 1px; min-width: 0; min-height: 0; border: 0; opacity: 0; pointer-events: none; transform: none;
+}
+.conducto-borde { stroke: #94a3b8; stroke-linecap: round; }
+.conducto-borde.con-aviso { stroke: #dc2626; }
+.conducto-borde.elegido { stroke: var(--acento); }
+.react-flow__edge-path.conducto-tubo { stroke: #eceff3; stroke-linecap: round; }
+.conducto-rotulo {
+  position: absolute; padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, .92); border: 1px solid #cbd5e1;
+  font: 500 10px system-ui, sans-serif; color: #475569; pointer-events: none; white-space: nowrap;
+}
+.conducto-rotulo.con-aviso { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+.conducto-rotulo.elegido { border-color: var(--acento); }

@@ -1,0 +1,101 @@
+/* Acometida, tierra, canalización, luces y artefactos. */
+
+/* Pilar */
+.v-pilar {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; width: 132px; padding: 10px 8px;
+  border-radius: 6px; border: 1px solid #b9b2a4;
+  background: linear-gradient(#e7e1d5, #d5cdbd);
+}
+.v-medidor {
+  width: 100%; padding: 8px 6px; border-radius: 6px; background: #f8fafc; border: 1px solid #94a3b8;
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 6px;
+}
+.v-medidor-visor {
+  font: 600 12px/1 ui-monospace, monospace; letter-spacing: .5px; color: #14532d; background: #c9d8bf;
+  padding: 5px 4px; border-radius: 3px; text-align: right; font-variant-numeric: tabular-nums;
+}
+.v-medidor-unidad { font-size: 10px; color: #475569; }
+.v-medidor-led { grid-column: 1 / -1; justify-self: center; width: 6px; height: 6px; border-radius: 50%; background: #cbd5e1; }
+.v-medidor-led.on { animation: v-titilar 1s steps(1) infinite; }
+@keyframes v-titilar { 0%, 60% { background: #cbd5e1; } 61%, 100% { background: #dc2626; } }
+.v-primaria { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 6px; background: #64748b; }
+.v-primaria-titulo { font-size: 10px; color: #f1f5f9; }
+.v-fusible { width: 62px; height: 26px; padding: 0; border-radius: 4px; border: 1px solid #1e293b; background: #1e293b; cursor: pointer; }
+.v-fusible-cuerpo {
+  display: block; height: 100%; border-radius: 3px; font: 700 11px/24px system-ui, sans-serif; color: #1f2937;
+  background: linear-gradient(90deg, #b9bcc2 0 14%, #f8f5ee 14% 86%, #b9bcc2 86%); transition: transform .15s;
+}
+.v-fusible.sacado .v-fusible-cuerpo { transform: translateY(-9px) rotate(-7deg); box-shadow: 0 3px 5px rgba(0, 0, 0, .35); }
+.v-fusible.quemado .v-fusible-cuerpo { background: linear-gradient(90deg, #77716a 0 14%, #57473a 14% 86%, #77716a 86%); color: #fecaca; }
+.v-fusible:focus-visible, .v-inspeccion:focus-visible, .v-encender:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* Jabalina */
+.v-jabalina { display: flex; flex-direction: column; align-items: center; }
+.v-inspeccion {
+  width: 52px; height: 30px; padding: 0; border-radius: 5px; border: 2px solid #6b7280; cursor: pointer;
+  background: #9ca3af; display: grid; place-items: center;
+}
+.v-inspeccion-tapa { font-size: 17px; line-height: 1; color: #1f2937; }
+.v-inspeccion.abierta { background: #1f2937; }
+.v-inspeccion-toma { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f3c08d, #b06024); box-shadow: 0 0 0 3px #d4a72c; }
+.v-terreno {
+  width: 92px; height: 46px; border-radius: 0 0 6px 6px; display: flex; justify-content: center;
+  background: linear-gradient(#6b8f47 0 4px, #a57c52 4px, #7c5a38);
+}
+.v-varilla { width: 5px; height: 40px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, #a9581f, #e99a5c, #a04f1a); }
+.v-terreno.con-corriente .v-varilla { box-shadow: 0 0 9px 3px #fde047; }
+
+/* Caja de paso y de derivación */
+.v-derivacion {
+  width: 64px; min-height: 64px; padding: 8px; border-radius: 10px; border: 2px solid #9aa1a9; background: #dfe3e7;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
+}
+.v-derivacion.de-paso { background: repeating-linear-gradient(135deg, #dfe3e7 0 8px, #d3d8dd 8px 16px); }
+.v-derivacion-empalme { width: 11px; height: 16px; border-radius: 6px 6px 2px 2px; background: #e8a33a; border: 1px solid #a86a12; }
+.v-derivacion-bornera { width: 38px; height: 8px; border-radius: 2px; border: 1px solid #a8a498; background: radial-gradient(circle, #6b7280 2px, transparent 2.5px) 0 0 / 9px 6px #f7f6f2; }
+
+/* Tubo LED y luz de emergencia */
+.v-tubo-led { display: flex; flex-direction: column; align-items: center; padding: 0 10px; }
+.v-tubo { width: 118px; height: 13px; border-radius: 7px; background: #e5e7eb; border: 1px solid #94a3b8; }
+.v-tubo.encendido { background: #fff; border-color: #93c5fd; box-shadow: 0 0 16px 6px rgba(186, 224, 255, .95); }
+.v-driver { margin-top: 3px; padding: 2px 8px; border-radius: 2px; background: #475569; color: #e2e8f0; font: 600 8px system-ui, sans-serif; }
+.v-emergencia { width: 98px; margin: 0 10px; border-radius: 8px; border: 1px solid #94a3b8; background: #f8fafc; padding: 7px; }
+.v-emergencia-focos { display: flex; justify-content: space-around; }
+.v-emergencia-focos span { width: 27px; height: 27px; border-radius: 50%; background: #d6dbe1; border: 3px solid #64748b; }
+.v-emergencia.encendida .v-emergencia-focos span { background: #fff; box-shadow: 0 0 15px 6px rgba(255, 241, 170, .95); }
+.v-emergencia-pie { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; }
+.v-emergencia-led { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+.v-emergencia-led.lista { background: #16a34a; }
+.v-emergencia-led.cargando { background: #dc2626; }
+.v-emergencia-bateria { font: 600 10px ui-monospace, monospace; color: #334155; }
+
+/* Artefactos */
+.v-artefacto { display: flex; flex-direction: column; align-items: center; min-width: 104px; }
+.v-artefacto svg { width: 80px; height: 72px; }
+.v-artefacto svg * { stroke-linecap: round; stroke-linejoin: round; }
+.a-blanco { fill: #f8fafc; stroke: #64748b; stroke-width: 1.5; }
+.a-gris { fill: #cbd5e1; stroke: #64748b; stroke-width: 1.5; }
+.a-azul { fill: #4f7fb5; stroke: #274c77; stroke-width: 1.5; }
+.a-linea { fill: none; stroke: #64748b; stroke-width: 1.3; }
+.a-manija { fill: none; stroke: #475569; stroke-width: 3; }
+.a-aspa { fill: none; stroke: #e2e8f0; stroke-width: 4; }
+.a-luz { fill: #94a3b8; }
+.a-brisa { fill: none; stroke: #7dbbe8; stroke-width: 2; opacity: 0; }
+.andando .a-luz { fill: #16a34a; }
+.andando .a-brisa { opacity: 1; }
+.andando .a-gira { animation: v-girar .7s linear infinite; }
+.arrancando .a-gira { animation: v-girar 2.4s linear infinite; }
+@keyframes v-girar { to { transform: rotate(360deg); } }
+.v-encender {
+  font: 600 11px system-ui, sans-serif; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+  border: 1px solid #cbd5e1; background: #fff; color: #475569;
+}
+.v-encender.on { background: #dcfce7; border-color: #4ade80; color: #166534; }
+
+.dibujo-toma.dibujo-derivacion { width: min(100%, 380px); }
+.d-solo-paso { max-width: 320px; margin: 30px 0; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .v-medidor-led.on, .andando .a-gira, .arrancando .a-gira { animation: none; }
+  .v-medidor-led.on { background: #dc2626; }
+}

@@ -29,6 +29,7 @@ export interface ResultadoBase<RC = unknown> {
   tiempo: number;
   componentes: Record<string, RC & { medidas: Medida[]; avisos?: string[] }>;
   cables: Record<string, { medidas: Medida[]; activo: boolean; avisos?: string[] }>;
+  conductos?: Record<string, { medidas: Medida[]; avisos?: string[]; rotulo: string }>;
 }
 
 export interface VistaProps<RC = unknown> {
@@ -69,7 +70,20 @@ export interface InteriorProps<RC = unknown> {
   quitarPuente?(cableId: string): void;
   /** Selector de color y sección del cable con que se hacen los puentes (lo pone el editor). */
   selectorCablePuente?: ReactNode;
+  /** Con un instrumento en la mano: los clics apoyan sus puntas en vez de tocar los tornillos. */
+  medicion?: MedicionInterior;
 }
+
+export interface MedicionInterior {
+  objetivo: "borne" | "cable";
+  tocarBorne(borne: string): void;
+  tocarCable(cableId: string): void;
+  /** Punta apoyada en ese borne, si hay. */
+  marcaBorne(borne: string): MarcaPunta | null;
+  cableEnganchado(cableId: string): boolean;
+}
+
+export type MarcaPunta = "roja" | "negra";
 
 /** Texto de ayuda que se muestra en la paleta y en el panel. */
 export interface DescripcionComponente {
@@ -98,6 +112,8 @@ export interface DefinicionComponente<RC = unknown> {
   ajustarCambios?(c: Componente, cambios: Record<string, ValorParametro>): Record<string, ValorParametro>;
   /** No se ofrece en la paleta (queda para escenas viejas). */
   oculto?: boolean;
+  /** Título del grupo en la paleta. */
+  grupo?: string;
 }
 
 export function bornesDe(def: DefinicionComponente<never> | DefinicionComponente, c: Componente): DefinicionBorne[] {
@@ -119,11 +135,49 @@ export interface PuntoEnCable {
   alto: number;
 }
 
+export interface DefinicionConducto {
+  nombre: string;
+  descripcion: DescripcionComponente;
+  campos: CampoParametro[];
+  parametrosPorDefecto: Record<string, ValorParametro>;
+  /** Si a un componente de ese tipo puede llegar un conducto. */
+  admite(tipo: string): boolean;
+  /** Ancho del dibujo, en px. */
+  ancho(parametros: Record<string, ValorParametro>): number;
+}
+
+/** Dónde se apoya un instrumento: en un borne o enganchado a un cable. */
+export type PuntaMedicion = { componenteId: string; borne: string } | { cableId: string };
+
+export interface Lectura {
+  /** Lo que muestra el visor. */
+  texto: string;
+  /** Valor numérico, o null si no hay lectura. */
+  valor: number | null;
+  detalle?: string;
+  tono: "normal" | "activo" | "peligro";
+}
+
+export interface Instrumento {
+  id: string;
+  nombre: string;
+  ayuda: string;
+  objetivo: "borne" | "cable";
+  /** Cuántas puntas hay que apoyar. */
+  puntas: 1 | 2;
+  modos?: { id: string; nombre: string }[];
+}
+
 export interface Modulo<EstadoSim, RC> {
   id: string;
   componentes: DefinicionComponente<RC>[];
   /** Si el módulo tiene pinza pelacable: qué pone sobre el cable pelado. */
   puntoEnCable?: PuntoEnCable;
+  /** Si los cables pueden ir por conductos (caños) que unen componentes. */
+  conducto?: DefinicionConducto;
+  /** Instrumentos de medición de la barra. */
+  instrumentos?: Instrumento[];
+  medir?(escena: Escena, estado: EstadoSim, instrumento: string, modo: string | undefined, puntas: PuntaMedicion[]): Lectura;
   estadoInicial(escena: Escena): EstadoSim;
   paso(escena: Escena, estado: EstadoSim, dt: number): { estado: EstadoSim; resultado: ResultadoBase<RC> };
   accion(estado: EstadoSim, componenteId: string, accion: string): EstadoSim;

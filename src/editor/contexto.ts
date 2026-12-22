@@ -1,12 +1,28 @@
 import type { CableNuevo } from "./Paleta";
 import type { Reparto } from "./carriles";
 import { createContext, useContext } from "react";
-import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
-import type { DefinicionComponente, ResultadoBase } from "../modulos/tipos";
+import type { Cable, Componente, Conducto, Escena, ValorParametro } from "../escena/tipos";
+import type { DefinicionComponente, DefinicionConducto, Instrumento, MarcaPunta, PuntaMedicion, ResultadoBase } from "../modulos/tipos";
 import type { Edge, Node } from "@xyflow/react";
 
 export type NodoRF = Node<{ componente: Componente }, "componente">;
-export type CableRF = Edge<{ cable: Cable; reparto?: Reparto }, "cable">;
+/** Recorrido por conductos: los componentes por los que pasa y, por tramo, cuánto se corre del eje. */
+export interface RutaDibujo {
+  paradas: string[];
+  corrimientos: number[];
+}
+export type CableRF = Edge<{ cable: Cable; reparto?: Reparto; ruta?: RutaDibujo }, "cable">;
+export type ConductoRF = Edge<{ conducto: Conducto; ancho: number }, "conducto">;
+export type ArcoRF = CableRF | ConductoRF;
+
+/** Asa invisible en el centro del componente, donde llegan los conductos. No es un borne. */
+export const ASA_CONDUCTO = "conducto";
+
+/** Lo que se tiene en la mano: cambia lo que hacen los clics en el área de trabajo. */
+export type Herramienta =
+  | { tipo: "pinza" }
+  | { tipo: "conducto"; desde?: string }
+  | { tipo: "instrumento"; instrumento: Instrumento; modo?: string; puntas: PuntaMedicion[] };
 
 export interface ContextoEditor {
   escena: Escena;
@@ -25,6 +41,14 @@ export interface ContextoEditor {
   /** Color y sección con que se tienden los cables nuevos y los puentes. */
   cableNuevo: CableNuevo;
   cambiarCableNuevo(c: CableNuevo): void;
+  instrumentos: Instrumento[];
+  conducto?: DefinicionConducto;
+  herramienta: Herramienta | null;
+  /** Toma una herramienta (o la suelta, con null). */
+  tomar(h: Herramienta | null): void;
+  /** Apoya la próxima punta del instrumento que se tiene en la mano. */
+  apoyarPunta(p: PuntaMedicion): void;
+  marcaBorne(componenteId: string, borne: string): MarcaPunta | null;
 }
 
 export const Contexto = createContext<ContextoEditor | null>(null);

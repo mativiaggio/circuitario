@@ -3,6 +3,7 @@ import {
   SECCIONES_CABLE,
   type Cable,
   type Componente,
+  type Conducto,
   type Escena,
   type ExtremoCable,
 } from "./tipos";
@@ -21,18 +22,21 @@ function esNumero(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v);
 }
 
+/** null si son válidos; si no, el detalle para el mensaje. */
+function errorParametros(v: unknown): string | null {
+  if (!esObjeto(v)) return " o le faltan";
+  const malo = Object.entries(v).find(([, p]) => !["number", "string", "boolean"].includes(typeof p));
+  return malo ? ` ("${malo[0]}")` : null;
+}
+
 function validarComponente(v: unknown, i: number): Componente | string {
   if (!esObjeto(v)) return `El componente ${i + 1} no es válido.`;
   const { id, tipo, x, y, parametros } = v;
   if (typeof id !== "string" || id === "") return `El componente ${i + 1} no tiene id.`;
   if (typeof tipo !== "string") return `El componente ${id} no tiene tipo.`;
   if (!esNumero(x) || !esNumero(y)) return `El componente ${id} tiene una posición inválida.`;
-  if (!esObjeto(parametros)) return `El componente ${id} tiene parámetros inválidos.`;
-  for (const [k, p] of Object.entries(parametros)) {
-    if (!["number", "string", "boolean"].includes(typeof p)) {
-      return `El parámetro "${k}" del componente ${id} es inválido.`;
-    }
-  }
+  const error = errorParametros(parametros);
+  if (error) return `El componente ${id} tiene parámetros inválidos${error}.`;
   return { id, tipo, x, y, parametros: parametros as Componente["parametros"] };
 }
 
@@ -57,7 +61,23 @@ function validarCable(v: unknown, i: number, ids: Set<string>): Cable | string {
   if (!SECCIONES_CABLE.includes(v.seccionMm2 as never)) {
     return `El cable ${v.id} tiene una sección inválida.`;
   }
-  return { id: v.id, desde, hasta, color: v.color as Cable["color"], seccionMm2: v.seccionMm2 as Cable["seccionMm2"] };
+  const cable: Cable = { id: v.id, desde, hasta, color: v.color as Cable["color"], seccionMm2: v.seccionMm2 as Cable["seccionMm2"] };
+  if (v.ruta !== undefined) {
+    if (!Array.isArray(v.ruta) || !v.ruta.every((x) => typeof x === "string")) return `El cable ${v.id} tiene un recorrido inválido.`;
+    cable.ruta = v.ruta;
+  }
+  return cable;
+}
+
+function validarConducto(v: unknown, i: number, ids: Set<string>): Conducto | string {
+  if (!esObjeto(v) || typeof v.id !== "string" || v.id === "") return `El caño ${i + 1} no es válido.`;
+  const { id, desde, hasta, parametros } = v;
+  if (typeof desde !== "string" || typeof hasta !== "string" || desde === hasta || !ids.has(desde) || !ids.has(hasta)) {
+    return `El caño ${id} no une dos componentes de la escena.`;
+  }
+  const error = errorParametros(parametros);
+  if (error) return `El caño ${id} tiene parámetros inválidos.`;
+  return { id, desde, hasta, parametros: parametros as Conducto["parametros"] };
 }
 
 export function validarEscena(datos: unknown): ResultadoCarga {
@@ -91,6 +111,18 @@ export function validarEscena(datos: unknown): ResultadoCarga {
     if (typeof r === "string") return { ok: false, error: r };
     cables.push(r);
   }
+  const conductos: Conducto[] = [];
+  if (datos.conductos !== undefined) {
+    if (!Array.isArray(datos.conductos)) return { ok: false, error: "La lista de caños de la escena es inválida." };
+    const vistos = new Set<string>();
+    for (const [i, c] of datos.conductos.entries()) {
+      const r = validarConducto(c, i, ids);
+      if (typeof r === "string") return { ok: false, error: r };
+      if (vistos.has(r.id)) return { ok: false, error: `Hay dos caños con el id ${r.id}.` };
+      vistos.add(r.id);
+      conductos.push(r);
+    }
+  }
   return {
     ok: true,
     escena: {
@@ -102,6 +134,7 @@ export function validarEscena(datos: unknown): ResultadoCarga {
       },
       componentes,
       cables,
+      ...(datos.conductos !== undefined ? { conductos } : {}),
     },
   };
 }

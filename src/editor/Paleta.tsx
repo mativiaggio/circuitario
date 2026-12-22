@@ -21,6 +21,13 @@ function items(componentes: DefinicionComponente[]) {
     );
 }
 
+/** Los ítems por grupo, en el orden en que aparece cada grupo en el catálogo. */
+function grupos(componentes: DefinicionComponente[]) {
+  const mapa = new Map<string, ReturnType<typeof items>>();
+  for (const i of items(componentes)) mapa.set(i.d.grupo ?? "", [...(mapa.get(i.d.grupo ?? "") ?? []), i]);
+  return [...mapa];
+}
+
 export function Paleta({
   componentes,
   agregar,
@@ -36,8 +43,11 @@ export function Paleta({
   return (
     <aside className="paleta" aria-label={T.paleta.titulo}>
       <h2>{T.paleta.titulo}</h2>
-      <ul>
-        {items(componentes).map(({ clave, nombre, d }) => (
+      {grupos(componentes).map(([grupo, lista]) => (
+      <section key={grupo} className="paleta-grupo" aria-label={grupo || T.paleta.titulo}>
+        {grupo && <h3>{grupo}</h3>}
+        <ul>
+        {lista.map(({ clave, nombre, d }) => (
           <li key={clave}>
             <button
               type="button"
@@ -56,7 +66,9 @@ export function Paleta({
             </button>
           </li>
         ))}
-      </ul>
+        </ul>
+      </section>
+      ))}
       <p className="ayuda">{T.paleta.ayuda}</p>
       <section className="paleta-cable" aria-label={T.paleta.cableNuevo}>
         <h2>{T.paleta.cableNuevo}</h2>

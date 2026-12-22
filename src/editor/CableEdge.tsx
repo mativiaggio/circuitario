@@ -1,8 +1,8 @@
 import { memo } from "react";
-import { BaseEdge, getSmoothStepPath, Position, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, getSmoothStepPath, Position, useNodesStore, type EdgeProps } from "@xyflow/react";
 import { BORNE_ENTRADA } from "../escena/tipos";
 import { caminoRedondeado, puntosCable, SEPARACION_CABLES, type Reparto } from "./carriles";
-import { COLOR_CABLE_HEX, GROSOR_CABLE, useEditor, type CableRF } from "./contexto";
+import { COLOR_CABLE_HEX, GROSOR_CABLE, useEditor, type CableRF, type RutaDibujo } from "./contexto";
 
 const SIN_REPARTO: Reparto = { abanicoDesde: 0, abanicoHasta: 0, carril: 0 };
 
@@ -69,11 +69,45 @@ function caminoConCarril(
   return `M ${sx} ${sy} L ${ax} ${ay} ${medio.replace(/^M/, "L")} L ${tx} ${ty}`;
 }
 
+/** Centros de los componentes por los que pasa la ruta, como "x,y;x,y" (así no redibuja de más). */
+function useCentros(ids: string[] | undefined): string {
+  return useNodesStore((s) =>
+    (ids ?? [])
+      .map((id) => {
+        const n = s.nodeLookup.get(id);
+        const p = n?.internals.positionAbsolute;
+        return p ? `${p.x + (n.measured.width ?? 0) / 2},${p.y + (n.measured.height ?? 0) / 2}` : "";
+      })
+      .join(";"),
+  );
+}
+
+/** Por adentro de los caños: del borne al centro del componente y de ahí por el eje de cada tramo, corrido. */
+function caminoPorConductos(origen: [number, number], destino: [number, number], centros: [number, number][], ruta: RutaDibujo): string {
+  const puntos: [number, number][] = [origen];
+  for (let i = 0; i + 1 < centros.length; i++) {
+    const [ax, ay] = centros[i];
+    const [bx, by] = centros[i + 1];
+    const largo = Math.hypot(bx - ax, by - ay) || 1;
+    const c = ruta.corrimientos[i] ?? 0;
+    const nx = (-(by - ay) / largo) * c;
+    const ny = ((bx - ax) / largo) * c;
+    puntos.push([ax + nx, ay + ny], [bx + nx, by + ny]);
+  }
+  puntos.push(destino);
+  return `M ${puntos.map(([x, y]) => `${x} ${y}`).join(" L ")}`;
+}
+
 function CableEdgeBase(props: EdgeProps<CableRF>) {
   const { id, source, target, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected } = props;
   const ctx = useEditor();
-  const path =
-    source === target
+  const ruta = data?.ruta;
+  const textoCentros = useCentros(ruta?.paradas);
+  const centros = textoCentros.split(";").map((t) => t.split(",").map(Number) as [number, number]);
+  const porConductos = !!ruta && !textoCentros.split(";").includes("");
+  const path = porConductos
+    ? caminoPorConductos([sourceX, sourceY], [targetX, targetY], centros, ruta)
+    : source === target
       ? caminoPuente(sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition)
       : caminoConCarril(sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition, data?.reparto ?? SIN_REPARTO);
   const cable = data?.cable;
@@ -88,7 +122,7 @@ function CableEdgeBase(props: EdgeProps<CableRF>) {
       {selected && (
         <path d={path} fill="none" stroke="#3b82f6" strokeOpacity={0.35} strokeWidth={grosor + 8} strokeLinecap="round" />
       )}
-      <BaseEdge id={id} path={path} interactionWidth={16} style={{ stroke: color, strokeWidth: grosor, ...trazo }} />
+      <BaseEdge id={id} path={path} interactionWidth={porConductos ? 5 : 16} style={{ stroke: color, strokeWidth: grosor, strokeLinejoin: "round", ...trazo }} />
       {cable?.color === "verdeAmarillo" && (
         <path d={path} fill="none" stroke="#facc15" strokeWidth={grosor} strokeDasharray="6 6" pointerEvents="none" />
       )}

@@ -4,6 +4,8 @@ import type { CampoParametro, DefinicionBorne, DescripcionComponente } from "../
 import { T } from "../../textos";
 import type { Componente, ValorParametro } from "../../escena/tipos";
 import { bornesCaja, cambiosCaja, lugaresDe, moduloEn, MODULOS_CAJA, parametrosModulo, TOMAS_CAJA } from "./motor/cajas";
+import { CARGAS, TIPOS_CARGA, type TipoCarga } from "./motor/cargas";
+import { MAX_CONEXIONES } from "./motor/derivacion";
 import { bornesContenedor, modulosTablero } from "./motor/contenedores";
 
 export type TipoElectrico =
@@ -25,7 +27,13 @@ export type TipoElectrico =
   | "dimmer"
   | "llaveDoble"
   | "llaveCruce"
-  | "tomaUsb";
+  | "tomaUsb"
+  | "jabalina"
+  | "cajaDerivacion"
+  | "pilar"
+  | "tuboLed"
+  | "luzEmergencia"
+  | TipoCarga;
 
 export interface DefinicionCatalogo {
   tipo: TipoElectrico;
@@ -44,6 +52,8 @@ export interface DefinicionCatalogo {
   presets?: { nombre: string; parametros: Record<string, ValorParametro> }[];
   /** No se ofrece en la paleta (queda para escenas viejas). */
   oculto?: boolean;
+  /** Título del grupo en la paleta. */
+  grupo?: string;
 }
 
 export const CATALOGO: DefinicionCatalogo[] = [
@@ -140,10 +150,11 @@ export const CATALOGO: DefinicionCatalogo[] = [
       { id: "N", etiqueta: "N", lado: "arriba" },
       { id: "PE", etiqueta: "PE", lado: "arriba" },
     ],
-    parametrosPorDefecto: { enchufado: true, potencia: 1000, fugaMa: 0 },
+    parametrosPorDefecto: { enchufado: true, potencia: 1000, fugaMa: 0, falla: false },
     editorParametros: [
       { id: "potencia", etiqueta: "Potencia del artefacto (W)", tipo: "numero", min: 0, max: 5000, paso: 100 },
       { id: "fugaMa", etiqueta: "Fuga a tierra (mA)", tipo: "numero", min: 0, max: 100, paso: 1 },
+      { id: "falla", etiqueta: T.electricidad.falla, tipo: "booleano" },
     ],
   },
   {
@@ -223,6 +234,7 @@ CATALOGO.push({
         campos.push(
           { id: `m${n}_potencia`, etiqueta: `${lugar}: ${T.electricidad.caja.potencia}`, tipo: "numero", min: 0, max: 5000, paso: 100, porDefecto: p.potencia },
           { id: `m${n}_fugaMa`, etiqueta: `${lugar}: ${T.electricidad.caja.fuga}`, tipo: "numero", min: 0, max: 100, paso: 1, porDefecto: p.fugaMa },
+          { id: `m${n}_falla`, etiqueta: `${lugar}: ${T.electricidad.falla}`, tipo: "booleano", porDefecto: false },
         );
       }
     }
@@ -333,6 +345,107 @@ CATALOGO.push(
   },
 );
 
+CATALOGO.push({
+  tipo: "jabalina",
+  nombre: E.jabalina.nombre,
+  descripcion: E.descripciones.jabalina,
+  bornes: [{ id: "PE", etiqueta: "PE", lado: "arriba" }],
+  parametrosPorDefecto: { resistencia: 10, abierta: false },
+  editorParametros: [
+    { id: "resistencia", etiqueta: E.jabalina.resistencia, tipo: "numero", min: 1, max: 200, paso: 1 },
+    { id: "abierta", etiqueta: E.jabalina.abierta, tipo: "booleano" },
+  ],
+});
+
+CATALOGO.push({
+  tipo: "pilar",
+  nombre: E.pilar.nombre,
+  descripcion: E.descripciones.pilar,
+  bornes: [
+    { id: "L", etiqueta: "L", lado: "abajo" },
+    { id: "N", etiqueta: "N", lado: "abajo" },
+    { id: "PE", etiqueta: "PE", lado: "abajo" },
+  ],
+  parametrosPorDefecto: { tension: 220, fusible: 40, cerrado: true },
+  editorParametros: [
+    { id: "tension", etiqueta: E.red.tension, tipo: "numero", min: 150, max: 260, paso: 1 },
+    { id: "fusible", etiqueta: E.pilar.fusible, tipo: "opciones", opciones: [25, 40, 63].map((a) => ({ valor: a, etiqueta: `${a} A` })) },
+  ],
+});
+
+for (const tipo of TIPOS_CARGA) {
+  const datos = CARGAS[tipo];
+  CATALOGO.push({
+    tipo,
+    nombre: E.cargas.nombres[tipo],
+    descripcion: E.descripciones[tipo],
+    bornes: [
+      { id: "L", etiqueta: "L", lado: "arriba" },
+      { id: "N", etiqueta: "N", lado: "arriba" },
+      { id: "PE", etiqueta: "PE", lado: "arriba" },
+    ],
+    parametrosPorDefecto: {
+      encendido: true,
+      potencia: datos.potencia,
+      ...(datos.arranque ? { arranque: datos.arranque.veces } : {}),
+      fugaMa: 0,
+      falla: false,
+    },
+    editorParametros: [
+      { id: "potencia", etiqueta: E.cargas.potencia, tipo: "numero", min: 10, max: datos.maxima, paso: 10 },
+      ...(datos.arranque
+        ? [{ id: "arranque", etiqueta: E.cargas.arranque, tipo: "numero" as const, min: 1, max: 12, paso: 1 }]
+        : []),
+      { id: "fugaMa", etiqueta: E.cargas.fuga, tipo: "numero", min: 0, max: 100, paso: 1 },
+      { id: "falla", etiqueta: E.falla, tipo: "booleano" },
+    ],
+  });
+}
+
+CATALOGO.push({
+  tipo: "cajaDerivacion",
+  nombre: E.derivacion.nombre,
+  descripcion: E.descripciones.cajaDerivacion,
+  bornes: [],
+  bornesDe: bornesContenedor,
+  parametrosPorDefecto: { conexiones: 3, union: "empalme" },
+  editorParametros: [
+    { id: "conexiones", etiqueta: E.derivacion.conexiones, tipo: "numero", min: 0, max: MAX_CONEXIONES, paso: 1 },
+    { id: "union", etiqueta: E.derivacion.union, tipo: "opciones", opciones: [
+      { valor: "empalme", etiqueta: E.derivacion.empalmes },
+      { valor: "bornera", etiqueta: E.derivacion.borneras },
+    ] },
+  ],
+  presets: [
+    { nombre: E.derivacion.presets.paso, parametros: { conexiones: 0 } },
+    { nombre: E.derivacion.presets.empalmes, parametros: { conexiones: 3, union: "empalme" } },
+    { nombre: E.derivacion.presets.borneras, parametros: { conexiones: 3, union: "bornera" } },
+  ],
+});
+
+const BORNES_LUZ: DefinicionBorne[] = [
+  { id: "L", etiqueta: "L", lado: "izquierda" },
+  { id: "N", etiqueta: "N", lado: "derecha" },
+];
+CATALOGO.push(
+  {
+    tipo: "tuboLed",
+    nombre: E.tuboLed.nombre,
+    descripcion: E.descripciones.tuboLed,
+    bornes: BORNES_LUZ,
+    parametrosPorDefecto: { potencia: 18 },
+    editorParametros: [{ id: "potencia", etiqueta: E.cargas.potencia, tipo: "numero", min: 9, max: 60, paso: 1 }],
+  },
+  {
+    tipo: "luzEmergencia",
+    nombre: E.emergencia.nombre,
+    descripcion: E.descripciones.luzEmergencia,
+    bornes: BORNES_LUZ,
+    parametrosPorDefecto: { autonomia: 90 },
+    editorParametros: [{ id: "autonomia", etiqueta: E.emergencia.autonomia, tipo: "numero", min: 1, max: 180, paso: 1 }],
+  },
+);
+
 // Lo crea la pinza pelacable sobre un cable: no está en la paleta.
 CATALOGO.push({
   tipo: "puntoPelado",
@@ -344,9 +457,26 @@ CATALOGO.push({
   oculto: true,
 });
 
-// Lo que ahora va dentro de una caja o de un tablero: sigue andando en escenas viejas.
-for (const viejo of ["llave1", "llaveCombinacion", "toma", "termomagnetico", "diferencial", "protectorTension"]) {
+// Lo que ahora va dentro de una caja o de un tablero, y la Red (ahora es el pilar): sigue andando en escenas viejas.
+for (const viejo of ["red", "llave1", "llaveCombinacion", "toma", "termomagnetico", "diferencial", "protectorTension"]) {
   CATALOGO.find((d) => d.tipo === viejo)!.oculto = true;
+}
+
+// Orden y grupos de la paleta.
+const GRUPOS: [string, TipoElectrico[]][] = [
+  [E.grupos.acometida, ["pilar", "jabalina"]],
+  [E.grupos.tablero, ["tablero"]],
+  [E.grupos.canalizacion, ["caja", "cajaDerivacion", "bornera", "empalme"]],
+  [E.grupos.luces, ["lampara", "tuboLed", "luzEmergencia", "timbre"]],
+  [E.grupos.artefactos, TIPOS_CARGA],
+];
+const ORDEN = GRUPOS.flatMap(([, tipos]) => tipos);
+for (const [grupo, tipos] of GRUPOS) for (const d of CATALOGO) if (tipos.includes(d.tipo)) d.grupo = grupo;
+
+/** Los de la paleta primero, en su orden; los ocultos al final. */
+export function catalogoOrdenado(): DefinicionCatalogo[] {
+  const lugar = (d: DefinicionCatalogo) => (ORDEN.includes(d.tipo) ? ORDEN.indexOf(d.tipo) : ORDEN.length);
+  return [...CATALOGO].sort((a, b) => lugar(a) - lugar(b));
 }
 
 export function definicion(tipo: string): DefinicionCatalogo | undefined {

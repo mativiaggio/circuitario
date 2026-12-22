@@ -1,11 +1,13 @@
 // Ciclo de un paso de simulación (ERS 6.5).
 import { BORNE_ENTRADA, type Componente, type Escena } from "../../../escena/tipos";
-import { accionDeModulo, expandirContenedores, juntarContenedores } from "./contenedores";
+import { prepararEscena, resultadoConductos } from "./canalizacion";
+import { accionDeModulo, juntarContenedores } from "./contenedores";
 import { gravedadDescarga } from "./descarga";
 import { actualizarContacto, claveContacto, estaQuemado, firmaContacto, heredarContactos } from "./contactos";
 import { T } from "../../../textos";
 import type { Medida } from "../../tipos";
-import { bool, construirCircuito, num, proteccionCerrada, type CircuitoConstruido } from "./circuito";
+import { bool, construirCircuito, num, proteccionCerrada, resistenciaJabalina, type CircuitoConstruido } from "./circuito";
+import { arrancando, CARGAS, encendida, esCarga } from "./cargas";
 import { CONFIG_MOTOR as K } from "./config";
 import {
   corrienteDiferencial,
@@ -29,12 +31,12 @@ const M = T.electricidad.medidas;
 export function estadoInicial(escena: Escena): EstadoElectrico {
   const protecciones: Record<string, EstadoProteccion> = {};
   for (const c of escena.componentes) {
-    if (c.tipo === "termomagnetico" || c.tipo === "diferencial") protecciones[c.id] = estadoProteccionInicial();
+    if (c.tipo === "termomagnetico" || c.tipo === "diferencial" || c.tipo === "pilar") protecciones[c.id] = estadoProteccionInicial();
   }
   return { tiempo: 0, protecciones, contactos: {}, tocando: {}, protectores: {} };
 }
 
-interface Resuelto {
+export interface Resuelto {
   construido: CircuitoConstruido;
   solucion: Solucion;
   /** Corriente de cada resistencia, de a hacia b. */
@@ -71,7 +73,7 @@ function cargasDeDimmers(escena: Escena, estado: EstadoElectrico): Map<string, n
   return cargas;
 }
 
-function resolver(escena: Escena, estado: EstadoElectrico): Resuelto {
+export function resolver(escena: Escena, estado: EstadoElectrico): Resuelto {
   const construido = construirCircuito(escena, estado, cargasDeDimmers(escena, estado));
   const solucion = resolverCircuito(construido.circuito);
   const V = solucion.tensiones;
@@ -117,9 +119,11 @@ export function paso(
   dt: number,
 ): { estado: EstadoElectrico; resultado: ResultadoElectrico } {
   // Las cajas se simulan como sus módulos; después se junta todo en la caja.
-  const expansion = expandirContenedores(escena);
+  const expansion = prepararEscena(escena);
   const r = pasoPlano(expansion.escena, estadoPrevio, dt);
-  return { estado: r.estado, resultado: juntarContenedores(r.resultado, expansion) };
+  const resultado = juntarContenedores(r.resultado, expansion);
+  if (escena.conductos?.length) resultado.conductos = resultadoConductos(escena);
+  return { estado: r.estado, resultado };
 }
 
 function pasoPlano(
@@ -135,6 +139,9 @@ function pasoPlano(
     protectores: { ...estadoPrevio.protectores },
     pulsados: { ...estadoPrevio.pulsados },
     cargas: { ...estadoPrevio.cargas },
+    energias: { ...estadoPrevio.energias },
+    arranques: { ...estadoPrevio.arranques },
+    baterias: { ...estadoPrevio.baterias },
     tipos: {},
   };
   // Un componente que ya no está, o que ahora es de otro tipo (otro aparato en el mismo lugar del
@@ -142,7 +149,10 @@ function pasoPlano(
   const tipoActual = new Map(
     escena.componentes.map((c) => [c.id, c.parametros.variante ? `${c.tipo}:${String(c.parametros.variante)}` : c.tipo]),
   );
-  for (const mapa of [estado.protecciones, estado.protectores!, estado.tocando, estado.pulsados!, estado.cargas!]) {
+  for (const mapa of [
+    estado.protecciones, estado.protectores!, estado.tocando, estado.pulsados!, estado.cargas!,
+    estado.energias!, estado.arranques!, estado.baterias!,
+  ]) {
     for (const id of Object.keys(mapa)) {
       const antes = estadoPrevio.tipos?.[id];
       if (!tipoActual.has(id) || (antes !== undefined && antes !== tipoActual.get(id))) delete mapa[id];
@@ -177,6 +187,20 @@ function pasoPlano(
         if (nuevo.disparado && !previo.disparado) hayDisparos = true;
         protecciones[c.id] = nuevo;
       }
+      // Fusible del pilar: es el más lento. Si abre una protección de adentro, no llega a quemarse.
+      for (const c of escena.componentes) {
+        if (c.tipo !== "pilar" || hayDisparos) continue;
+        const previo = protecciones[c.id] ?? estadoProteccionInicial();
+        const cerrado = proteccionCerrada(c, estado);
+        const nuevo = evaluarTermomagnetico(
+          { ...c, parametros: { in: num(c, "fusible", K.fusiblePilar), curva: "C" } },
+          previo,
+          polos(resuelto, c.id),
+          cerrado ? dtTermico : 0,
+        );
+        if (nuevo.disparado && !previo.disparado) hayDisparos = true;
+        protecciones[c.id] = nuevo;
+      }
       // Protectores de tensión: miden la entrada y abren o cierran su relé.
       const protectores = { ...estado.protectores };
       for (const c of escena.componentes) {
@@ -194,7 +218,55 @@ function pasoPlano(
     return { estado, resultado: resultadoVacio(escena, estado, T.errores.motor) };
   }
 
-  return { estado, resultado: armarResultado(escena, estado, resuelto) };
+  const resultado = armarResultado(escena, estado, resuelto);
+  return { estado: avanzarAparatos(escena, estado, resuelto, dt), resultado };
+}
+
+/** Medidores, arranque de motores y baterías: lo que cambia para el paso siguiente. */
+function avanzarAparatos(escena: Escena, estado: EstadoElectrico, r: Resuelto, dt: number): EstadoElectrico {
+  const energias = { ...estado.energias };
+  const arranques = { ...estado.arranques };
+  const baterias = { ...estado.baterias };
+  for (const c of escena.componentes) {
+    const v = () => Math.abs(tensionEntre(r, c.id, "L", "N"));
+    if (c.tipo === "pilar") {
+      energias[c.id] = (energias[c.id] ?? 0) + (v() * Math.abs(polos(r, c.id).L) * dt) / 3.6e6;
+    } else if (esCarga(c.tipo) && CARGAS[c.tipo].arranque) {
+      // Sin tensión se detiene; con poca, no llega a arrancar y sigue pidiendo la corriente de arranque.
+      if (!encendida(c) || v() < K.tensionMotorDetenido) arranques[c.id] = 0;
+      else if (v() >= K.tensionMinimaAparato) arranques[c.id] = (arranques[c.id] ?? 0) + dt;
+    } else if (c.tipo === "luzEmergencia") {
+      const actual = baterias[c.id] ?? 100;
+      const paso = (100 * dt) / (Math.max(1, num(c, "autonomia", K.autonomiaEmergencia)) * 60);
+      baterias[c.id] = Math.min(100, Math.max(0, actual + (emergenciaConLuz(c, estado, v()) ? -paso : paso)));
+    }
+  }
+  return { ...estado, energias, arranques, baterias };
+}
+
+/** Si desde ese borne se llega a una puesta a tierra siguiendo solo cables. */
+function llegaATierra(r: Resuelto, id: string, borne: string): boolean {
+  const inicio = r.construido.nodoDe(id, borne);
+  if (inicio === undefined) return false;
+  const vecinos = new Map<number, number[]>();
+  r.construido.circuito.resistencias.forEach(({ a, b }, i) => {
+    const e = r.construido.etiquetas[i];
+    const conduce = e.tipo === "cable" || (e.tipo === "componente" && (e.parte === "tierra" || e.parte === "PE"));
+    if (!conduce) return;
+    vecinos.set(a, [...(vecinos.get(a) ?? []), b]);
+    vecinos.set(b, [...(vecinos.get(b) ?? []), a]);
+  });
+  const vistos = new Set([inicio]);
+  for (const n of vistos) {
+    if (n === r.construido.tierra) return true;
+    for (const v of vecinos.get(n) ?? []) vistos.add(v);
+  }
+  return false;
+}
+
+/** La luz de emergencia funciona a batería: sin tensión de red o con el botón de prueba apretado. */
+function emergenciaConLuz(c: Componente, estado: EstadoElectrico, tension: number): boolean {
+  return tension < K.tensionMinimaAparato || !!estado.pulsados?.[c.id];
 }
 
 function corrientesDeCables(r: Resuelto): Map<string, number> {
@@ -267,6 +339,14 @@ export function fmtCorriente(i: number): string {
   return `${a.toFixed(2).replace(".", ",")} A`;
 }
 
+export function fmtNumero(n: number): string {
+  return String(Math.round(n * 100) / 100).replace(".", ",");
+}
+
+export function fmtEnergia(kwh: number): string {
+  return `${kwh.toFixed(3).replace(".", ",")} kWh`;
+}
+
 export function fmtPotencia(p: number): string {
   return `${Math.abs(p) < 0.05 ? "0" : p.toFixed(1).replace(".", ",")} W`;
 }
@@ -309,10 +389,106 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
     return (na === undefined ? 0 : V[na]) - (nb === undefined ? 0 : V[nb]);
   };
   const parte = (id: string, p: string) => r.porParte.get(`${id}:${p}`) ?? 0;
+  /** Tensión de un borne contra el piso (la tierra lejana). */
+  const aTierra = (id: string, b: string) => {
+    const n = r.construido.nodoDe(id, b);
+    return n === undefined ? 0 : V[n] - V[r.construido.tierra];
+  };
+  /** Avisos y medidas de un aparato con carcasa: tensión de contacto, polaridad y persona. */
+  const agregarCarcasa = (c: Componente, res: ResultadoComponente) => {
+    const avisos = (res.avisos ??= []);
+    res.tensionContacto = Math.abs(aTierra(c.id, "PE"));
+    res.medidas.push(medida(M.tensionContacto, fmtTension(res.tensionContacto)));
+    if (res.tensionContacto > K.tensionCarcasaPeligrosa) avisos.push(T.electricidad.avisos.carcasaConTension);
+    if (Math.abs(aTierra(c.id, "N")) > K.tensionCarcasaPeligrosa && Math.abs(aTierra(c.id, "L")) < K.tensionCarcasaPeligrosa) {
+      avisos.push(T.electricidad.avisos.polaridadInvertida);
+    }
+    res.tocando = !!estado.tocando[c.id];
+    if (res.tocando) {
+      const persona = parte(c.id, "persona");
+      res.corrientePersona = Math.abs(persona);
+      const gravedad = gravedadDescarga(persona);
+      if (gravedad === "noPuedeSoltarse" || gravedad === "fibrilacion") avisos.push(T.electricidad.avisos.descarga);
+      res.medidas.push(medida(M.persona, `${fmtCorriente(persona)} · ${T.electricidad.gravedades[gravedad]}`));
+    }
+    if (avisos.length === 0) delete res.avisos;
+  };
 
   for (const c of escena.componentes) {
     const res = resultado.componentes[c.id];
+    if (esCarga(c.tipo)) {
+      const G = T.electricidad.cargas;
+      const conMotor = !!CARGAS[c.tipo].arranque;
+      const prendida = encendida(c);
+      res.tension = tension(c.id, "L", "N");
+      res.corriente = Math.abs(parte(c.id, "carga"));
+      res.potencia = Math.abs(res.tension * res.corriente);
+      const v = Math.abs(res.tension);
+      res.funcionando = prendida && v >= K.tensionMinimaAparato;
+      res.arrancando = prendida && v >= K.tensionMotorDetenido && arrancando(c, estado.arranques?.[c.id]);
+      if (conMotor && res.arrancando && !res.funcionando) res.avisos = [G.noArranca];
+      const estadoTexto = !prendida ? G.apagado : res.arrancando ? G.arrancando : res.funcionando ? G.funcionando : G.sinTension;
+      res.medidas = [
+        medida(M.estado, estadoTexto),
+        medida(`${M.tension} L–N`, fmtTension(v)),
+        medida(M.corriente, fmtCorriente(res.corriente)),
+        medida(M.potencia, fmtPotencia(res.potencia)),
+        medida(M.fuga, fmtCorriente(parte(c.id, "fuga") + parte(c.id, "falla"))),
+      ];
+      agregarCarcasa(c, res);
+      continue;
+    }
     switch (c.tipo) {
+      case "pilar": {
+        const P = T.electricidad.pilar;
+        const quemado = !!estado.protecciones[c.id]?.disparado;
+        const puesto = bool(c, "cerrado", true);
+        const conTierra = llegaATierra(r, c.id, "PE");
+        res.tension = tension(c.id, "L", "N");
+        res.corriente = Math.abs(parte(c.id, "L"));
+        res.potencia = Math.abs(res.tension * res.corriente);
+        res.energia = estado.energias?.[c.id] ?? 0;
+        res.medidas = [
+          medida(P.fusible, quemado ? `${P.quemado} (${T.electricidad.causas[estado.protecciones[c.id].causa ?? ""] ?? ""})` : puesto ? P.puesto : P.sacado),
+          medida(`${M.tension} L–N`, fmtTension(res.tension)),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+          medida(M.potencia, fmtPotencia(res.potencia)),
+          medida(P.energia, fmtEnergia(res.energia)),
+          medida(P.tierra, conTierra ? P.conTierra : P.sinTierra),
+        ];
+        break;
+      }
+      case "tuboLed": {
+        res.tension = tension(c.id, "L", "N");
+        res.corriente = Math.abs(parte(c.id, "carga"));
+        res.potencia = Math.abs(res.tension * res.corriente);
+        // El driver regula: mientras le alcance la tensión, la luz es siempre la misma.
+        res.encendida = Math.abs(res.tension) >= K.tensionMinimaDriver;
+        res.brillo = res.encendida ? 1 : 0;
+        res.medidas = [
+          medida(M.estado, res.encendida ? T.electricidad.encendida : T.electricidad.apagada),
+          medida(M.tension, fmtTension(res.tension)),
+          medida(M.corriente, fmtCorriente(res.corriente)),
+          medida(M.potencia, fmtPotencia(res.potencia)),
+        ];
+        break;
+      }
+      case "luzEmergencia": {
+        const G = T.electricidad.emergencia;
+        res.tension = tension(c.id, "L", "N");
+        res.corriente = Math.abs(parte(c.id, "carga"));
+        res.carga = estado.baterias?.[c.id] ?? 100;
+        const aBateria = emergenciaConLuz(c, estado, Math.abs(res.tension));
+        res.encendida = aBateria && res.carga > 0;
+        res.apretado = !!estado.pulsados?.[c.id];
+        res.cargando = !aBateria && res.carga < 100;
+        res.medidas = [
+          medida(M.estado, res.encendida ? G.conBateria : aBateria ? G.descargada : res.cargando ? G.cargando : G.enEspera),
+          medida(G.bateria, `${Math.round(res.carga)} %`),
+          medida(M.tension, fmtTension(res.tension)),
+        ];
+        break;
+      }
       case "red": {
         const k = r.construido.fuentes.indexOf(c.id);
         res.tension = tension(c.id, "L", "N");
@@ -322,6 +498,16 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
           medida(`${M.tension} N–PE`, fmtTension(tension(c.id, "N", "PE"))),
           medida(M.corriente, fmtCorriente(res.corriente)),
           medida(M.potencia, fmtPotencia(res.tension * res.corriente)),
+        ];
+        break;
+      }
+      case "jabalina": {
+        res.tension = aTierra(c.id, "PE");
+        res.corriente = Math.abs(parte(c.id, "tierra"));
+        res.medidas = [
+          medida(M.resistenciaTierra, `${fmtNumero(resistenciaJabalina(c))} Ω`),
+          medida(M.fuga, fmtCorriente(res.corriente)),
+          medida(M.tensionTierra, fmtTension(Math.abs(res.tension))),
         ];
         break;
       }
@@ -409,7 +595,7 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
       case "toma": {
         res.tension = tension(c.id, "L", "N");
         const carga = parte(c.id, "carga");
-        const fuga = parte(c.id, "fuga");
+        const fuga = parte(c.id, "fuga") + parte(c.id, "falla");
         res.corriente = Math.abs(carga + fuga);
         res.potencia = Math.abs(res.tension * carga);
         res.medidas = [
@@ -420,10 +606,6 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
           medida(M.potencia, fmtPotencia(res.potencia)),
           medida(M.fuga, fmtCorriente(fuga)),
         ];
-        const nodo = (b: string) => {
-          const x = r.construido.nodoDe(c.id, b);
-          return x === undefined ? 0 : V[x];
-        };
         const avisos: string[] = [];
         const maxA = num(c, "maxA", 0);
         if (maxA > 0 && res.corriente > maxA) avisos.push(T.electricidad.avisos.tomaSobrecargada(maxA));
@@ -432,23 +614,8 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
           (x) => x.seccionMm2 < seccionMinima && [x.desde, x.hasta].some((e) => e.componenteId === c.id && (e.borne === "L" || e.borne === "N")),
         );
         if (llegaFino) avisos.push(T.electricidad.avisos.cableFinoToma);
-        if (Math.abs(nodo("PE")) > K.tensionCarcasaPeligrosa) avisos.push(T.electricidad.avisos.carcasaConTension);
-        if (Math.abs(nodo("N")) > K.tensionCarcasaPeligrosa && Math.abs(nodo("L")) < K.tensionCarcasaPeligrosa) {
-          avisos.push(T.electricidad.avisos.polaridadInvertida);
-        }
         if (avisos.length > 0) res.avisos = avisos;
-        res.tocando = !!estado.tocando[c.id];
-        if (res.tocando) {
-          const persona = parte(c.id, "persona");
-          res.corrientePersona = Math.abs(persona);
-          const gravedad = gravedadDescarga(persona);
-          if (gravedad === "noPuedeSoltarse" || gravedad === "fibrilacion") {
-            (res.avisos ??= []).push(T.electricidad.avisos.descarga);
-          }
-          res.medidas.push(
-            medida(M.persona, `${fmtCorriente(persona)} · ${T.electricidad.gravedades[gravedadDescarga(persona)]}`),
-          );
-        }
+        agregarCarcasa(c, res);
         break;
       }
       case "llaveDoble": {
@@ -519,7 +686,7 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
         const aislado = bool(c, "aislado", false);
         res.medidas = [
           medida(M.estado, aislado ? T.electricidad.pelado.encintado : T.electricidad.pelado.alAire),
-          medida(`${M.tension} a tierra de referencia`, fmtTension(res.tension)),
+          medida(M.tensionTierra, fmtTension(res.tension)),
         ];
         const avisos: string[] = [];
         if (!aislado && Math.abs(res.tension) > K.tensionCarcasaPeligrosa) avisos.push(T.electricidad.avisos.sinAislar);
@@ -538,7 +705,7 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
       case "empalme": {
         const n = r.construido.nodoDe(c.id, "1");
         res.tension = n === undefined ? 0 : V[n];
-        res.medidas = [medida(`${M.tension} a tierra de referencia`, fmtTension(res.tension))];
+        res.medidas = [medida(M.tensionTierra, fmtTension(res.tension))];
         break;
       }
     }
@@ -553,11 +720,13 @@ function armarResultado(escena: Escena, estado: EstadoElectrico, r: Resuelto): R
       corriente,
       largo,
       resistencia,
+      caida: corriente * resistencia,
       activo: corriente > K.umbralCorrienteVisible,
       medidas: [
         medida(M.corriente, fmtCorriente(corriente)),
         medida(M.largo, `${largo.toFixed(2).replace(".", ",")} m`),
         medida(M.resistencia, `${(resistencia * 1000).toFixed(2).replace(".", ",")} mΩ`),
+        medida(M.caida, `${fmtNumero(corriente * resistencia)} V`),
       ],
     };
   });

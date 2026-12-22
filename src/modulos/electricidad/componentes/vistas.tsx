@@ -7,6 +7,7 @@ import type { ResultadoComponente } from "../motor/tipos";
 import { VistaTablero } from "./VistaTablero";
 import { VistaCaja } from "./VistaCaja";
 import { ModuloSuelto, Timbre } from "./Timbre";
+import { Artefacto, CajaDerivacion, Jabalina, LuzEmergencia, Pilar, TuboLed } from "./VistasInstalacion";
 import "./vistas.css";
 
 type Props = VistaProps<ResultadoComponente>;
@@ -325,4 +326,15 @@ export const VISTAS: Record<TipoElectrico, ComponentType<Props>> = {
   llaveDoble: ModuloSuelto,
   llaveCruce: ModuloSuelto,
   tomaUsb: ModuloSuelto,
+  pilar: Pilar,
+  jabalina: Jabalina,
+  cajaDerivacion: CajaDerivacion,
+  tuboLed: TuboLed,
+  luzEmergencia: LuzEmergencia,
+  bomba: Artefacto,
+  ventilador: Artefacto,
+  heladera: Artefacto,
+  aire: Artefacto,
+  termotanque: Artefacto,
+  pava: Artefacto,
 };

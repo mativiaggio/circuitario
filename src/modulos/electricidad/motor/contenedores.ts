@@ -4,6 +4,7 @@
 import { BORNE_ENTRADA, type Componente, type Escena, type ExtremoCable, type ValorParametro } from "../../../escena/tipos";
 import type { DefinicionBorne } from "../../tipos";
 import { modulosCaja } from "./cajas";
+import { modulosDerivacion } from "./derivacion";
 import { modulosTablero } from "./tablero";
 import type { ResultadoComponente, ResultadoElectrico } from "./tipos";
 
@@ -25,6 +26,7 @@ export interface ModuloPuesto {
 const MODULOS_DE: Record<string, (c: Componente) => ModuloPuesto[]> = {
   caja: modulosCaja,
   tablero: modulosTablero,
+  cajaDerivacion: modulosDerivacion,
 };
 
 export const SEPARADOR_SUB = "/";
@@ -96,6 +98,13 @@ export function expandirContenedores(escena: Escena): Expansion {
   };
   const cables = escena.cables.map((c) => ({ ...c, desde: reescribir(c.desde), hasta: reescribir(c.hasta) }));
   return { escena: { ...escena, componentes, cables }, modulos };
+}
+
+/** Borne como lo ve el motor: el de un contenedor pasa al de su módulo. */
+export function borneExpandido(componenteId: string, borne: string, expansion: Expansion): { componenteId: string; borne: string } {
+  const i = borne.indexOf("_");
+  const sub = `${componenteId}${SEPARADOR_SUB}${borne.slice(0, i)}`;
+  return i > 0 && expansion.modulos.has(sub) ? { componenteId: sub, borne: borne.slice(i + 1) } : { componenteId, borne };
 }
 
 /** Junta los resultados de los módulos en el de su contenedor y saca los subcomponentes. */

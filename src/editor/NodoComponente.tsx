@@ -4,7 +4,7 @@ import { BORNE_ENTRADA } from "../escena/tipos";
 import { bornesDe, type DefinicionBorne } from "../modulos/tipos";
 import { T } from "../textos";
 import { BORNE_ENTRADA_ABAJO, contarSueltas, necesitaBorneEntrada, tieneEntradaAbajo, usaInterior } from "./conexionDetallada";
-import { useEditor, type NodoRF } from "./contexto";
+import { ASA_CONDUCTO, useEditor, type NodoRF } from "./contexto";
 
 const POSICION: Record<DefinicionBorne["lado"], Position> = {
   arriba: Position.Top,
@@ -48,11 +48,23 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
   const bornes = interior ? [] : bornesReales;
   const sueltas = contarSueltas(ctx.escena, id, ctx.definiciones);
   const avisos = resultado?.avisos ?? [];
+  const mide = ctx.herramienta?.tipo === "instrumento" && ctx.herramienta.instrumento.objetivo === "borne";
+  const origenConducto = ctx.herramienta?.tipo === "conducto" && ctx.herramienta.desde === id;
+  // Con un instrumento en la mano, la entrada lleva a los bornes de adentro.
+  // Sin herramienta no se pasa nada: un onClick propio, aun vacío, anula la conexión con clics.
+  const conectable = !ctx.herramienta || ctx.herramienta.tipo === "pinza";
+  const alClic = (f: () => void) => ({
+    isConnectable: conectable,
+    isConnectableStart: conectable,
+    isConnectableEnd: conectable,
+    ...(mide ? { onClick: f } : {}),
+  });
+  const deEntrada = alClic(() => interior && ctx.abrirInterior(id));
   const porLado = (lado: DefinicionBorne["lado"]) => bornes.filter((b) => b.lado === lado);
 
   return (
     <div
-      className={`nodo nodo-${componente.tipo} ${selected ? "seleccionado" : ""} ${porLado("arriba").length || conEntrada ? "con-arriba" : ""} ${porLado("abajo").length ? "con-abajo" : ""} ${avisos.length ? "con-avisos" : ""}`}
+      className={`nodo nodo-${componente.tipo} ${selected ? "seleccionado" : ""} ${porLado("arriba").length || conEntrada ? "con-arriba" : ""} ${porLado("abajo").length ? "con-abajo" : ""} ${avisos.length ? "con-avisos" : ""} ${origenConducto ? "origen-conducto" : ""}`}
       title={interior ? T.interior.abrir : undefined}
     >
       <div className="nodo-titulo">{def.nombre}</div>
@@ -72,6 +84,9 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
           accion={(a) => ctx.accion(id, a)}
         />
       </div>
+      {ctx.conducto?.admite(componente.tipo) && (
+        <Handle id={ASA_CONDUCTO} type="source" position={Position.Top} isConnectable={false} isConnectableStart={false} isConnectableEnd={false} className="asa-conducto" />
+      )}
       {conEntrada && (
         <Handle
           id={BORNE_ENTRADA}
@@ -79,6 +94,7 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
           position={Position.Top}
           className="borne borne-entrada"
           style={{ left: interior ? "50%" : "92%" }}
+          {...deEntrada}
           title={T.interior.abrir}
         />
       )}
@@ -89,6 +105,7 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
           position={Position.Bottom}
           className="borne borne-entrada"
           style={{ left: "50%" }}
+          {...deEntrada}
           title={T.interior.abrir}
         />
       )}
@@ -97,13 +114,15 @@ function NodoComponenteBase({ id, data, selected }: NodeProps<NodoRF>) {
         return bornes.map((b, i) => {
           const pct = `${((i + 1) / (bornes.length + 1)) * 100}%`;
           const vertical = lado === "arriba" || lado === "abajo";
+          const marca = ctx.marcaBorne(id, b.id);
           return (
             <Handle
               key={b.id}
               id={b.id}
               type="source"
               position={POSICION[lado]}
-              className={`borne ${claseBorne(b)}`}
+              className={`borne ${claseBorne(b)} ${marca ? `punta-${marca}` : ""}`}
+              {...alClic(() => ctx.apoyarPunta({ componenteId: id, borne: b.id }))}
               style={vertical ? { left: pct } : { top: pct }}
               title={b.etiqueta}
             >

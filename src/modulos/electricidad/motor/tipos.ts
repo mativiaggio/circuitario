@@ -31,6 +31,12 @@ export interface EstadoElectrico {
   pulsados?: Record<string, boolean>;
   /** Carga de la batería del celular enchufado en cada toma USB, de 0 a 100. */
   cargas?: Record<string, number>;
+  /** Energía que contó el medidor de cada pilar, en kWh. */
+  energias?: Record<string, number>;
+  /** Segundos que lleva con tensión cada artefacto con motor (0: detenido). */
+  arranques?: Record<string, number>;
+  /** Batería de cada luz de emergencia, de 0 a 100. */
+  baterias?: Record<string, number>;
   /** Tipo de cada componente en el paso anterior, para reiniciar el estado si cambia. */
   tipos?: Record<string, string>;
 }
@@ -69,15 +75,22 @@ export interface ResultadoComponente {
   bornesQuemados?: string[];
   /** Toma: si una persona toca la carcasa y la corriente que la atraviesa, en A. */
   tocando?: boolean;
+  /** Tensión entre la carcasa y el piso, en V. */
+  tensionContacto?: number;
   corrientePersona?: number;
   /** Protector de tensión: por qué corta (o null si deja pasar) y cuánto falta para reconectar. */
   corte?: CorteTension | null;
   reconexion?: number;
+  /** Pilar: energía que contó el medidor, en kWh. */
+  energia?: number;
+  /** Artefacto: si está andando y si su motor todavía está arrancando. */
+  funcionando?: boolean;
+  arrancando?: boolean;
   /** Timbre: si está sonando. */
   sonando?: boolean;
   /** Pulsador: si está apretado. */
   apretado?: boolean;
-  /** Toma USB: batería del celular (0 a 100) y si está cargando. */
+  /** Batería (0 a 100) y si está cargando: celular de la toma USB o luz de emergencia. */
   carga?: number;
   cargando?: boolean;
   /** Caja: resultado de cada módulo por lugar ("m1"…"m6"). */
@@ -90,10 +103,23 @@ export interface ResultadoCable {
   corriente: number;
   largo: number;
   resistencia: number;
+  /** Tensión que se pierde en el cable, en V. */
+  caida?: number;
   avisos?: string[];
+}
+
+export interface ResultadoConducto {
+  medidas: Medida[];
+  avisos?: string[];
+  /** Cables que lleva y parte de la sección interior que ocupan (1 = llena). */
+  cantidad: number;
+  ocupacion: number;
+  /** Rótulo corto para el dibujo. */
+  rotulo: string;
 }
 
 export interface ResultadoElectrico extends ResultadoBase<ResultadoComponente> {
   componentes: Record<string, ResultadoComponente>;
   cables: Record<string, ResultadoCable>;
+  conductos?: Record<string, ResultadoConducto>;
 }

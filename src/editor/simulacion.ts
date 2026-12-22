@@ -1,7 +1,7 @@
 // Bucle de simulación (RF-40 a RF-42): genérico sobre cualquier módulo.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Escena } from "../escena/tipos";
-import type { Modulo, ResultadoBase } from "../modulos/tipos";
+import type { Lectura, Modulo, PuntaMedicion, ResultadoBase } from "../modulos/tipos";
 import { T } from "../textos";
 
 export const DT = 0.1; // s simulados por paso
@@ -56,6 +56,10 @@ export function useSimulacion<E, RC>(
     [modulo, correr],
   );
 
+  /** Lectura de un instrumento sobre el estado actual. Se pide en cada dibujo: nunca queda vieja. */
+  const medir = (instrumento: string, modo: string | undefined, puntas: PuntaMedicion[]): Lectura | null =>
+    modulo.medir?.(escena, estadoRef.current, instrumento, modo, puntas) ?? null;
+
   const reiniciar = useCallback(
     (nueva: Escena) => {
       estadoRef.current = modulo.estadoInicial(nueva);
@@ -63,5 +67,5 @@ export function useSimulacion<E, RC>(
     [modulo],
   );
 
-  return { resultado, accion, reiniciar };
+  return { resultado, accion, medir, reiniciar };
 }

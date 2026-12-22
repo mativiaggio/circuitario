@@ -15,7 +15,38 @@ export const CONFIG_MOTOR = {
   /** Timbre: potencia en W. */
   potenciaTimbre: 8,
   resistenciaFuente: 0.2, // Ω en L y en N
-  resistenciaPuestaATierra: 10, // Ω entre PE y la referencia
+  resistenciaPuestaATierra: 10, // Ω del borne PE de la Red: jabalina más tierra del transformador
+  /** Puesta a tierra del neutro del transformador, en Ω: une la referencia con la tierra lejana. */
+  resistenciaTierraTransformador: 2,
+  /** Resistencia de una jabalina si no se indica otra, en Ω. */
+  resistenciaJabalina: 10,
+  /** Falla franca: la fase toca la carcasa metálica, en Ω. */
+  resistenciaFalla: 0.05,
+
+  /** Parte de la sección interior de un caño que pueden ocupar los cables (criterio propio). */
+  ocupacionMaximaCano: 0.4,
+
+  /** Fusible de la toma primaria del pilar, en A. */
+  fusiblePilar: 40,
+  /** Tensión por debajo de la que un motor se considera detenido, en V. */
+  tensionMotorDetenido: 50,
+  /** Tensión mínima con la que el driver de un tubo LED mantiene la luz, en V. */
+  tensionMinimaDriver: 90,
+  /** Luz de emergencia: consumo cargando y con la batería llena, en W, y autonomía en minutos. */
+  potenciaCargaEmergencia: 5,
+  potenciaEmergenciaLlena: 0.5,
+  autonomiaEmergencia: 90,
+
+  medicion: {
+    /** Por debajo de esto, en V, el multímetro acepta medir continuidad. */
+    sinTension: 1,
+    /** Hasta esta resistencia, en Ω, suena la chicharra de continuidad. */
+    continuidad: 40,
+    /** A partir de esta, en Ω, se lee como circuito abierto. */
+    abierto: 2e6,
+    /** Tensión a tierra con la que prende el buscapolo, en V. */
+    buscapolo: 60,
+  },
   resistividadCobre: 0.0175, // Ω·mm²/m
   largoMinimoCable: 0.1, // m
   resistenciaPoloProteccion: 0.005, // Ω por polo de TM e ID cerrados

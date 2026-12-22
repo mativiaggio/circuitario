@@ -5,6 +5,8 @@ import type { InteriorProps, PuntaCable } from "../../tipos";
 import type { TipoElectrico } from "../catalogo";
 import type { ResultadoComponente } from "../motor/tipos";
 import { bornesCaja, moduloEn } from "../motor/cajas";
+import { DibujoDerivacion } from "./DibujoDerivacion";
+import { modulosDerivacion } from "../motor/derivacion";
 import { DibujoCaja } from "./DibujoCaja";
 import { DibujoTablero, marcaBorne } from "./DibujoTablero";
 import { modulosTablero } from "../motor/tablero";
@@ -108,6 +110,13 @@ function bornesDeTablero(c: Props["componente"]): Tornillo[] {
   });
 }
 
+/** Conexiones de la caja de derivación: un empalme es un solo punto; una bornera, cuatro. */
+function bornesDeDerivacion(c: Props["componente"]): Tornillo[] {
+  return modulosDerivacion(c).flatMap((m) =>
+    m.bornes.map((b) => ({ borne: `${m.lugar}_${b.id}`, nombre: b.etiqueta ? `${m.rotulo}${b.etiqueta}` : m.prefijo })),
+  );
+}
+
 function InteriorConDibujo({
   p,
   TORNILLOS,
@@ -168,6 +177,7 @@ function InteriorConDibujo({
 
   /** Clic en el tornillo: si hay una punta elegida la lleva ahí; si no, ajusta o afloja. */
   const clicTornillo = (borne: string) => {
+    if (medicion?.objetivo === "borne") return medicion.tocarBorne(borne);
     if (elegida) return llevar(porClave.get(elegida), borne);
     const enTornillo = p.puntas.filter((x) => x.borne === borne);
     if (enTornillo.length === 0) return;
@@ -175,12 +185,13 @@ function InteriorConDibujo({
     for (const x of enTornillo) p.ajustar(x.cableId, x.extremo, !hayFlojas);
   };
 
+  const medicion = p.medicion;
   const datos = (borne: string) => {
     const enTornillo = p.puntas.filter((x) => x.borne === borne);
     const flojo = enTornillo.some((x) => x.flojo);
     const quemado = (p.resultado?.bornesQuemados ?? []).includes(borne);
     const estado = enTornillo.length === 0 ? I.vacio : quemado ? I.quemado : flojo ? I.flojo : I.ajustado;
-    const ayuda = elegida ? I.clicLlevar : enTornillo.length === 0 ? "" : flojo ? I.clicAjustar : I.clicAflojar;
+    const ayuda = medicion?.objetivo === "borne" ? I.clicMedir : elegida ? I.clicLlevar : enTornillo.length === 0 ? "" : flojo ? I.clicAjustar : I.clicAflojar;
     return { enTornillo, estado, ayuda, quemado };
   };
 
@@ -276,12 +287,14 @@ function InteriorConDibujo({
         <ul className="i-fichas" style={{ gridTemplateColumns: `repeat(${columnas}, 1fr)` }}>
           {TORNILLOS.map((t) => {
             const { enTornillo, estado, quemado } = datos(t.borne);
+            const marca = medicion?.marcaBorne(t.borne);
             return (
-              <li key={t.borne} className="i-ficha">
+              <li key={t.borne} className={`i-ficha ${marca ? `i-punta-${marca}` : ""}`}>
                 <span className="i-marca">
                   {t.nombre}
                   {t.lugar && <span className="i-lugar"> · {t.lugar}</span>}
                 </span>
+                {marca && <span className="i-medicion">● {I.puntaApoyada(marca)}</span>}
                 <span className={`i-estado ${quemado ? "i-quemado" : ""}`}>{estado}</span>
                 <ul className="i-conectados">
                   {enTornillo.map((x) => (
@@ -290,6 +303,11 @@ function InteriorConDibujo({
                       <span className="i-origen" title={x.origen}>
                         {x.origen}
                       </span>
+                      {medicion?.objetivo === "cable" && (
+                        <button type="button" className="i-sacar" aria-pressed={medicion.cableEnganchado(x.cableId)} onClick={() => medicion.tocarCable(x.cableId)}>
+                          {medicion.cableEnganchado(x.cableId) ? I.enganchada : I.enganchar}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="i-sacar"
@@ -334,4 +352,5 @@ export const INTERIORES: Partial<Record<TipoElectrico, ComponentType<Props>>> = 
   diferencial: crearInterior(BORNES_ID, DibujoModular, 2),
   caja: crearInterior(bornesDeCaja, DibujoCaja, 3),
   tablero: crearInterior(bornesDeTablero, DibujoTablero, 4),
+  cajaDerivacion: crearInterior(bornesDeDerivacion, DibujoDerivacion, 3),
 };

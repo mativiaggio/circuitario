@@ -12,6 +12,17 @@ export interface Escena {
   };
   componentes: Componente[];
   cables: Cable[];
+  /** Caños que unen componentes; los cables van por dentro. Si falta, no hay. */
+  conductos?: Conducto[];
+}
+
+export interface Conducto {
+  id: string;
+  /** Componentes que une. */
+  desde: string;
+  hasta: string;
+  /** `largo` en metros (0 o ausente: según el dibujo); el resto lo define el módulo. */
+  parametros: Record<string, ValorParametro>;
 }
 
 export interface Componente {
@@ -49,6 +60,8 @@ export interface Cable {
   hasta: ExtremoCable;
   color: ColorCable;
   seccionMm2: SeccionCable;
+  /** Conductos elegidos a mano, en orden. Vacío: por fuera. Si falta: el recorrido más corto. */
+  ruta?: string[];
 }
 
 export const ESCALA_POR_DEFECTO = 0.02;

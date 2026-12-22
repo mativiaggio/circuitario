@@ -5,11 +5,16 @@ import { CONFIG_MOTOR as K } from "./config";
 import type { Circuito } from "./solver";
 import { estaQuemado } from "./contactos";
 import type { EstadoElectrico } from "./tipos";
+import { encendida, esCarga, resistenciaCarga } from "./cargas";
+import { bool, num } from "./valores";
+
+export { bool, num };
 
 /** Qué representa cada resistencia del circuito, para leer su corriente después. */
 export type EtiquetaRama =
   | { tipo: "cable"; id: string }
-  | { tipo: "componente"; id: string; parte: string };
+  | { tipo: "componente"; id: string; parte: string }
+  | { tipo: "tierra" };
 
 export interface CircuitoConstruido {
   circuito: Circuito;
@@ -19,6 +24,8 @@ export interface CircuitoConstruido {
   fuentes: string[];
   nodoDe(componenteId: string, borne: string): number | undefined;
   largos: Map<string, number>;
+  /** Nodo de la tierra lejana: el piso donde está parada una persona. */
+  tierra: number;
 }
 
 const clave = (componenteId: string, borne: string) => `${componenteId}::${borne}`;
@@ -47,20 +54,11 @@ class UnionFind {
   }
 }
 
-export function num(c: Componente, nombre: string, porDefecto: number): number {
-  const v = c.parametros[nombre];
-  // Un valor vacío (un aparato que se sacó y se volvió a poner, un campo borrado) no es cero.
-  if (v === undefined || v === "") return porDefecto;
-  const n = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n) ? n : porDefecto;
-}
+/** Cable ya preparado para simular: con el largo de su recorrido por los caños, si va por adentro. */
+export type CableSimulado = Cable & { largoM?: number };
 
-export function bool(c: Componente, nombre: string, porDefecto: boolean): boolean {
-  const v = c.parametros[nombre];
-  return typeof v === "boolean" ? v : porDefecto;
-}
-
-export function largoCable(escena: Escena, cable: Cable): number {
+export function largoCable(escena: Escena, cable: CableSimulado): number {
+  if (cable.largoM !== undefined) return Math.max(K.largoMinimoCable, cable.largoM);
   const a = escena.componentes.find((c) => c.id === cable.desde.componenteId);
   const b = escena.componentes.find((c) => c.id === cable.hasta.componenteId);
   if (!a || !b) return K.largoMinimoCable;
@@ -85,6 +83,10 @@ export function resistenciaDimmer(nivel: number, cargaOhm: number | undefined): 
   return Math.min(1e7, Math.max(K.resistenciaLlave, cargaOhm * (1 / k - 1)));
 }
 
+export function resistenciaJabalina(c: Componente): number {
+  return Math.max(0.1, num(c, "resistencia", K.resistenciaJabalina));
+}
+
 export function construirCircuito(
   escena: Escena,
   estado: EstadoElectrico,
@@ -104,7 +106,8 @@ export function construirCircuito(
 
   // Numeración de nodos: 0 es la referencia (neutro del transformador).
   const nodoDeRaiz = new Map<string, number>();
-  let siguiente = 1;
+  const tierra = 1;
+  let siguiente = 2;
   const nodoDe = (componenteId: string, borne: string): number | undefined => {
     const k = clave(componenteId, borne);
     return uf.tiene(k) ? nodoDeRaiz.get(uf.raiz(k)) : undefined;
@@ -126,8 +129,27 @@ export function construirCircuito(
     etiquetas.push(etiqueta);
   };
 
+  // El neutro del transformador está puesto a tierra en la calle.
+  agregar(tierra, 0, K.resistenciaTierraTransformador, { tipo: "tierra" });
+
+  /** Carcasa de un aparato con tierra: fuga, falla franca y persona que la toca. */
+  const agregarCarcasa = (c: Componente, parte: (p: string) => EtiquetaRama, conectado: boolean) => {
+    // La persona está parada en el piso.
+    if (estado.tocando?.[c.id]) agregar(n(c, "PE"), tierra, K.resistenciaPersona, parte("persona"));
+    if (!conectado) return;
+    const fuga = num(c, "fugaMa", 0) / 1000;
+    if (fuga > 0) agregar(n(c, "L"), n(c, "PE"), K.tensionRed / fuga, parte("fuga"));
+    if (bool(c, "falla", false)) agregar(n(c, "L"), n(c, "PE"), K.resistenciaFalla, parte("falla"));
+  };
+
   for (const c of componentes) {
     const parte = (p: string): EtiquetaRama => ({ tipo: "componente", id: c.id, parte: p });
+    if (esCarga(c.tipo)) {
+      // La fuga y la falla están antes de la llave del artefacto: siguen aunque esté apagado.
+      agregarCarcasa(c, parte, true);
+      if (encendida(c)) agregar(n(c, "L"), n(c, "N"), resistenciaCarga(c, estado.arranques?.[c.id]), parte("carga"));
+      continue;
+    }
     switch (c.tipo) {
       case "red": {
         const interno = siguiente++;
@@ -135,7 +157,30 @@ export function construirCircuito(
         fuentes.push(c.id);
         agregar(interno, n(c, "L"), K.resistenciaFuente, parte("L"));
         agregar(0, n(c, "N"), K.resistenciaFuente, parte("N"));
-        agregar(n(c, "PE"), 0, K.resistenciaPuestaATierra, parte("PE"));
+        agregar(n(c, "PE"), tierra, K.resistenciaPuestaATierra - K.resistenciaTierraTransformador, parte("PE"));
+        break;
+      }
+      case "pilar": {
+        // El fusible corta solo la fase; el neutro sigue de largo.
+        const interno = siguiente++;
+        fuentesCircuito.push({ a: interno, b: 0, v: num(c, "tension", K.tensionRed) });
+        fuentes.push(c.id);
+        if (proteccionCerrada(c, estado)) agregar(interno, n(c, "L"), K.resistenciaFuente, parte("L"));
+        agregar(0, n(c, "N"), K.resistenciaFuente, parte("N"));
+        break;
+      }
+      case "tuboLed": {
+        agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / Math.max(1, num(c, "potencia", 18)), parte("carga"));
+        break;
+      }
+      case "luzEmergencia": {
+        const llena = (estado.baterias?.[c.id] ?? 100) >= 100;
+        const p = llena ? K.potenciaEmergenciaLlena : K.potenciaCargaEmergencia;
+        agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / p, parte("carga"));
+        break;
+      }
+      case "jabalina": {
+        agregar(n(c, "PE"), tierra, resistenciaJabalina(c), parte("tierra"));
         break;
       }
       case "termomagnetico":
@@ -202,18 +247,15 @@ export function construirCircuito(
       case "puntoPelado": {
         // El cobre al aire: si nadie lo encintó, la mano toca el conductor (y los pies, el piso).
         if (estado.tocando?.[c.id] && !bool(c, "aislado", false)) {
-          agregar(n(c, "1"), 0, K.resistenciaPersona, parte("persona"));
+          agregar(n(c, "1"), tierra, K.resistenciaPersona, parte("persona"));
         }
         break;
       }
       case "toma": {
-        // La persona está parada en el piso: la otra punta es la tierra de referencia.
-        if (estado.tocando?.[c.id]) agregar(n(c, "PE"), 0, K.resistenciaPersona, parte("persona"));
+        agregarCarcasa(c, parte, bool(c, "enchufado", true));
         if (!bool(c, "enchufado", true)) break;
         const p = num(c, "potencia", 0);
         if (p > 0) agregar(n(c, "L"), n(c, "N"), (K.tensionRed * K.tensionRed) / p, parte("carga"));
-        const fuga = num(c, "fugaMa", 0) / 1000;
-        if (fuga > 0) agregar(n(c, "L"), n(c, "PE"), K.tensionRed / fuga, parte("fuga"));
         break;
       }
     }
@@ -241,5 +283,6 @@ export function construirCircuito(
     fuentes,
     nodoDe,
     largos,
+    tierra,
   };
 }

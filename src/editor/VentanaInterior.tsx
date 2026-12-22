@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { T } from "../textos";
 import { puntasDe } from "./conexionDetallada";
 import { useEditor } from "./contexto";
+import { BotonesInstrumento } from "./Instrumento";
 import { SelectorColor, SelectorSeccion } from "./SelectorCable";
 
 /**
@@ -14,23 +15,27 @@ export function VentanaInterior({ componenteId, alCerrar }: { componenteId: stri
   const componente = ctx.escena.componentes.find((c) => c.id === componenteId);
   const def = componente ? ctx.definiciones[componente.tipo] : undefined;
   const Interior = def?.Interior;
+  const enMano = ctx.herramienta?.tipo === "instrumento" ? ctx.herramienta : null;
+  const midiendo = enMano !== null;
 
   // Si el componente se borró (o dejó de tener interior), la ventana se cierra.
   useEffect(() => {
     if (!Interior) alCerrar();
   }, [Interior, alCerrar]);
 
+  useEffect(() => ref.current?.focus(), []);
+
   useEffect(() => {
-    ref.current?.focus();
     const alTeclear = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      // Con un instrumento en la mano, el primer Escape lo suelta y la ventana sigue abierta.
+      if (e.key === "Escape" && !midiendo) {
         e.preventDefault();
         alCerrar();
       }
     };
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
-  }, [alCerrar]);
+  }, [alCerrar, midiendo]);
 
   if (!componente || !def || !Interior) return null;
 
@@ -47,6 +52,9 @@ export function VentanaInterior({ componenteId, alCerrar }: { componenteId: stri
       >
         <header className="ventana-cabecera">
           <h2 id="ventana-titulo">{T.interior.titulo(def.nombre)}</h2>
+          <div className="ventana-herramientas">
+            <BotonesInstrumento />
+          </div>
           <button type="button" className="boton" onClick={alCerrar}>
             {T.interior.cerrar}
           </button>
@@ -73,6 +81,17 @@ export function VentanaInterior({ componenteId, alCerrar }: { componenteId: stri
             </div>
           }
           accion={(a) => ctx.accion(componenteId, a)}
+          medicion={
+            enMano
+              ? {
+                  objetivo: enMano.instrumento.objetivo,
+                  tocarBorne: (borne) => ctx.apoyarPunta({ componenteId, borne }),
+                  tocarCable: (cableId) => ctx.apoyarPunta({ cableId }),
+                  marcaBorne: (borne) => ctx.marcaBorne(componenteId, borne),
+                  cableEnganchado: (cableId) => enMano.puntas.some((x) => "cableId" in x && x.cableId === cableId),
+                }
+              : undefined
+          }
         />
       </div>
     </div>

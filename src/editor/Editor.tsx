@@ -13,19 +13,23 @@ import {
   type OnNodesChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import type { Cable, Componente, Escena, ValorParametro } from "../escena/tipos";
+import { rutasDeCables } from "../escena/rutas";
+import type { Cable, Componente, Conducto, Escena, ValorParametro } from "../escena/tipos";
 import { conexionDetallada, crearEscenaVacia, nuevoId } from "../escena/tipos";
 import { distribuirCables } from "./carriles";
 import { pelarCable } from "./pelar";
 import { bornesDe } from "../modulos/tipos";
 import { agregarPuente, ajustarPunta, borneDeConexion, borneParaDibujar, conectarPunta, usaInterior } from "./conexionDetallada";
 import { VentanaInterior } from "./VentanaInterior";
-import type { DefinicionComponente, Modulo } from "../modulos/tipos";
+import type { DefinicionComponente, Modulo, PuntaMedicion } from "../modulos/tipos";
 import { T } from "../textos";
 import { CableEdge } from "./CableEdge";
-import { COLOR_CABLE_HEX, Contexto, GROSOR_CABLE, type CableRF, type ContextoEditor, type NodoRF } from "./contexto";
+import { ConductoEdge } from "./ConductoEdge";
+import { dibujoDeRutas, hayConductoEntre } from "./conductos";
+import { ASA_CONDUCTO, COLOR_CABLE_HEX, Contexto, GROSOR_CABLE, type ArcoRF, type ContextoEditor, type Herramienta, type NodoRF } from "./contexto";
 import { cargarCableNuevo, cargarGuardada, exportarArchivo, guardar, guardarCableNuevo, leerArchivo } from "./guardado";
 import { useHistorial } from "./historial";
+import { BotonesInstrumento, PanelInstrumento } from "./Instrumento";
 import { NodoComponente } from "./NodoComponente";
 import { Paleta, TIPO_ARRASTRE, type CableNuevo } from "./Paleta";
 import { Panel } from "./Panel";
@@ -33,7 +37,7 @@ import { useSimulacion } from "./simulacion";
 import "./editor.css";
 
 const tiposNodo = { componente: NodoComponente };
-const tiposCable = { cable: CableEdge };
+const tiposCable = { cable: CableEdge, conducto: ConductoEdge };
 const VELOCIDADES = [1, 5, 20];
 
 function mismoCable(c: Cable, conn: Connection): boolean {
@@ -44,7 +48,7 @@ function mismoCable(c: Cable, conn: Connection): boolean {
 }
 
 export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
-  const flow = useReactFlow<NodoRF, CableRF>();
+  const flow = useReactFlow<NodoRF, ArcoRF>();
   const [carga] = useState(cargarGuardada);
   const [aviso, setAviso] = useState<string | null>(carga.aviso);
   const historial = useHistorial(() => carga.escena);
@@ -54,14 +58,24 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   const [velocidad, setVelocidad] = useState(1);
   const [mostrarCorriente, setMostrarCorriente] = useState(true);
   const [cableNuevo, setCableNuevo] = useState<CableNuevo>(cargarCableNuevo);
-  // Pinza pelacable: mientras está activa, un clic en un cable lo pela ahí.
-  const [pinza, setPinza] = useState(false);
+  // Lo que se tiene en la mano: pinza pelacable, caño o un instrumento. De a uno por vez.
+  const [herramienta, tomar] = useState<Herramienta | null>(null);
+  const pinza = herramienta?.tipo === "pinza";
+  const conHerramienta = herramienta !== null;
   useEffect(() => {
-    if (!pinza) return;
-    const soltar = (e: KeyboardEvent) => e.key === "Escape" && setPinza(false);
+    if (!conHerramienta) return;
+    const soltar = (e: KeyboardEvent) => e.key === "Escape" && tomar(null);
     window.addEventListener("keydown", soltar);
     return () => window.removeEventListener("keydown", soltar);
-  }, [pinza]);
+  }, [conHerramienta]);
+  const apoyarPunta = useCallback((p: PuntaMedicion) => {
+    tomar((h) => {
+      if (h?.tipo !== "instrumento") return h;
+      // Con todas las puntas apoyadas, se empieza una medición nueva.
+      const puntas = h.puntas.length >= h.instrumento.puntas ? [p] : [...h.puntas, p];
+      return { ...h, puntas };
+    });
+  }, []);
   const cambiarCableNuevo = useCallback((c: CableNuevo) => {
     setCableNuevo(c);
     guardarCableNuevo(c);
@@ -88,7 +102,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   );
 
   const [nodes, setNodes] = useState<NodoRF[]>([]);
-  const [edges, setEdges] = useState<CableRF[]>([]);
+  const [edges, setEdges] = useState<ArcoRF[]>([]);
 
   useEffect(() => {
     setNodes((previos) => {
@@ -113,6 +127,9 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
       const i = def ? bornesDe(def, c).findIndex((b) => b.id === h) : -1;
       return (c?.x ?? 0) + Math.max(0, i) * 24;
     };
+    const defConducto = modulo.conducto;
+    const anchoDe = (c: Conducto) => defConducto?.ancho(c.parametros) ?? 14;
+    const rutas = dibujoDeRutas(escena, anchoDe);
     const dibujados = escena.cables.map((c) => {
       const asaDesde = asa(c.desde);
       const asaHasta = asa(c.hasta);
@@ -123,10 +140,21 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         d: { id: c.id, desde: c.desde.componenteId, asaDesde, hasta: c.hasta.componenteId, asaHasta, xDesde: xDe(c.desde, asaDesde), xHasta: xDe(c.hasta, asaHasta) },
       };
     });
-    const reparto = distribuirCables(dibujados.map((x) => x.d));
+    const reparto = distribuirCables(dibujados.filter((x) => !rutas.has(x.cable.id)).map((x) => x.d));
     setEdges((previos) => {
       const seleccionados = new Set(previos.filter((e) => e.selected).map((e) => e.id));
-      return dibujados.map(({ cable: c, asaDesde, asaHasta }) => ({
+      // Los caños van primero: quedan detrás de los cables que llevan.
+      const conductos = (escena.conductos ?? []).map((c) => ({
+        id: c.id,
+        type: "conducto" as const,
+        source: c.desde,
+        sourceHandle: ASA_CONDUCTO,
+        target: c.hasta,
+        targetHandle: ASA_CONDUCTO,
+        selected: seleccionados.has(c.id),
+        data: { conducto: c, ancho: anchoDe(c) },
+      }));
+      const cables = dibujados.map(({ cable: c, asaDesde, asaHasta }) => ({
         id: c.id,
         type: "cable" as const,
         source: c.desde.componenteId,
@@ -134,16 +162,17 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
         target: c.hasta.componenteId,
         targetHandle: asaHasta,
         selected: seleccionados.has(c.id),
-        data: { cable: c, reparto: reparto.get(c.id) },
+        data: { cable: c, reparto: reparto.get(c.id), ruta: rutas.get(c.id) },
       }));
+      return [...conductos, ...cables];
     });
-  }, [escena, defDe]);
+  }, [escena, defDe, modulo]);
 
   // Guardado automático (RF-50).
   useEffect(() => guardar(escena), [escena]);
 
   const onNodesChange: OnNodesChange<NodoRF> = useCallback((cambios) => setNodes((n) => cambios.applyTo(n)), []);
-  const onEdgesChange: OnEdgesChange<CableRF> = useCallback((cambios) => setEdges((e) => cambios.applyTo(e)), []);
+  const onEdgesChange: OnEdgesChange<ArcoRF> = useCallback((cambios) => setEdges((e) => cambios.applyTo(e)), []);
 
   const onNodeDragStop: OnNodeDrag<NodoRF> = useCallback(
     (_e, _nodo, arrastrados) => {
@@ -167,32 +196,37 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   );
 
   const borrarIds = useCallback(
-    (componentes: Set<string>, cables: Set<string>) => {
-      if (componentes.size === 0 && cables.size === 0) return;
+    /** `arcos`: cables y conductos, que no comparten ids. */
+    (componentes: Set<string>, arcos: Set<string>) => {
+      if (componentes.size === 0 && arcos.size === 0) return;
       aplicar((e) => ({
         ...e,
         componentes: e.componentes.filter((c) => !componentes.has(c.id)),
         cables: e.cables.filter(
-          (c) => !cables.has(c.id) && !componentes.has(c.desde.componenteId) && !componentes.has(c.hasta.componenteId),
+          (c) => !arcos.has(c.id) && !componentes.has(c.desde.componenteId) && !componentes.has(c.hasta.componenteId),
         ),
+        ...(e.conductos
+          ? { conductos: e.conductos.filter((c) => !arcos.has(c.id) && !componentes.has(c.desde) && !componentes.has(c.hasta)) }
+          : {}),
       }));
     },
     [aplicar],
   );
 
-  const onDelete: OnDelete<NodoRF, CableRF> = useCallback(
+  const onDelete: OnDelete<NodoRF, ArcoRF> = useCallback(
     ({ nodes: n, edges: c }) => borrarIds(new Set(n.map((x) => x.id)), new Set(c.map((x) => x.id))),
     [borrarIds],
   );
 
   const isValidConnection = useCallback(
-    (conn: Connection | CableRF) => {
+    (conn: Connection | ArcoRF) => {
       const c: Connection = {
         source: conn.source,
         target: conn.target,
         sourceHandle: conn.sourceHandle ?? null,
         targetHandle: conn.targetHandle ?? null,
       };
+      if (c.sourceHandle === ASA_CONDUCTO || c.targetHandle === ASA_CONDUCTO) return false;
       if (c.source === c.target && borneDeConexion(c.sourceHandle ?? "") === borneDeConexion(c.targetHandle ?? "")) return false;
       return !escena.cables.some((x) => mismoCable(x, c));
     },
@@ -271,10 +305,37 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   );
 
   const cambiarCable = useCallback(
-    (id: string, cambios: Partial<Pick<Cable, "color" | "seccionMm2">>) =>
+    (id: string, cambios: Partial<Pick<Cable, "color" | "seccionMm2" | "ruta">>) =>
       aplicar((e) => ({ ...e, cables: e.cables.map((c) => (c.id === id ? { ...c, ...cambios } : c)) })),
     [aplicar],
   );
+
+  const cambiarConducto = useCallback(
+    (id: string, cambios: Record<string, ValorParametro>, campo: string) =>
+      aplicar(
+        (e) => ({
+          ...e,
+          conductos: e.conductos?.map((c) => (c.id === id ? { ...c, parametros: { ...c.parametros, ...cambios } } : c)),
+        }),
+        `conducto:${id}:${campo}`,
+      ),
+    [aplicar],
+  );
+
+  /** Con el caño en la mano: el primer componente es una punta y el segundo la otra. */
+  const tocarConConducto = (id: string) => {
+    const def = modulo.conducto;
+    const c = escena.componentes.find((x) => x.id === id);
+    if (herramienta?.tipo !== "conducto" || !def || !c || !def.admite(c.tipo)) return;
+    const desde = herramienta.desde;
+    // Si la primera punta se borró, se empieza de nuevo.
+    if (!desde || !escena.componentes.some((x) => x.id === desde)) return tomar({ tipo: "conducto", desde: id });
+    tomar({ tipo: "conducto" });
+    if (desde === id) return;
+    if (hayConductoEntre(escena, desde, id)) return setAviso(T.herramientas.conductoRepetido);
+    const nuevo: Conducto = { id: nuevoId("conducto"), desde, hasta: id, parametros: { ...def.parametrosPorDefecto } };
+    aplicar((e) => ({ ...e, conductos: [...(e.conductos ?? []), nuevo] }));
+  };
 
   const cambiarEscala = useCallback(
     (v: number) => aplicar((e) => ({ ...e, config: { ...e.config, escalaMetrosPorPx: v } }), "escala"),
@@ -296,6 +357,7 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
   const nodoSel = nodes.find((n) => n.selected);
   const cableSel = nodoSel ? undefined : edges.find((e) => e.selected);
   const componenteSel = nodoSel ? (escena.componentes.find((c) => c.id === nodoSel.id) ?? null) : null;
+  const conductoSel = cableSel ? (escena.conductos?.find((c) => c.id === cableSel.id) ?? null) : null;
   const cableEscenaSel = cableSel ? (escena.cables.find((c) => c.id === cableSel.id) ?? null) : null;
 
   const borrarSeleccion = () =>
@@ -362,7 +424,26 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
     mostrarCorriente,
     cambiarParametros,
     accion: sim.accion,
+    instrumentos: modulo.instrumentos ?? [],
+    conducto: modulo.conducto,
+    herramienta,
+    tomar,
+    apoyarPunta,
+    marcaBorne: (componenteId, borne) => {
+      if (herramienta?.tipo !== "instrumento") return null;
+      const i = herramienta.puntas.findIndex((p) => "borne" in p && p.componenteId === componenteId && p.borne === borne);
+      return i < 0 ? null : i === 0 ? "roja" : "negra";
+    },
   };
+  const midiendo = herramienta?.tipo === "instrumento" ? herramienta : null;
+  const lectura = midiendo ? sim.medir(midiendo.instrumento.id, midiendo.modo, midiendo.puntas) : null;
+  const ayudaHerramienta = pinza
+    ? T.barra.pinzaActiva
+    : herramienta?.tipo === "conducto"
+      ? herramienta.desde
+        ? T.herramientas.conductoSegundo
+        : T.herramientas.conductoPrimero
+      : null;
 
   return (
     <Contexto.Provider value={contexto}>
@@ -395,13 +476,26 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               <button
                 type="button"
                 className={`boton boton-pinza ${pinza ? "activo" : ""}`}
-                onClick={() => setPinza((p) => !p)}
+                onClick={() => tomar(pinza ? null : { tipo: "pinza" })}
                 aria-pressed={pinza}
                 title={T.barra.pinzaAyuda}
               >
                 <span className="icono-pinza" aria-hidden />
                 {T.barra.pinza}
               </button>
+              {modulo.conducto && (
+                <button
+                  type="button"
+                  className={`boton boton-herramienta ${herramienta?.tipo === "conducto" ? "activo" : ""}`}
+                  onClick={() => tomar(herramienta?.tipo === "conducto" ? null : { tipo: "conducto" })}
+                  aria-pressed={herramienta?.tipo === "conducto"}
+                  title={T.herramientas.conductoAyuda}
+                >
+                  <span className="icono-herramienta icono-conducto" aria-hidden />
+                  {T.herramientas.conducto}
+                </button>
+              )}
+              <BotonesInstrumento />
             </div>
           )}
           <div className="grupo">
@@ -458,13 +552,13 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
             cableNuevo={cableNuevo}
             cambiarCableNuevo={cambiarCableNuevo}
           />
-          <main className={`lienzo ${pinza ? "con-pinza" : ""}`} ref={lienzoRef} tabIndex={-1} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
-            {pinza && (
+          <main className={`lienzo ${herramienta ? `con-${herramienta.tipo}` : ""}`} ref={lienzoRef} tabIndex={-1} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+            {ayudaHerramienta && (
               <p className="aviso-pinza" role="status">
-                {T.barra.pinzaActiva}
+                {ayudaHerramienta}
               </p>
             )}
-            <ReactFlow<NodoRF, CableRF>
+            <ReactFlow<NodoRF, ArcoRF>
               nodes={nodes}
               edges={edges}
               nodeTypes={tiposNodo}
@@ -475,15 +569,21 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
               onDelete={onDelete}
               onConnect={onConnect}
               onEdgeClick={(e, edge) => {
-                if (!pinza || !modulo.puntoEnCable) return;
+                if (midiendo?.instrumento.objetivo === "cable" && edge.type === "cable") return apoyarPunta({ cableId: edge.id });
+                if (!pinza || !modulo.puntoEnCable || edge.type !== "cable") return;
+                if (rutasDeCables(escena).has(edge.id)) return setAviso(T.herramientas.noPelarEnConducto);
                 const donde = flow.screenToFlowPosition({ x: e.clientX, y: e.clientY });
                 const punto = modulo.puntoEnCable;
                 aplicar((esc) => pelarCable(esc, edge.id, donde, punto, { punto: nuevoId(punto.tipo), cable: nuevoId("cable") }));
               }}
+              onNodeClick={(_e, n) => tocarConConducto(n.id)}
+              nodesDraggable={herramienta?.tipo !== "conducto"}
               onNodeDoubleClick={(_e, n) => {
-                if (usaInterior(defDe(escena, n.id), escena)) setInteriorId(n.id);
+                if (herramienta?.tipo !== "conducto" && usaInterior(defDe(escena, n.id), escena)) setInteriorId(n.id);
               }}
               zoomOnDoubleClick={false}
+              // Los caños llegan al centro de cada componente: tienen que quedar siempre por detrás.
+              elevateEdgesOnSelect={false}
               isValidConnection={isValidConnection}
               connectionMode={ConnectionMode.Loose}
               // Con el interior abierto, Supr es de la ventana (quita puentes), nunca del lienzo de atrás.
@@ -506,12 +606,16 @@ export function Editor<E, RC>({ modulo }: { modulo: Modulo<E, RC> }) {
             resultado={sim.resultado}
             componente={componenteSel}
             cable={cableEscenaSel}
+            conducto={conductoSel}
+            defConducto={modulo.conducto}
+            cambiarConducto={cambiarConducto}
             cambiarParametros={cambiarParametros}
             cambiarCable={cambiarCable}
             cambiarEscala={cambiarEscala}
             borrar={borrarSeleccion}
           />
         </div>
+        <PanelInstrumento lectura={lectura} />
         {interiorId && <VentanaInterior componenteId={interiorId} alCerrar={cerrarInterior} />}
       </div>
     </Contexto.Provider>

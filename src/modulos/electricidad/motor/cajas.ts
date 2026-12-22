@@ -40,13 +40,13 @@ const MODULOS: Record<Exclude<ModuloCaja, "vacio">, {
     tipo: "toma",
     bornes: TOMA_BORNES,
     // Una toma recién puesta no tiene nada enchufado; al enchufar, el artefacto es de 1000 W.
-    parametros: { enchufado: false, potencia: 1000, fugaMa: 0, maxA: 10 },
+    parametros: { enchufado: false, potencia: 1000, fugaMa: 0, falla: false, maxA: 10 },
   },
-  schuko: { tipo: "toma", bornes: TOMA_BORNES, parametros: { enchufado: false, potencia: 2000, fugaMa: 0, maxA: 16 } },
+  schuko: { tipo: "toma", bornes: TOMA_BORNES, parametros: { enchufado: false, potencia: 2000, fugaMa: 0, falla: false, maxA: 16 } },
   toma20: {
     tipo: "toma",
     bornes: TOMA_BORNES,
-    parametros: { enchufado: false, potencia: 3000, fugaMa: 0, maxA: 20, seccionMinima: 2.5 },
+    parametros: { enchufado: false, potencia: 3000, fugaMa: 0, falla: false, maxA: 20, seccionMinima: 2.5 },
   },
   usb: { tipo: "tomaUsb", bornes: [{ id: "L", etiqueta: "L" }, { id: "N", etiqueta: "N" }], parametros: { celular: false } },
 };

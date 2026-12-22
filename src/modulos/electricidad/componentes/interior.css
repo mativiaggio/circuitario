@@ -111,3 +111,9 @@
 .i-quitar-puente:disabled { color: #94a3b8; border-color: #e2e8f0; cursor: default; }
 .i-quitar-puente:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .d-resaltado { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #2563eb) drop-shadow(0 0 6px #2563eb); }
+
+/* Puntas de un instrumento apoyadas en un borne de adentro. */
+.i-medicion { font-size: 12px; font-weight: 600; }
+.i-punta-roja { outline: 2px solid #dc2626; }
+.i-punta-roja .i-medicion { color: #b91c1c; }
+.i-punta-negra { outline: 2px solid #111827; }
